@@ -37,11 +37,42 @@ build_script:
 test_script:
   - ps: |
       $ErrorActionPreference = 'Stop'
-      $project = "Source\$($env:APP_DIR_NAME).Tests\$($env:APP_DIR_NAME).Tests.vbproj"
+      $testRoot = Join-Path $env:APPVEYOR_BUILD_FOLDER "Source\$($env:APP_DIR_NAME).Tests\bin\$($env:CONFIGURATION)"
       foreach ($framework in @('net48', 'net10.0')) {
-          Write-Host "Running xUnit v3 tests ($framework)" -ForegroundColor Cyan
-          & dotnet test $project --configuration $env:CONFIGURATION --framework $framework --no-build --no-restore --logger 'console;verbosity=normal' -- RunConfiguration.TreatNoTestsAsError=true
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "Running standalone xUnit v3 executable ($framework)" -ForegroundColor Cyan
+          $output = Join-Path $testRoot $framework
+          $runner = Join-Path $output "$($env:APP_DIR_NAME).Tests.exe"
+          if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) {
+              throw "Test executable not found: $runner"
+          }
+          $report = Join-Path $output "ci-results.xml"
+          $stdout = Join-Path $output "ci-stdout.log"
+          $stderr = Join-Path $output "ci-stderr.log"
+          if (Test-Path -LiteralPath $report) {
+              Remove-Item -LiteralPath $report -Force
+          }
+          # Keep native stderr separate from the PowerShell error stream.
+          $process = Start-Process -FilePath $runner -ArgumentList '-result-xml', 'ci-results.xml' `
+              -WorkingDirectory $output -NoNewWindow -Wait -PassThru `
+              -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+              $exitCode = $process.ExitCode
+          } finally {
+              $process.Dispose()
+          }
+          Get-Content -LiteralPath $stdout -Encoding UTF8 | ForEach-Object { Write-Host $_ }
+          Get-Content -LiteralPath $stderr -Encoding UTF8 | ForEach-Object { Write-Host $_ }
+          Write-Host "xUnit exit code ($framework): $exitCode"
+          if ($exitCode -ne 0) { exit $exitCode }
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) {
+              throw "Test results not found: $report"
+          }
+          [xml]$results = Get-Content -LiteralPath $report -Raw
+          $total = 0
+          foreach ($assembly in $results.SelectNodes('/assemblies/assembly')) {
+              $total += [int]$assembly.GetAttribute("total")
+          }
+          if ($total -le 0) { throw "No tests were discovered ($framework)." }
       }
 
 after_test:
