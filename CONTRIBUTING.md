@@ -4,6 +4,8 @@ Your contribution is highly appreciated!. If you have any ideas, suggestions, or
 
 Your input helps make this Work better for everyone. Thank you for your support! 🚀
 
+Please see the [README](README.md#building-from-source) for build prerequisites and instructions. Run both the `net48` and `net10.0` xUnit v3 test targets before submitting a pull request, and describe which tests you ran.
+
 ## 💰 Beyond Contribution 
 
 This work is distributed for educational purposes and without any profit motive. However, if you find value in my efforts and wish to support and motivate my ongoing work, you may consider contributing financially through the following options:
@@ -11,7 +13,7 @@ This work is distributed for educational purposes and without any profit motive.
  - ### Paypal:
     You can donate any amount you like via **Paypal** by clicking on this button:
 
-    [![Donation Account](Images/Paypal_Donate.png)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=E4RQEV6YF5NZY)
+    [![Donation Account](https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=E4RQEV6YF5NZY)
 
  - ### Envato Market:
    If you are a .NET developer, you may want to explore '**DevCase Class Library for .NET**', a huge set of APIs that I have on sale.

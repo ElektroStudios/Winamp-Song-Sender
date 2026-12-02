@@ -26,9 +26,12 @@ A clear and concise description of the actual behavior that you observed.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**Environment (please complete the following information If applicable):**
+**Environment (please complete the following information if applicable):**
  - OS: [e.g. Microsoft Windows 10 22H2 x64]
- - Program Version: [e.g. v1.0 x64]
+ - Winamp Song Sender version: [e.g. v2.4.1]
+ - Winamp version and architecture:
+ - UI theme: [Gray / Aero]
+ - Compact mode: [Enabled / Disabled]
 
 **Additional context**
-Add any other context about the problem here.
+Add any other context about the problem here, such as an exception stack trace or whether the current track is a local file or a stream. Redact personal file paths and other sensitive information before posting.
