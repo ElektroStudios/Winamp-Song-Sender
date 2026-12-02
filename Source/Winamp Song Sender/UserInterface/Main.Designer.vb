@@ -56,6 +56,7 @@ Namespace UserInterface
             Me.Label_About_Copyrigth = New System.Windows.Forms.Label()
             Me.Label_About_Autor = New System.Windows.Forms.Label()
             Me.LinkLabel_WinAmp = New System.Windows.Forms.LinkLabel()
+            Me.LinkLabel_GitHub = New System.Windows.Forms.LinkLabel()
             Me.PictureBox_About = New Winamp_Song_Sender.Appearance.ThemedPictureBox()
             Me.TabPage_Options = New System.Windows.Forms.TabPage()
             Me.GroupBox_OptionsFile = New Winamp_Song_Sender.Appearance.ThemedGroupBox()
@@ -241,6 +242,7 @@ Namespace UserInterface
             Me.TabPage_About.Controls.Add(Me.Label_About_Copyrigth)
             Me.TabPage_About.Controls.Add(Me.Label_About_Autor)
             Me.TabPage_About.Controls.Add(Me.LinkLabel_WinAmp)
+            Me.TabPage_About.Controls.Add(Me.LinkLabel_GitHub)
             Me.TabPage_About.Controls.Add(Me.PictureBox_About)
             Me.TabPage_About.ForeColor = System.Drawing.Color.LightGray
             Me.TabPage_About.Location = New System.Drawing.Point(4, 24)
@@ -295,6 +297,22 @@ Namespace UserInterface
             Me.LinkLabel_WinAmp.TabStop = True
             Me.LinkLabel_WinAmp.Text = "Go to WinAmp site"
             Me.LinkLabel_WinAmp.VisitedLinkColor = System.Drawing.Color.FromArgb(CType(CType(209, Byte), Integer), CType(CType(147, Byte), Integer), CType(CType(58, Byte), Integer))
+            '
+            'LinkLabel_GitHub
+            '
+            Me.LinkLabel_GitHub.ActiveLinkColor = System.Drawing.Color.FromArgb(CType(CType(209, Byte), Integer), CType(CType(147, Byte), Integer), CType(CType(58, Byte), Integer))
+            Me.LinkLabel_GitHub.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.LinkLabel_GitHub.AutoSize = False
+            Me.LinkLabel_GitHub.Font = New System.Drawing.Font("Microsoft Sans Serif", 13.125!)
+            Me.LinkLabel_GitHub.LinkColor = System.Drawing.Color.DarkSeaGreen
+            Me.LinkLabel_GitHub.Location = New System.Drawing.Point(333, 14)
+            Me.LinkLabel_GitHub.Name = "LinkLabel_GitHub"
+            Me.LinkLabel_GitHub.Size = New System.Drawing.Size(279, 28)
+            Me.LinkLabel_GitHub.TabIndex = 4
+            Me.LinkLabel_GitHub.TabStop = True
+            Me.LinkLabel_GitHub.Text = "GitHub repository"
+            Me.LinkLabel_GitHub.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
+            Me.LinkLabel_GitHub.VisitedLinkColor = System.Drawing.Color.FromArgb(CType(CType(209, Byte), Integer), CType(CType(147, Byte), Integer), CType(CType(58, Byte), Integer))
             '
             'PictureBox_About
             '
@@ -1756,6 +1774,7 @@ Namespace UserInterface
         Friend WithEvents Label_About_Copyrigth As System.Windows.Forms.Label
         Friend WithEvents Label_About_Autor As System.Windows.Forms.Label
         Friend WithEvents LinkLabel_WinAmp As System.Windows.Forms.LinkLabel
+        Friend WithEvents LinkLabel_GitHub As System.Windows.Forms.LinkLabel
         Friend WithEvents PictureBox_About As Global.Winamp_Song_Sender.Appearance.ThemedPictureBox
         Friend WithEvents TabPage_Options As System.Windows.Forms.TabPage
         Friend WithEvents GroupBox_OptionsFile As Global.Winamp_Song_Sender.Appearance.ThemedGroupBox

@@ -1738,6 +1738,18 @@ Namespace UserInterface
 
         End Sub
 
+        ''' <summary>
+        ''' Opens the project repository in the default browser.
+        ''' </summary>
+        ''' <param name="sender">The source of the event.</param>
+        ''' <param name="e">The <see cref="LinkLabelLinkClickedEventArgs"/> instance containing the event data.</param>
+        Private Sub LinkLabel_GitHub_LinkClicked(sender As Object, e As LinkLabelLinkClickedEventArgs) _
+        Handles LinkLabel_GitHub.LinkClicked
+
+            Main.StartProcess("https://github.com/ElektroStudios/Winamp-Song-Sender", Nothing)
+
+        End Sub
+
 #End Region
 
 #Region " Context Menu "
