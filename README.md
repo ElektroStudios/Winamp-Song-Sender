@@ -31,17 +31,15 @@ music
     <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/network/members"><img src="https://img.shields.io/github/forks/ElektroStudios/Winamp-Song-Sender.svg?style=social&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg%3D%3D&label=%F0%9F%8D%B4%20Forks" alt="Forks"></a>&nbsp;
     <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/graphs/contributors"><img src="https://img.shields.io/github/contributors/ElektroStudios/Winamp-Song-Sender.svg?style=social&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg%3D%3D&label=%F0%9F%91%A5%20Contributors" alt="Contributors"></a>&nbsp;
     <a href="https://github.com/ElektroStudios"><img src="https://img.shields.io/github/followers/ElektroStudios.svg?style=social&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg%3D%3D&label=%F0%9F%91%A4%20Followers" alt="Followers"></a>&nbsp;
-    <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/watchers"><img src="https://img.shields.io/github/watchers/ElektroStudios/Winamp-Song-Sender.svg?style=social&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg%3D%3D&label=%F0%9F%91%80%20Watchers" alt="Watchers"></a>&nbsp;
+    <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/watchers"><img src="https://img.shields.io/github/watchers/ElektroStudios/Winamp-Song-Sender.svg?style=social&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg%3D%3D&label=%F0%9F%91%80%20Watchers" alt="Watchers"></a>
     <a href="https://github.com/sponsors/ElektroStudios"><img src="https://img.shields.io/github/sponsors/ElektroStudios.svg?style=social&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg%3D%3D&label=%F0%9F%92%96%20Sponsors" alt="Sponsors"></a>&nbsp;
     <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/stargazers"><img src="https://img.shields.io/github/stars/ElektroStudios/Winamp-Song-Sender.svg?style=social&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg%3D%3D&label=%E2%AD%90%20Stars" alt="Stars"></a>
   <br>
   <br>
-    <a href="https://ci.appveyor.com/project/ElektroStudios/winamp-song-sender"><img src="https://ci.appveyor.com/api/projects/status/github/ElektroStudios/Winamp-Song-Sender?svg=true" alt="AppVeyor CI"></a>
+    <a href="https://ci.appveyor.com/project/ElektroStudios/Winamp-Song-Sender"><img src="https://ci.appveyor.com/api/projects/status/github/ElektroStudios/Winamp-Song-Sender?svg=true" alt="AppVeyor CI"></a>
     <a href="https://sonarcloud.io/summary/new_code?id=ElektroStudios_Winamp-Song-Sender"><img src="https://sonarcloud.io/api/project_badges/measure?project=ElektroStudios_Winamp-Song-Sender&metric=alert_status" alt="SonarCloud Quality Gate"></a>
-    <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/actions/workflows/build.yml"><img src="https://github.com/ElektroStudios/Winamp-Song-Sender/actions/workflows/build.yml/badge.svg" alt="Build and analyze"></a>
     <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/releases/latest"><img src="https://img.shields.io/github/v/release/ElektroStudios/Winamp-Song-Sender" alt="Latest Release"></a>
     <a href="https://learn.microsoft.com/en-us/dotnet/visual-basic/"><img src="https://img.shields.io/badge/language-VB.NET-purple.svg?logo=visualbasic" alt="Language"></a>
-    <a href="https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48"><img src="https://img.shields.io/badge/.NET%20Framework-4.8-512BD4.svg" alt="Framework"></a>
     <a href="https://learn.microsoft.com/en-us/windows/apps/"><img src="https://img.shields.io/badge/platform-Windows-lightgray.svg" alt="Platform"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/ElektroStudios/Winamp-Song-Sender" alt="License"></a>
   <br>
@@ -49,8 +47,7 @@ music
     <a href="https://somsubhra.github.io/github-release-stats/?username=ElektroStudios&repository=Winamp-Song-Sender"><img src="https://img.shields.io/github/downloads/ElektroStudios/Winamp-Song-Sender/total.svg?label=total%20downloads" alt="Total Downloads"></a>
     <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/commits"><img src="https://img.shields.io/github/last-commit/ElektroStudios/Winamp-Song-Sender" alt="Last commit"></a>
     <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/pulls"><img src="https://img.shields.io/github/issues-pr/ElektroStudios/Winamp-Song-Sender" alt="Pull Requests"></a>
-    <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/issues?q=is%3Aissue+is%3Aopen"><img src="https://img.shields.io/github/issues/ElektroStudios/Winamp-Song-Sender?color=blue" alt="Open Issues"></a>
-    <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed/ElektroStudios/Winamp-Song-Sender?label=&color=28a745" alt="Closed Issues"></a>
+    <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/issues?q=is%3Aissue+is%3Aopen"><img src="https://img.shields.io/github/issues/ElektroStudios/Winamp-Song-Sender?color=blue" alt="Open Issues"></a><a href="https://github.com/ElektroStudios/Winamp-Song-Sender/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed/ElektroStudios/Winamp-Song-Sender?label=&color=28a745" alt="Closed Issues"></a>
     <a href="https://github.com/ElektroStudios/Winamp-Song-Sender/pulse"><img src="https://img.shields.io/badge/maintained-yes-green.svg" alt="Maintenance"></a>
   <br>
   <br>
