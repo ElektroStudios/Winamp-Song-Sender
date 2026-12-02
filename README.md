@@ -82,8 +82,6 @@ Originally developed around year 2013, this project remained a private, closed-s
   <sub><i>Compact Mode</i></sub>
 </div>
 
-Screenshots are not included in the repository yet.
-
 ## 🤖 Features
 
 - **Winamp monitoring:** display the current song, playback position and audio information.
