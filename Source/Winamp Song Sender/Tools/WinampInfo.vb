@@ -1,0 +1,234 @@
+﻿' ***********************************************************************
+' Assembly : Winamp Song Sender
+' Author   : Elektro
+' ***********************************************************************
+' <copyright file="WinampInfo.vb" company="Elektro Studios">
+'     Copyright (c) Elektro Studios. All rights reserved.
+' </copyright>
+' ***********************************************************************
+
+#Region " Option Statements "
+
+Option Explicit On
+Option Strict On
+Option Infer Off
+
+#End Region
+
+#Region " Imports "
+
+Imports System.ComponentModel
+Imports System.Runtime.InteropServices
+Imports System.Text
+Imports Winamp_Song_Sender.Core
+
+#End Region
+
+' [ Winamp Info Functions ]
+'
+' // By Elektro H@cker
+'
+' Examples:
+' MsgBox(WinampInfo.Title)    ' Result: Artist - Title
+' Dim file As String = Nothing
+' If WinampInfo.TryGetFileName(file) Then MsgBox(file) ' Result: C:\Title.ext
+
+''' <summary>
+''' Retrieves information about the song that is currently loaded in Winamp.
+''' </summary>
+Public NotInheritable Class WinampInfo
+
+    ''' <summary>
+    ''' The window class name of the Winamp main window.
+    ''' </summary>
+    Private Const WinampClassName As String = "Winamp v1.x"
+
+    ''' <summary>
+    ''' <c>WM_USER</c> message, used by the Winamp IPC interface.
+    ''' </summary>
+    Private Const WM_USER As Integer = &H400
+
+    ''' <summary>
+    ''' Winamp IPC: gets the current playlist position.
+    ''' </summary>
+    Private Const IPC_GETLISTPOS As Integer = 125
+
+    ''' <summary>
+    ''' Winamp IPC: gets a pointer (in Winamp's address space) to the ANSI file name of a playlist entry.
+    ''' </summary>
+    Private Const IPC_GETPLAYLISTFILE As Integer = 211
+
+    ''' <summary>
+    ''' <c>PROCESS_VM_READ</c> access right.
+    ''' </summary>
+    Private Const PROCESS_VM_READ As Integer = &H10
+
+    ''' <summary>
+    ''' The maximum length, in bytes, of a file name returned by Winamp (<c>MAX_PATH</c>).
+    ''' </summary>
+    Private Const MaxPathBytes As Integer = 260
+
+    ''' <summary>
+    ''' <c>ERROR_PARTIAL_COPY</c> Win32 error code.
+    ''' </summary>
+    Private Const ERROR_PARTIAL_COPY As Integer = 299
+
+    ''' <summary>
+    ''' Prevents a default instance of the <see cref="WinampInfo"/> class from being created.
+    ''' </summary>
+    Private Sub New()
+    End Sub
+
+#Region " P/Invoking "
+
+    <DllImport("user32.dll", CharSet:=CharSet.Unicode, SetLastError:=True)>
+    Private Shared Function FindWindow(lpClassName As String, lpWindowName As String) As IntPtr
+    End Function
+
+    <DllImport("user32.dll", CharSet:=CharSet.Unicode, SetLastError:=True)>
+    Private Shared Function GetWindowTextLength(hWnd As IntPtr) As Integer
+    End Function
+
+    <DllImport("user32.dll", CharSet:=CharSet.Unicode, SetLastError:=True)>
+    Private Shared Function GetWindowText(hWnd As IntPtr, lpString As StringBuilder, nMaxCount As Integer) As Integer
+    End Function
+
+    <DllImport("user32.dll", SetLastError:=True)>
+    Private Shared Function GetWindowThreadProcessId(hWnd As IntPtr, ByRef lpdwProcessId As Integer) As Integer
+    End Function
+
+    <DllImport("user32.dll", CharSet:=CharSet.Auto, SetLastError:=False)>
+    Private Shared Function SendMessage(hWnd As IntPtr, msg As Integer, wParam As IntPtr, lParam As IntPtr) As IntPtr
+    End Function
+
+    <DllImport("kernel32.dll", SetLastError:=True)>
+    Private Shared Function OpenProcess(dwDesiredAccess As Integer, <MarshalAs(UnmanagedType.Bool)> bInheritHandle As Boolean, dwProcessId As Integer) As IntPtr
+    End Function
+
+    <DllImport("kernel32.dll", SetLastError:=True)>
+    Private Shared Function ReadProcessMemory(hProcess As IntPtr, lpBaseAddress As IntPtr, <Out> lpBuffer As Byte(), nSize As IntPtr, ByRef lpNumberOfBytesRead As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
+    End Function
+
+    <DllImport("kernel32.dll", SetLastError:=True)>
+    Private Shared Function CloseHandle(hObject As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
+    End Function
+
+#End Region
+
+    ''' <summary>
+    ''' Determines whether Winamp is running.
+    ''' </summary>
+    ''' <returns><see langword="True"/> if the Winamp main window exists; otherwise, <see langword="False"/>.</returns>
+    Public Shared Function IsRunning() As Boolean
+        Return Not WinampInfo.FindWindow(WinampClassName, Nothing).Equals(IntPtr.Zero)
+    End Function
+
+    ''' <summary>
+    ''' Gets the title of the current song (e.g. <c>Artist - Title</c>), parsed from the Winamp main window text.
+    ''' </summary>
+    ''' <returns>The song title.</returns>
+    ''' <exception cref="InvalidOperationException">Thrown when Winamp is not running.</exception>
+    Public Shared Function Title() As String
+
+        Dim hWnd As IntPtr = WinampInfo.GetWinampWindow()
+
+        ' The buffer is sized from the real text length, so long titles are never truncated.
+        Dim length As Integer = WinampInfo.GetWindowTextLength(hWnd)
+        If length <= 0 Then
+            Return String.Empty
+        End If
+
+        Dim buffer As New StringBuilder(length + 1)
+        Dim copied As Integer = WinampInfo.GetWindowText(hWnd, buffer, buffer.Capacity)
+        Return WinampTitleParser.Parse(buffer.ToString(0, Math.Min(copied, buffer.Length)))
+
+    End Function
+
+    ''' <summary>
+    ''' Gets the full path of the current playlist entry.
+    ''' </summary>
+    ''' <returns>The file path (or URL, for internet streams).</returns>
+    ''' <exception cref="InvalidOperationException">Thrown when Winamp is not running or there is no current playlist entry.</exception>
+    ''' <exception cref="Win32Exception">Thrown when the memory of the Winamp process cannot be read.</exception>
+    Public Shared Function FileName() As String
+        Dim result As String = Nothing
+        If Not WinampInfo.TryGetFileName(result) Then
+            Throw New InvalidOperationException("Winamp has no current playlist entry.")
+        End If
+        Return result
+    End Function
+
+    ''' <summary>
+    ''' Tries to get the full path of the current playlist entry.
+    ''' </summary>
+    ''' <param name="result">When this method returns <see langword="True"/>, the file path (or URL, for internet streams).</param>
+    ''' <returns><see langword="True"/> if there is a current playlist entry; <see langword="False"/> if the playlist is empty.</returns>
+    ''' <exception cref="InvalidOperationException">Thrown when Winamp is not running.</exception>
+    ''' <exception cref="Win32Exception">Thrown when the memory of the Winamp process cannot be read.</exception>
+    Public Shared Function TryGetFileName(ByRef result As String) As Boolean
+
+        result = Nothing
+        Dim hWnd As IntPtr = WinampInfo.GetWinampWindow()
+
+        Dim index As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, IntPtr.Zero, New IntPtr(IPC_GETLISTPOS))
+        Dim remoteAddress As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILE))
+        If remoteAddress.Equals(IntPtr.Zero) Then
+            Return False
+        End If
+
+        Dim processId As Integer
+        WinampInfo.GetWindowThreadProcessId(hWnd, processId)
+        If processId = 0 Then
+            Throw New Win32Exception(Marshal.GetLastWin32Error(), "Cannot get the process id of the Winamp window.")
+        End If
+
+        Dim hProcess As IntPtr = WinampInfo.OpenProcess(PROCESS_VM_READ, False, processId)
+        If hProcess.Equals(IntPtr.Zero) Then
+            Throw New Win32Exception(Marshal.GetLastWin32Error(), $"Cannot open the Winamp process (PID {processId}).")
+        End If
+
+        ' A NEW buffer is used on each call, so a failed read can never return the file name of a previous song.
+        Dim buffer(MaxPathBytes) As Byte
+        Dim validBytes As Integer
+        Try
+            Dim bytesRead As IntPtr = IntPtr.Zero
+            If WinampInfo.ReadProcessMemory(hProcess, remoteAddress, buffer, New IntPtr(buffer.Length), bytesRead) Then
+                validBytes = buffer.Length
+            Else
+                Dim errorCode As Integer = Marshal.GetLastWin32Error()
+                ' A partial copy is legitimate when the string lies near the end of a memory page.
+                If errorCode <> ERROR_PARTIAL_COPY OrElse bytesRead.ToInt64() <= 0 Then
+                    Throw New Win32Exception(errorCode, "Cannot read the file name from the Winamp process memory.")
+                End If
+                validBytes = CInt(bytesRead.ToInt64())
+            End If
+        Finally
+            WinampInfo.CloseHandle(hProcess)
+        End Try
+
+        ' The length is measured in BYTES (until the null terminator), not in decoded characters,
+        ' so multi-byte (DBCS) code pages are decoded correctly.
+        Dim byteCount As Integer = Array.IndexOf(buffer, CByte(0), 0, validBytes)
+        If byteCount < 0 Then
+            Throw New InvalidOperationException("The file name read from the Winamp process memory is not null-terminated.")
+        End If
+
+        result = Encoding.Default.GetString(buffer, 0, byteCount)
+        Return True
+
+    End Function
+
+    ''' <summary>
+    ''' Gets the handle of the Winamp main window.
+    ''' </summary>
+    ''' <returns>The window handle.</returns>
+    ''' <exception cref="InvalidOperationException">Thrown when Winamp is not running.</exception>
+    Private Shared Function GetWinampWindow() As IntPtr
+        Dim hWnd As IntPtr = WinampInfo.FindWindow(WinampClassName, Nothing)
+        If hWnd.Equals(IntPtr.Zero) Then
+            Throw New InvalidOperationException("Winamp is not running.")
+        End If
+        Return hWnd
+    End Function
+
+End Class

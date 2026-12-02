@@ -1,0 +1,92 @@
+﻿Option Explicit On
+Option Strict On
+Option Infer Off
+
+Imports Xunit
+Imports Winamp_Song_Sender.Core
+
+Namespace Global.WinampSongSender.Tests.Core
+
+    ''' <summary>
+    ''' Tests for <see cref="DisplayFormatter"/>.
+    ''' </summary>
+    Public NotInheritable Class DisplayFormatterTests
+
+        ''' <summary></summary>
+        '''
+        ''' <param name="milliseconds">
+        ''' The milliseconds.
+        ''' </param>
+        '''
+        ''' <param name="expected">
+        ''' The expected.
+        ''' </param>
+        <Theory>
+        <InlineData(0L, "00:00:00")>
+        <InlineData(999L, "00:00:00")>
+        <InlineData(3725000L, "01:02:05")>
+        <InlineData(86399000L, "23:59:59")>
+        <InlineData(90000000L, "25:00:00")>
+        <InlineData(360000000L, "100:00:00")>
+        Public Sub FormatDuration_KnownValues(milliseconds As Long, expected As String)
+            Assert.Equal(expected, DisplayFormatter.FormatDuration(milliseconds))
+        End Sub
+
+        ''' <summary></summary>
+        <Fact>
+        Public Sub FormatDuration_Negative_Throws()
+            ' Winamp returns -1 as the length of internet streams.
+            Assert.Throws(Of ArgumentOutOfRangeException)(Function() DisplayFormatter.FormatDuration(-1000L))
+        End Sub
+
+        ''' <summary></summary>
+        '''
+        ''' <param name="current">
+        ''' The current.
+        ''' </param>
+        '''
+        ''' <param name="total">
+        ''' The total.
+        ''' </param>
+        '''
+        ''' <param name="keepDecimals">
+        ''' <see langword="True"/> to keep decimals; otherwise, <see langword="False"/>.
+        ''' </param>
+        '''
+        ''' <param name="expected">
+        ''' The expected.
+        ''' </param>
+        <Theory>
+        <InlineData(1.0R, 3.0R, False, 33.0R)>
+        <InlineData(2.0R, 3.0R, False, 67.0R)>
+        <InlineData(1.0R, 8.0R, False, 13.0R)>
+        <InlineData(1.0R, 8.0R, True, 12.5R)>
+        <InlineData(0.0R, 5.0R, False, 0.0R)>
+        <InlineData(5.0R, 5.0R, False, 100.0R)>
+        Public Sub CalculatePercentage_KnownValues(current As Double, total As Double, keepDecimals As Boolean, expected As Double)
+            Assert.Equal(expected, DisplayFormatter.CalculatePercentage(current, total, keepDecimals), 0.0000001R)
+        End Sub
+
+        ''' <summary></summary>
+        '''
+        ''' <param name="current">
+        ''' The current.
+        ''' </param>
+        '''
+        ''' <param name="total">
+        ''' The total.
+        ''' </param>
+        <Theory>
+        <InlineData(1.0R, 0.0R)>
+        <InlineData(1.0R, -2.0R)>
+        <InlineData(-1.0R, 2.0R)>
+        <InlineData(3.0R, 2.0R)>
+        <InlineData(Double.NaN, 2.0R)>
+        <InlineData(1.0R, Double.PositiveInfinity)>
+        Public Sub CalculatePercentage_InvalidArguments_Throw(current As Double, total As Double)
+            Assert.Throws(Of ArgumentOutOfRangeException)(Function() DisplayFormatter.CalculatePercentage(current, total, False))
+        End Sub
+
+    End Class
+
+End Namespace
