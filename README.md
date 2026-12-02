@@ -64,11 +64,23 @@ The application copies the original audio files rather than moving them, transco
 
 ## 💡 Motivation
 
-Organizing music manually often interrupts listening: you have to locate the file in Explorer, navigate to the correct destination and copy it before returning to the player. Winamp Song Sender keeps that workflow in one small application so you can make those decisions as songs play and perform the actual copies in a batch.
+The idea behind this project arose from my personal habit of listening to music in Winamp while sorting my collection into different folders according to genre, mood, or personal preference.
+
+I wanted to develop a dedicated tool that would allow me to classify songs as I listened to them, without having to manage their physical file locations manually.
+
+Originally developed around year 2013, this project remained a private, closed-source application for personal use until its public release.
 
 ## 🖼️ Screenshots
 
-<!-- Add screenshots of the Winamp Monitor, Directory Manager, Options and Compact mode here when available. -->
+<div align="center">
+  <img src="Images/screenshot_01.png" alt="Main Interface 1" title="Main Interface 1" width="48%" />
+  &nbsp;
+  <img src="Images/screenshot_02.png" alt="Main Interface 2" title="Main Interface 2" width="48%" />
+  <br/><br/>
+  <img src="Images/screenshot_03.png" alt="Compact Mode" title="Compact Mode" width="35%" />
+  <br/>
+  <sub><i>Compact Mode</i></sub>
+</div>
 
 Screenshots are not included in the repository yet.
 
