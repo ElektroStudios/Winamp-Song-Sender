@@ -178,7 +178,7 @@ This work relies on the following technologies, libraries or resources:
  - [.NET Framework](https://dotnet.microsoft.com/en-us/download/dotnet-framework)
  - [Windows Forms](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/)
  - [Winamp](https://www.winamp.com/) and its classic IPC interface
- - gTrackBar (the referenced control library is included under `Source/Winamp Song Sender/References/`)
+ - [gTrackBar](https://www.codeproject.com/Articles/35104/gTrackBar-A-Custom-TrackBar-UserControl-VB-NET) by SSDiver2112 (the referenced control library is included under `Source/Winamp Song Sender/References/`)
  - [Microsoft Windows API Code Pack - Shell](https://www.nuget.org/packages/Microsoft-WindowsAPICodePack-Shell)
  - [NAudio](https://www.nuget.org/packages/NAudio)
  - [Ookii.Dialogs.WinForms](https://www.nuget.org/packages/Ookii.Dialogs.WinForms)
