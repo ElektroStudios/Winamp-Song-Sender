@@ -161,8 +161,8 @@ Namespace Core
         ''' </summary>
         ''' <param name="filePath">The recovery file path.</param>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
-        ''' <exception cref="ArgumentException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+        ''' <exception cref="ArgumentException">The recovery path is empty or contains only whitespace.</exception>
         Private Shared Sub ValidateFilePath(filePath As String)
 #If NETCOREAPP Then
             ArgumentNullException.ThrowIfNull(filePath)

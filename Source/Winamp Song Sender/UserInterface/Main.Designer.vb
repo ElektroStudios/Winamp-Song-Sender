@@ -7,6 +7,8 @@ Namespace UserInterface
     Inherits System.Windows.Forms.Form
 
         'Form overrides dispose to clean up the component list.
+        ''' <summary>Releases the component container and delegates cleanup to the base form.</summary>
+        ''' <param name="disposing">Whether managed components should also be released.</param>
         <System.Diagnostics.DebuggerNonUserCode()> _
         Protected Overrides Sub Dispose(ByVal disposing As Boolean)
             Try
@@ -24,6 +26,7 @@ Namespace UserInterface
         'NOTE: The following procedure is required by the Windows Form Designer
         'It can be modified using the Windows Form Designer.  
         'Do not modify it using the code editor.
+        ''' <summary>Creates the form controls and restores their designer-defined properties.</summary>
         <System.Diagnostics.DebuggerStepThrough()> _
         Private Sub InitializeComponent()
             Me.components = New System.ComponentModel.Container()
@@ -51,14 +54,14 @@ Namespace UserInterface
             Me.MenuItem_Sendto_Delete = New System.Windows.Forms.ToolStripMenuItem()
             Me.VistaFolderBrowserDialog1 = New Ookii.Dialogs.WinForms.VistaFolderBrowserDialog()
             Me.ColorDialog1 = New System.Windows.Forms.ColorDialog()
-            Me.TabPage_About = New System.Windows.Forms.TabPage()
+            Me.TabPage_About = New Global.Winamp_Song_Sender.Appearance.BufferedTabPage()
             Me.Label_About_Version = New System.Windows.Forms.Label()
             Me.Label_About_Copyrigth = New System.Windows.Forms.Label()
             Me.Label_About_Autor = New System.Windows.Forms.Label()
             Me.LinkLabel_WinAmp = New System.Windows.Forms.LinkLabel()
             Me.LinkLabel_GitHub = New System.Windows.Forms.LinkLabel()
             Me.PictureBox_About = New Winamp_Song_Sender.Appearance.ThemedPictureBox()
-            Me.TabPage_Options = New System.Windows.Forms.TabPage()
+            Me.TabPage_Options = New Global.Winamp_Song_Sender.Appearance.BufferedTabPage()
             Me.GroupBox_OptionsFile = New Winamp_Song_Sender.Appearance.ThemedGroupBox()
             Me.CheckBox_Make_Dirs = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_Overwrite_Files = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
@@ -81,17 +84,19 @@ Namespace UserInterface
             Me.Label_Theme = New System.Windows.Forms.Label()
             Me.Label_ControllerLayout = New System.Windows.Forms.Label()
             Me.ComboBox_ControllerLayout = New Global.Winamp_Song_Sender.Appearance.ThemedComboBox()
-            Me.Label_Destination = New System.Windows.Forms.Label()
+            Me.GroupBox_Destination = New Winamp_Song_Sender.Appearance.ThemedGroupBox()
             Me.Label_Queue = New System.Windows.Forms.Label()
             Me.CheckBox_FileNamesOnly = New Global.Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.ComboBox_Theme = New Winamp_Song_Sender.Appearance.ThemedComboBox()
             Me.CheckBox_HideGridLines = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_Save_Options = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
+            Me.GroupBox_NotificationSounds = New Winamp_Song_Sender.Appearance.ThemedGroupBox()
+            Me.CheckBox_AdvanceOnSeekEnd = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.GroupBox_OptionsMonitor = New Winamp_Song_Sender.Appearance.ThemedGroupBox()
             Me.Label_MonitorInterval_Value = New System.Windows.Forms.Label()
             Me.Label_Options_Volume_Indicator = New System.Windows.Forms.Label()
             Me.NumericUpDown_MonitorInterval = New Winamp_Song_Sender.Appearance.ThemedNumericUpDown()
-            Me.TrackBar_Options_Volume = New gTrackBar.gTrackBar()
+            Me.TrackBar_Options_Volume = New Global.Winamp_Song_Sender.Appearance.PlaybackTrackBar()
             Me.Label_MonitorInterval_description = New System.Windows.Forms.Label()
             Me.Label_RecoverInterval_Value = New System.Windows.Forms.Label()
             Me.Label_Options_Volume = New System.Windows.Forms.Label()
@@ -102,7 +107,7 @@ Namespace UserInterface
             Me.CheckBox_Play_Sound_Success = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_CloseWinAmp = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_Show_Description = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
-            Me.TabPage_Sendto = New System.Windows.Forms.TabPage()
+            Me.TabPage_Sendto = New Global.Winamp_Song_Sender.Appearance.BufferedTabPage()
             Me.Button_Sendto_Delete = New Winamp_Song_Sender.Appearance.ThemedButton()
             Me.Button_Redo_Sendto = New Winamp_Song_Sender.Appearance.ThemedButton()
             Me.Button_Undo_Sendto = New Winamp_Song_Sender.Appearance.ThemedButton()
@@ -118,7 +123,7 @@ Namespace UserInterface
             Me.ColumnHeader_Sendto_Index = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
             Me.ColumnHeader_Sendto_TagName = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
             Me.ColumnHeader_Sendto_Directory = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
-            Me.TabPage_Monitor = New System.Windows.Forms.TabPage()
+            Me.TabPage_Monitor = New Global.Winamp_Song_Sender.Appearance.BufferedTabPage()
             Me.Label1 = New System.Windows.Forms.Label()
             Me.TextBox_Dir = New Winamp_Song_Sender.Appearance.ThemedTextBox()
             Me.Label_Dir = New System.Windows.Forms.Label()
@@ -132,8 +137,8 @@ Namespace UserInterface
             Me.Button_WACC_Play = New Winamp_Song_Sender.Appearance.ThemedButton()
             Me.Button_WACC_Previous = New Winamp_Song_Sender.Appearance.ThemedButton()
             Me.Button_WACC_Next = New Winamp_Song_Sender.Appearance.ThemedButton()
-            Me.GTrackBar_Volume = New gTrackBar.gTrackBar()
-            Me.GTrackBar_TrackPosition = New gTrackBar.gTrackBar()
+            Me.GTrackBar_Volume = New Global.Winamp_Song_Sender.Appearance.PlaybackTrackBar()
+            Me.GTrackBar_TrackPosition = New Global.Winamp_Song_Sender.Appearance.PlaybackTrackBar()
             Me.Label_Volume = New Winamp_Song_Sender.Appearance.ThemedPlaybackLabel()
             Me.Label_Title = New System.Windows.Forms.Label()
             Me.SongTitleLabel = New Winamp_Song_Sender.Appearance.ScrollingTitleLabel()
@@ -148,8 +153,8 @@ Namespace UserInterface
             Me.Button_Send = New Winamp_Song_Sender.Appearance.ThemedButton()
             Me.ComboBox_Sendto = New Winamp_Song_Sender.Appearance.ThemedComboBox()
             Me.TabControl1 = New Winamp_Song_Sender.Appearance.ThemedTabControl()
-            Me.Panel_Compact = New System.Windows.Forms.Panel()
-            Me.Panel_WindowOptions = New System.Windows.Forms.Panel()
+            Me.Panel_Compact = New Global.Winamp_Song_Sender.Appearance.BufferedPanel()
+            Me.Panel_WindowOptions = New Global.Winamp_Song_Sender.Appearance.BufferedPanel()
             Me.CheckBox_TopMost = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.Button_CompactMode = New Winamp_Song_Sender.Appearance.ThemedButton()
             Me.Button_DisableCompactMode = New Winamp_Song_Sender.Appearance.ThemedButton()
@@ -162,6 +167,7 @@ Namespace UserInterface
             Me.GroupBox_Hotkeys.SuspendLayout()
             Me.GroupBox_OptionsOther.SuspendLayout()
             CType(Me.PictureBox_GridlineColor, System.ComponentModel.ISupportInitialize).BeginInit()
+            Me.GroupBox_NotificationSounds.SuspendLayout()
             Me.GroupBox_OptionsMonitor.SuspendLayout()
             CType(Me.NumericUpDown_MonitorInterval, System.ComponentModel.ISupportInitialize).BeginInit()
             CType(Me.NumericUpDown_RecoverInterval, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -336,6 +342,7 @@ Namespace UserInterface
             '
             Me.TabPage_Options.BackColor = System.Drawing.Color.FromArgb(CType(CType(55, Byte), Integer), CType(CType(62, Byte), Integer), CType(CType(66, Byte), Integer))
             Me.TabPage_Options.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch
+            Me.TabPage_Options.Controls.Add(Me.GroupBox_NotificationSounds)
             Me.TabPage_Options.Controls.Add(Me.GroupBox_OptionsFile)
             Me.TabPage_Options.Controls.Add(Me.GroupBox_Hotkeys)
             Me.TabPage_Options.Controls.Add(Me.GroupBox_OptionsOther)
@@ -356,10 +363,10 @@ Namespace UserInterface
             Me.GroupBox_OptionsFile.Controls.Add(Me.CheckBox_Overwrite_Files)
             Me.GroupBox_OptionsFile.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.GroupBox_OptionsFile.ForeColor = System.Drawing.Color.LightGray
-            Me.GroupBox_OptionsFile.Location = New System.Drawing.Point(104, 338)
+            Me.GroupBox_OptionsFile.Location = New System.Drawing.Point(59, 324)
             Me.GroupBox_OptionsFile.Name = "GroupBox_OptionsFile"
-            Me.GroupBox_OptionsFile.Size = New System.Drawing.Size(266, 163)
-            Me.GroupBox_OptionsFile.TabIndex = 1
+            Me.GroupBox_OptionsFile.Size = New System.Drawing.Size(270, 124)
+            Me.GroupBox_OptionsFile.TabIndex = 2
             Me.GroupBox_OptionsFile.TabStop = False
             Me.GroupBox_OptionsFile.Text = "Files"
             '
@@ -369,11 +376,11 @@ Namespace UserInterface
             Me.CheckBox_Make_Dirs.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Make_Dirs.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_Make_Dirs.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_Make_Dirs.Location = New System.Drawing.Point(14, 26)
+            Me.CheckBox_Make_Dirs.Location = New System.Drawing.Point(16, 26)
             Me.CheckBox_Make_Dirs.Name = "CheckBox_Make_Dirs"
             Me.CheckBox_Make_Dirs.Size = New System.Drawing.Size(213, 21)
             Me.CheckBox_Make_Dirs.TabIndex = 0
-            Me.CheckBox_Make_Dirs.Text = "Create directories if not exists"
+            Me.CheckBox_Make_Dirs.Text = "Create missing directories"
             Me.CheckBox_Make_Dirs.UseVisualStyleBackColor = True
             '
             'CheckBox_Overwrite_Files
@@ -382,11 +389,11 @@ Namespace UserInterface
             Me.CheckBox_Overwrite_Files.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Overwrite_Files.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_Overwrite_Files.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_Overwrite_Files.Location = New System.Drawing.Point(14, 55)
+            Me.CheckBox_Overwrite_Files.Location = New System.Drawing.Point(16, 56)
             Me.CheckBox_Overwrite_Files.Name = "CheckBox_Overwrite_Files"
             Me.CheckBox_Overwrite_Files.Size = New System.Drawing.Size(159, 21)
             Me.CheckBox_Overwrite_Files.TabIndex = 1
-            Me.CheckBox_Overwrite_Files.Text = "Overwrite file if exists"
+            Me.CheckBox_Overwrite_Files.Text = "Overwrite existing files"
             Me.CheckBox_Overwrite_Files.UseVisualStyleBackColor = True
             '
             'GroupBox_Hotkeys
@@ -406,10 +413,10 @@ Namespace UserInterface
             Me.GroupBox_Hotkeys.Controls.Add(Me.Label_Hotkey_Pause)
             Me.GroupBox_Hotkeys.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.GroupBox_Hotkeys.ForeColor = System.Drawing.Color.LightGray
-            Me.GroupBox_Hotkeys.Location = New System.Drawing.Point(651, 70)
+            Me.GroupBox_Hotkeys.Location = New System.Drawing.Point(623, 60)
             Me.GroupBox_Hotkeys.Name = "GroupBox_Hotkeys"
-            Me.GroupBox_Hotkeys.Size = New System.Drawing.Size(222, 260)
-            Me.GroupBox_Hotkeys.TabIndex = 4
+            Me.GroupBox_Hotkeys.Size = New System.Drawing.Size(270, 252)
+            Me.GroupBox_Hotkeys.TabIndex = 1
             Me.GroupBox_Hotkeys.TabStop = False
             Me.GroupBox_Hotkeys.Text = "Hotkeys"
             '
@@ -420,17 +427,16 @@ Namespace UserInterface
             Me.ComboBox_Hotkey_AddSong.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Hotkey_AddSong.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Hotkey_AddSong.FormattingEnabled = True
-            Me.ComboBox_Hotkey_AddSong.Items.AddRange(New Object() {"NONE", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Space", "Escape", "End", "Home", "Delete", "Insert", "PrintScreen", "PageUp", "PageDown"})
-            Me.ComboBox_Hotkey_AddSong.Location = New System.Drawing.Point(94, 214)
+            Me.ComboBox_Hotkey_AddSong.Location = New System.Drawing.Point(102, 206)
             Me.ComboBox_Hotkey_AddSong.Name = "ComboBox_Hotkey_AddSong"
-            Me.ComboBox_Hotkey_AddSong.Size = New System.Drawing.Size(115, 24)
-            Me.ComboBox_Hotkey_AddSong.TabIndex = 11
+            Me.ComboBox_Hotkey_AddSong.Size = New System.Drawing.Size(152, 24)
+            Me.ComboBox_Hotkey_AddSong.TabIndex = 5
             '
             'Label_Hotkey_AddSong
             '
             Me.Label_Hotkey_AddSong.AutoSize = True
             Me.Label_Hotkey_AddSong.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Hotkey_AddSong.Location = New System.Drawing.Point(13, 216)
+            Me.Label_Hotkey_AddSong.Location = New System.Drawing.Point(16, 210)
             Me.Label_Hotkey_AddSong.Name = "Label_Hotkey_AddSong"
             Me.Label_Hotkey_AddSong.Size = New System.Drawing.Size(70, 17)
             Me.Label_Hotkey_AddSong.TabIndex = 10
@@ -440,7 +446,7 @@ Namespace UserInterface
             '
             Me.Label_Hotkey_Next.AutoSize = True
             Me.Label_Hotkey_Next.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Hotkey_Next.Location = New System.Drawing.Point(10, 181)
+            Me.Label_Hotkey_Next.Location = New System.Drawing.Point(16, 174)
             Me.Label_Hotkey_Next.Name = "Label_Hotkey_Next"
             Me.Label_Hotkey_Next.Size = New System.Drawing.Size(36, 17)
             Me.Label_Hotkey_Next.TabIndex = 8
@@ -450,7 +456,7 @@ Namespace UserInterface
             '
             Me.Label_Hotkey_Previous.AutoSize = True
             Me.Label_Hotkey_Previous.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Hotkey_Previous.Location = New System.Drawing.Point(10, 145)
+            Me.Label_Hotkey_Previous.Location = New System.Drawing.Point(16, 138)
             Me.Label_Hotkey_Previous.Name = "Label_Hotkey_Previous"
             Me.Label_Hotkey_Previous.Size = New System.Drawing.Size(63, 17)
             Me.Label_Hotkey_Previous.TabIndex = 6
@@ -460,7 +466,7 @@ Namespace UserInterface
             '
             Me.Label_Hotkey_Stop.AutoSize = True
             Me.Label_Hotkey_Stop.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Hotkey_Stop.Location = New System.Drawing.Point(10, 109)
+            Me.Label_Hotkey_Stop.Location = New System.Drawing.Point(16, 102)
             Me.Label_Hotkey_Stop.Name = "Label_Hotkey_Stop"
             Me.Label_Hotkey_Stop.Size = New System.Drawing.Size(37, 17)
             Me.Label_Hotkey_Stop.TabIndex = 4
@@ -470,7 +476,7 @@ Namespace UserInterface
             '
             Me.Label_Hotkey_Play.AutoSize = True
             Me.Label_Hotkey_Play.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Hotkey_Play.Location = New System.Drawing.Point(13, 31)
+            Me.Label_Hotkey_Play.Location = New System.Drawing.Point(16, 30)
             Me.Label_Hotkey_Play.Name = "Label_Hotkey_Play"
             Me.Label_Hotkey_Play.Size = New System.Drawing.Size(35, 17)
             Me.Label_Hotkey_Play.TabIndex = 0
@@ -483,11 +489,10 @@ Namespace UserInterface
             Me.ComboBox_Hotkey_Play.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Hotkey_Play.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Hotkey_Play.FormattingEnabled = True
-            Me.ComboBox_Hotkey_Play.Items.AddRange(New Object() {"NONE", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Space", "Escape", "End", "Home", "Delete", "Insert", "PrintScreen", "PageUp", "PageDown"})
-            Me.ComboBox_Hotkey_Play.Location = New System.Drawing.Point(94, 28)
+            Me.ComboBox_Hotkey_Play.Location = New System.Drawing.Point(102, 26)
             Me.ComboBox_Hotkey_Play.Name = "ComboBox_Hotkey_Play"
-            Me.ComboBox_Hotkey_Play.Size = New System.Drawing.Size(115, 24)
-            Me.ComboBox_Hotkey_Play.TabIndex = 1
+            Me.ComboBox_Hotkey_Play.Size = New System.Drawing.Size(152, 24)
+            Me.ComboBox_Hotkey_Play.TabIndex = 0
             '
             'ComboBox_Hotkey_Stop
             '
@@ -496,11 +501,10 @@ Namespace UserInterface
             Me.ComboBox_Hotkey_Stop.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Hotkey_Stop.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Hotkey_Stop.FormattingEnabled = True
-            Me.ComboBox_Hotkey_Stop.Items.AddRange(New Object() {"NONE", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Space", "Escape", "End", "Home", "Delete", "Insert", "PrintScreen", "PageUp", "PageDown"})
-            Me.ComboBox_Hotkey_Stop.Location = New System.Drawing.Point(94, 105)
+            Me.ComboBox_Hotkey_Stop.Location = New System.Drawing.Point(102, 98)
             Me.ComboBox_Hotkey_Stop.Name = "ComboBox_Hotkey_Stop"
-            Me.ComboBox_Hotkey_Stop.Size = New System.Drawing.Size(115, 24)
-            Me.ComboBox_Hotkey_Stop.TabIndex = 5
+            Me.ComboBox_Hotkey_Stop.Size = New System.Drawing.Size(152, 24)
+            Me.ComboBox_Hotkey_Stop.TabIndex = 2
             '
             'ComboBox_Hotkey_Previous
             '
@@ -509,11 +513,10 @@ Namespace UserInterface
             Me.ComboBox_Hotkey_Previous.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Hotkey_Previous.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Hotkey_Previous.FormattingEnabled = True
-            Me.ComboBox_Hotkey_Previous.Items.AddRange(New Object() {"NONE", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Space", "Escape", "End", "Home", "Delete", "Insert", "PrintScreen", "PageUp", "PageDown"})
-            Me.ComboBox_Hotkey_Previous.Location = New System.Drawing.Point(94, 141)
+            Me.ComboBox_Hotkey_Previous.Location = New System.Drawing.Point(102, 134)
             Me.ComboBox_Hotkey_Previous.Name = "ComboBox_Hotkey_Previous"
-            Me.ComboBox_Hotkey_Previous.Size = New System.Drawing.Size(115, 24)
-            Me.ComboBox_Hotkey_Previous.TabIndex = 7
+            Me.ComboBox_Hotkey_Previous.Size = New System.Drawing.Size(152, 24)
+            Me.ComboBox_Hotkey_Previous.TabIndex = 3
             '
             'ComboBox_Hotkey_Next
             '
@@ -522,11 +525,10 @@ Namespace UserInterface
             Me.ComboBox_Hotkey_Next.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Hotkey_Next.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Hotkey_Next.FormattingEnabled = True
-            Me.ComboBox_Hotkey_Next.Items.AddRange(New Object() {"NONE", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Space", "Escape", "End", "Home", "Delete", "Insert", "PrintScreen", "PageUp", "PageDown"})
-            Me.ComboBox_Hotkey_Next.Location = New System.Drawing.Point(94, 178)
+            Me.ComboBox_Hotkey_Next.Location = New System.Drawing.Point(102, 170)
             Me.ComboBox_Hotkey_Next.Name = "ComboBox_Hotkey_Next"
-            Me.ComboBox_Hotkey_Next.Size = New System.Drawing.Size(115, 24)
-            Me.ComboBox_Hotkey_Next.TabIndex = 9
+            Me.ComboBox_Hotkey_Next.Size = New System.Drawing.Size(152, 24)
+            Me.ComboBox_Hotkey_Next.TabIndex = 4
             '
             'ComboBox_Hotkey_Pause
             '
@@ -535,17 +537,16 @@ Namespace UserInterface
             Me.ComboBox_Hotkey_Pause.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Hotkey_Pause.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Hotkey_Pause.FormattingEnabled = True
-            Me.ComboBox_Hotkey_Pause.Items.AddRange(New Object() {"NONE", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Space", "Escape", "End", "Home", "Delete", "Insert", "PrintScreen", "PageUp", "PageDown"})
-            Me.ComboBox_Hotkey_Pause.Location = New System.Drawing.Point(94, 69)
+            Me.ComboBox_Hotkey_Pause.Location = New System.Drawing.Point(102, 62)
             Me.ComboBox_Hotkey_Pause.Name = "ComboBox_Hotkey_Pause"
-            Me.ComboBox_Hotkey_Pause.Size = New System.Drawing.Size(115, 24)
-            Me.ComboBox_Hotkey_Pause.TabIndex = 3
+            Me.ComboBox_Hotkey_Pause.Size = New System.Drawing.Size(152, 24)
+            Me.ComboBox_Hotkey_Pause.TabIndex = 1
             '
             'Label_Hotkey_Pause
             '
             Me.Label_Hotkey_Pause.AutoSize = True
             Me.Label_Hotkey_Pause.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Hotkey_Pause.Location = New System.Drawing.Point(10, 73)
+            Me.Label_Hotkey_Pause.Location = New System.Drawing.Point(16, 66)
             Me.Label_Hotkey_Pause.Name = "Label_Hotkey_Pause"
             Me.Label_Hotkey_Pause.Size = New System.Drawing.Size(48, 17)
             Me.Label_Hotkey_Pause.TabIndex = 2
@@ -554,31 +555,28 @@ Namespace UserInterface
             'GroupBox_OptionsOther
             '
             Me.GroupBox_OptionsOther.Anchor = System.Windows.Forms.AnchorStyles.None
-            Me.GroupBox_OptionsOther.Controls.Add(Me.ComboBox_ControllerLayout)
             Me.ComboBox_ControllerLayout.Name = "ComboBox_ControllerLayout"
-            Me.ComboBox_ControllerLayout.Location = New System.Drawing.Point(80, 119)
+            Me.ComboBox_ControllerLayout.Location = New System.Drawing.Point(402, 4)
             Me.ComboBox_ControllerLayout.Size = New System.Drawing.Size(164, 26)
-            Me.ComboBox_ControllerLayout.TabIndex = 9
+            Me.ComboBox_ControllerLayout.TabIndex = 3
             Me.ComboBox_ControllerLayout.AccessibleName = "Playback layout"
             Me.ComboBox_ControllerLayout.Cursor = System.Windows.Forms.Cursors.Hand
+            Me.ComboBox_ControllerLayout.MaxDropDownItems = 14
             Me.ComboBox_ControllerLayout.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-            Me.ComboBox_ControllerLayout.Items.AddRange(New Object() {"Close controls", "Wide strip"})
-            Me.GroupBox_OptionsOther.Controls.Add(Me.Label_ControllerLayout)
             Me.Label_ControllerLayout.Name = "Label_ControllerLayout"
-            Me.Label_ControllerLayout.Location = New System.Drawing.Point(14, 124)
-            Me.Label_ControllerLayout.Size = New System.Drawing.Size(62, 24)
-            Me.Label_ControllerLayout.TabIndex = 8
+            Me.Label_ControllerLayout.Location = New System.Drawing.Point(340, 4)
+            Me.Label_ControllerLayout.Size = New System.Drawing.Size(62, 26)
+            Me.Label_ControllerLayout.TabIndex = 2
+            Me.Label_ControllerLayout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.Label_ControllerLayout.Text = "Layout"
             Me.GroupBox_OptionsOther.Controls.Add(Me.PictureBox_GridlineColor)
             Me.GroupBox_OptionsOther.Controls.Add(Me.Label_GridlineColor)
-            Me.GroupBox_OptionsOther.Controls.Add(Me.Label_Theme)
-            Me.GroupBox_OptionsOther.Controls.Add(Me.ComboBox_Theme)
             Me.GroupBox_OptionsOther.Controls.Add(Me.CheckBox_HideGridLines)
             Me.GroupBox_OptionsOther.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.GroupBox_OptionsOther.ForeColor = System.Drawing.Color.LightGray
-            Me.GroupBox_OptionsOther.Location = New System.Drawing.Point(378, 338)
+            Me.GroupBox_OptionsOther.Location = New System.Drawing.Point(341, 324)
             Me.GroupBox_OptionsOther.Name = "GroupBox_OptionsOther"
-            Me.GroupBox_OptionsOther.Size = New System.Drawing.Size(266, 163)
+            Me.GroupBox_OptionsOther.Size = New System.Drawing.Size(270, 124)
             Me.GroupBox_OptionsOther.TabIndex = 3
             Me.GroupBox_OptionsOther.TabStop = False
             Me.GroupBox_OptionsOther.Text = "Personalization"
@@ -587,7 +585,7 @@ Namespace UserInterface
             '
             Me.PictureBox_GridlineColor.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
             Me.PictureBox_GridlineColor.Cursor = System.Windows.Forms.Cursors.Hand
-            Me.PictureBox_GridlineColor.Location = New System.Drawing.Point(120, 58)
+            Me.PictureBox_GridlineColor.Location = New System.Drawing.Point(136, 57)
             Me.PictureBox_GridlineColor.Name = "PictureBox_GridlineColor"
             Me.PictureBox_GridlineColor.Size = New System.Drawing.Size(46, 19)
             Me.PictureBox_GridlineColor.TabIndex = 4
@@ -597,7 +595,7 @@ Namespace UserInterface
             '
             Me.Label_GridlineColor.AutoSize = True
             Me.Label_GridlineColor.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_GridlineColor.Location = New System.Drawing.Point(13, 59)
+            Me.Label_GridlineColor.Location = New System.Drawing.Point(16, 58)
             Me.Label_GridlineColor.Name = "Label_GridlineColor"
             Me.Label_GridlineColor.Size = New System.Drawing.Size(92, 17)
             Me.Label_GridlineColor.TabIndex = 0
@@ -605,12 +603,13 @@ Namespace UserInterface
             '
             'Label_Theme
             '
-            Me.Label_Theme.AutoSize = True
+            Me.Label_Theme.AutoSize = False
             Me.Label_Theme.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Theme.Location = New System.Drawing.Point(14, 90)
+            Me.Label_Theme.Location = New System.Drawing.Point(590, 4)
             Me.Label_Theme.Name = "Label_Theme"
-            Me.Label_Theme.Size = New System.Drawing.Size(52, 17)
-            Me.Label_Theme.TabIndex = 1
+            Me.Label_Theme.Size = New System.Drawing.Size(62, 26)
+            Me.Label_Theme.TabIndex = 4
+            Me.Label_Theme.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.Label_Theme.Text = "Theme"
             '
             'ComboBox_Theme
@@ -620,12 +619,12 @@ Namespace UserInterface
             Me.ComboBox_Theme.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Theme.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Theme.FormattingEnabled = True
-            Me.ComboBox_Theme.Items.AddRange(New Object() {"Light", "Gray", "Dark", "System"})
-            Me.ComboBox_Theme.Location = New System.Drawing.Point(80, 88)
+            Me.ComboBox_Theme.Items.AddRange(New Object() {"Midnight", "Light", "Evergreen", "Dark", "Amethyst", "Ember", "Linen", "Glacier"})
+            Me.ComboBox_Theme.Location = New System.Drawing.Point(652, 4)
             Me.ComboBox_Theme.Name = "ComboBox_Theme"
-            Me.ComboBox_Theme.Size = New System.Drawing.Size(164, 24)
+            Me.ComboBox_Theme.Size = New System.Drawing.Size(164, 26)
             Me.ComboBox_Theme.Sorted = False
-            Me.ComboBox_Theme.TabIndex = 2
+            Me.ComboBox_Theme.TabIndex = 5
             '
             'CheckBox_HideGridLines
             '
@@ -633,7 +632,7 @@ Namespace UserInterface
             Me.CheckBox_HideGridLines.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_HideGridLines.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_HideGridLines.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_HideGridLines.Location = New System.Drawing.Point(16, 29)
+            Me.CheckBox_HideGridLines.Location = New System.Drawing.Point(16, 26)
             Me.CheckBox_HideGridLines.Name = "CheckBox_HideGridLines"
             Me.CheckBox_HideGridLines.Size = New System.Drawing.Size(113, 21)
             Me.CheckBox_HideGridLines.TabIndex = 3
@@ -646,44 +645,60 @@ Namespace UserInterface
             Me.CheckBox_Save_Options.AutoSize = True
             Me.CheckBox_Save_Options.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Save_Options.ForeColor = System.Drawing.Color.LightGray
-            Me.CheckBox_Save_Options.Location = New System.Drawing.Point(651, 453)
+            Me.CheckBox_Save_Options.Location = New System.Drawing.Point(59, 465)
             Me.CheckBox_Save_Options.Name = "CheckBox_Save_Options"
             Me.CheckBox_Save_Options.Size = New System.Drawing.Size(220, 26)
-            Me.CheckBox_Save_Options.TabIndex = 0
+            Me.CheckBox_Save_Options.TabIndex = 5
             Me.CheckBox_Save_Options.Text = "Remember current settings"
             Me.CheckBox_Save_Options.UseVisualStyleBackColor = True
             '
             'GroupBox_OptionsMonitor
             '
+            Me.GroupBox_NotificationSounds.Controls.Add(Me.CheckBox_Play_Sound_Error)
+            Me.GroupBox_NotificationSounds.Controls.Add(Me.CheckBox_Play_Sound_Success)
+            Me.GroupBox_NotificationSounds.Controls.Add(Me.Label_Options_Volume)
+            Me.GroupBox_NotificationSounds.Controls.Add(Me.TrackBar_Options_Volume)
+            Me.GroupBox_NotificationSounds.Controls.Add(Me.Label_Options_Volume_Indicator)
+            Me.GroupBox_NotificationSounds.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.GroupBox_NotificationSounds.Font = New System.Drawing.Font("Segoe UI", 10.125!)
+            Me.GroupBox_NotificationSounds.Location = New System.Drawing.Point(623, 324)
+            Me.GroupBox_NotificationSounds.Name = "GroupBox_NotificationSounds"
+            Me.GroupBox_NotificationSounds.Size = New System.Drawing.Size(270, 124)
+            Me.GroupBox_NotificationSounds.TabIndex = 4
+            Me.GroupBox_NotificationSounds.TabStop = False
+            Me.GroupBox_NotificationSounds.Text = "Notification sounds"
+            Me.GroupBox_OptionsMonitor.Controls.Add(Me.CheckBox_AdvanceOnSeekEnd)
+            Me.CheckBox_AdvanceOnSeekEnd.AutoSize = True
+            Me.CheckBox_AdvanceOnSeekEnd.Cursor = System.Windows.Forms.Cursors.Hand
+            Me.CheckBox_AdvanceOnSeekEnd.Location = New System.Drawing.Point(16, 137)
+            Me.CheckBox_AdvanceOnSeekEnd.Name = "CheckBox_AdvanceOnSeekEnd"
+            Me.CheckBox_AdvanceOnSeekEnd.TabIndex = 3
+            Me.CheckBox_AdvanceOnSeekEnd.Text = "Skip to the next song when seeking to the end"
+            Me.CheckBox_AdvanceOnSeekEnd.UseVisualStyleBackColor = True
             Me.GroupBox_OptionsMonitor.Anchor = System.Windows.Forms.AnchorStyles.None
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.Label_MonitorInterval_Value)
-            Me.GroupBox_OptionsMonitor.Controls.Add(Me.Label_Options_Volume_Indicator)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.NumericUpDown_MonitorInterval)
-            Me.GroupBox_OptionsMonitor.Controls.Add(Me.TrackBar_Options_Volume)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.Label_MonitorInterval_description)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.Label_RecoverInterval_Value)
-            Me.GroupBox_OptionsMonitor.Controls.Add(Me.Label_Options_Volume)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.NumericUpDown_RecoverInterval)
-            Me.GroupBox_OptionsMonitor.Controls.Add(Me.CheckBox_Play_Sound_Error)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.Label_RecoverInterval_Description)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.CheckBox_Focus_WinAmp)
-            Me.GroupBox_OptionsMonitor.Controls.Add(Me.CheckBox_Play_Sound_Success)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.CheckBox_CloseWinAmp)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.CheckBox_Show_Description)
             Me.GroupBox_OptionsMonitor.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.GroupBox_OptionsMonitor.ForeColor = System.Drawing.Color.LightGray
-            Me.GroupBox_OptionsMonitor.Location = New System.Drawing.Point(104, 70)
+            Me.GroupBox_OptionsMonitor.Location = New System.Drawing.Point(59, 60)
             Me.GroupBox_OptionsMonitor.Name = "GroupBox_OptionsMonitor"
-            Me.GroupBox_OptionsMonitor.Size = New System.Drawing.Size(540, 260)
+            Me.GroupBox_OptionsMonitor.Size = New System.Drawing.Size(552, 252)
             Me.GroupBox_OptionsMonitor.TabIndex = 0
             Me.GroupBox_OptionsMonitor.TabStop = False
-            Me.GroupBox_OptionsMonitor.Text = "Playback and monitoring"
+            Me.GroupBox_OptionsMonitor.Text = "Playback"
             '
             'Label_MonitorInterval_Value
             '
             Me.Label_MonitorInterval_Value.AutoSize = True
             Me.Label_MonitorInterval_Value.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_MonitorInterval_Value.Location = New System.Drawing.Point(213, 179)
+            Me.Label_MonitorInterval_Value.Location = New System.Drawing.Point(244, 174)
             Me.Label_MonitorInterval_Value.Name = "Label_MonitorInterval_Value"
             Me.Label_MonitorInterval_Value.Size = New System.Drawing.Size(84, 17)
             Me.Label_MonitorInterval_Value.TabIndex = 23
@@ -693,10 +708,10 @@ Namespace UserInterface
             '
             Me.Label_Options_Volume_Indicator.AutoSize = True
             Me.Label_Options_Volume_Indicator.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Options_Volume_Indicator.Location = New System.Drawing.Point(484, 56)
+            Me.Label_Options_Volume_Indicator.Location = New System.Drawing.Point(208, 89)
             Me.Label_Options_Volume_Indicator.Name = "Label_Options_Volume_Indicator"
             Me.Label_Options_Volume_Indicator.Size = New System.Drawing.Size(28, 17)
-            Me.Label_Options_Volume_Indicator.TabIndex = 13
+            Me.Label_Options_Volume_Indicator.TabIndex = 4
             Me.Label_Options_Volume_Indicator.Text = "0%"
             '
             'NumericUpDown_MonitorInterval
@@ -705,13 +720,13 @@ Namespace UserInterface
             Me.NumericUpDown_MonitorInterval.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
             Me.NumericUpDown_MonitorInterval.Font = New System.Drawing.Font("Segoe UI", 10.125!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
             Me.NumericUpDown_MonitorInterval.ForeColor = System.Drawing.Color.LightGray
-            Me.NumericUpDown_MonitorInterval.Location = New System.Drawing.Point(133, 176)
+            Me.NumericUpDown_MonitorInterval.Location = New System.Drawing.Point(158, 171)
             Me.NumericUpDown_MonitorInterval.Maximum = New Decimal(New Integer() {9999, 0, 0, 0})
             Me.NumericUpDown_MonitorInterval.Minimum = New Decimal(New Integer() {1, 0, 0, 0})
             Me.NumericUpDown_MonitorInterval.Name = "NumericUpDown_MonitorInterval"
             Me.NumericUpDown_MonitorInterval.Size = New System.Drawing.Size(75, 23)
-            Me.NumericUpDown_MonitorInterval.TabIndex = 21
-            Me.NumericUpDown_MonitorInterval.Value = New Decimal(New Integer() {30, 0, 0, 0})
+            Me.NumericUpDown_MonitorInterval.TabIndex = 4
+            Me.NumericUpDown_MonitorInterval.Value = New Decimal(New Integer() {100, 0, 0, 0})
             '
             'TrackBar_Options_Volume
             '
@@ -740,22 +755,22 @@ Namespace UserInterface
             Me.TrackBar_Options_Volume.JumpToMouse = True
             Me.TrackBar_Options_Volume.Label = ""
             Me.TrackBar_Options_Volume.LabelColor = System.Drawing.Color.LightGray
-            Me.TrackBar_Options_Volume.Location = New System.Drawing.Point(405, 48)
+            Me.TrackBar_Options_Volume.Location = New System.Drawing.Point(77, 87)
             Me.TrackBar_Options_Volume.Margin = New System.Windows.Forms.Padding(2, 3, 2, 3)
             Me.TrackBar_Options_Volume.MaxValue = 100
             Me.TrackBar_Options_Volume.MinValue = 1
             Me.TrackBar_Options_Volume.Name = "TrackBar_Options_Volume"
             Me.TrackBar_Options_Volume.ShowFocus = False
-            Me.TrackBar_Options_Volume.Size = New System.Drawing.Size(85, 43)
+            Me.TrackBar_Options_Volume.Size = New System.Drawing.Size(127, 26)
             ColorLinearGradient4.ColorA = System.Drawing.Color.FromArgb(CType(CType(209, Byte), Integer), CType(CType(147, Byte), Integer), CType(CType(58, Byte), Integer))
             ColorLinearGradient4.ColorB = System.Drawing.Color.FromArgb(CType(CType(209, Byte), Integer), CType(CType(147, Byte), Integer), CType(CType(58, Byte), Integer))
             Me.TrackBar_Options_Volume.SliderColorLow = ColorLinearGradient4
             Me.TrackBar_Options_Volume.SliderHighlightPt = CType(resources.GetObject("TrackBar_Options_Volume.SliderHighlightPt"), System.Drawing.PointF)
             Me.TrackBar_Options_Volume.SliderShape = gTrackBar.gTrackBar.eShape.Rectangle
-            Me.TrackBar_Options_Volume.SliderSize = New System.Drawing.Size(13, 13)
+            Me.TrackBar_Options_Volume.SliderSize = New System.Drawing.Size(7, 13)
             Me.TrackBar_Options_Volume.SliderWidthHigh = 4.0!
             Me.TrackBar_Options_Volume.SliderWidthLow = 4.0!
-            Me.TrackBar_Options_Volume.TabIndex = 12
+            Me.TrackBar_Options_Volume.TabIndex = 3
             Me.TrackBar_Options_Volume.TickThickness = 1.0!
             Me.TrackBar_Options_Volume.UpDownShow = False
             Me.TrackBar_Options_Volume.Value = 100
@@ -771,17 +786,17 @@ Namespace UserInterface
             '
             Me.Label_MonitorInterval_description.AutoSize = True
             Me.Label_MonitorInterval_description.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_MonitorInterval_description.Location = New System.Drawing.Point(10, 179)
+            Me.Label_MonitorInterval_description.Location = New System.Drawing.Point(16, 174)
             Me.Label_MonitorInterval_description.Name = "Label_MonitorInterval_description"
             Me.Label_MonitorInterval_description.Size = New System.Drawing.Size(105, 17)
             Me.Label_MonitorInterval_description.TabIndex = 22
-            Me.Label_MonitorInterval_description.Text = "Monitor interval"
+            Me.Label_MonitorInterval_description.Text = "Update interval"
             '
             'Label_RecoverInterval_Value
             '
             Me.Label_RecoverInterval_Value.AutoSize = True
             Me.Label_RecoverInterval_Value.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_RecoverInterval_Value.Location = New System.Drawing.Point(213, 221)
+            Me.Label_RecoverInterval_Value.Location = New System.Drawing.Point(244, 210)
             Me.Label_RecoverInterval_Value.Name = "Label_RecoverInterval_Value"
             Me.Label_RecoverInterval_Value.Size = New System.Drawing.Size(61, 17)
             Me.Label_RecoverInterval_Value.TabIndex = 20
@@ -791,11 +806,11 @@ Namespace UserInterface
             '
             Me.Label_Options_Volume.AutoSize = True
             Me.Label_Options_Volume.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_Options_Volume.Location = New System.Drawing.Point(408, 25)
+            Me.Label_Options_Volume.Location = New System.Drawing.Point(16, 89)
             Me.Label_Options_Volume.Name = "Label_Options_Volume"
             Me.Label_Options_Volume.Size = New System.Drawing.Size(105, 17)
-            Me.Label_Options_Volume.TabIndex = 5
-            Me.Label_Options_Volume.Text = "Sounds volume"
+            Me.Label_Options_Volume.TabIndex = 2
+            Me.Label_Options_Volume.Text = "Volume"
             '
             'NumericUpDown_RecoverInterval
             '
@@ -803,13 +818,13 @@ Namespace UserInterface
             Me.NumericUpDown_RecoverInterval.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
             Me.NumericUpDown_RecoverInterval.Font = New System.Drawing.Font("Segoe UI", 10.125!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
             Me.NumericUpDown_RecoverInterval.ForeColor = System.Drawing.Color.LightGray
-            Me.NumericUpDown_RecoverInterval.Location = New System.Drawing.Point(133, 219)
+            Me.NumericUpDown_RecoverInterval.Location = New System.Drawing.Point(158, 207)
             Me.NumericUpDown_RecoverInterval.Maximum = New Decimal(New Integer() {9999, 0, 0, 0})
             Me.NumericUpDown_RecoverInterval.Minimum = New Decimal(New Integer() {10, 0, 0, 0})
             Me.NumericUpDown_RecoverInterval.Name = "NumericUpDown_RecoverInterval"
             Me.NumericUpDown_RecoverInterval.Size = New System.Drawing.Size(75, 23)
-            Me.NumericUpDown_RecoverInterval.TabIndex = 18
-            Me.NumericUpDown_RecoverInterval.Value = New Decimal(New Integer() {60, 0, 0, 0})
+            Me.NumericUpDown_RecoverInterval.TabIndex = 5
+            Me.NumericUpDown_RecoverInterval.Value = New Decimal(New Integer() {300, 0, 0, 0})
             '
             'CheckBox_Play_Sound_Error
             '
@@ -817,10 +832,10 @@ Namespace UserInterface
             Me.CheckBox_Play_Sound_Error.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Play_Sound_Error.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_Play_Sound_Error.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_Play_Sound_Error.Location = New System.Drawing.Point(13, 55)
+            Me.CheckBox_Play_Sound_Error.Location = New System.Drawing.Point(16, 26)
             Me.CheckBox_Play_Sound_Error.Name = "CheckBox_Play_Sound_Error"
             Me.CheckBox_Play_Sound_Error.Size = New System.Drawing.Size(152, 21)
-            Me.CheckBox_Play_Sound_Error.TabIndex = 1
+            Me.CheckBox_Play_Sound_Error.TabIndex = 0
             Me.CheckBox_Play_Sound_Error.Text = "Play sound on error"
             Me.CheckBox_Play_Sound_Error.UseVisualStyleBackColor = True
             '
@@ -828,7 +843,7 @@ Namespace UserInterface
             '
             Me.Label_RecoverInterval_Description.AutoSize = True
             Me.Label_RecoverInterval_Description.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.Label_RecoverInterval_Description.Location = New System.Drawing.Point(9, 221)
+            Me.Label_RecoverInterval_Description.Location = New System.Drawing.Point(16, 210)
             Me.Label_RecoverInterval_Description.Name = "Label_RecoverInterval_Description"
             Me.Label_RecoverInterval_Description.Size = New System.Drawing.Size(105, 17)
             Me.Label_RecoverInterval_Description.TabIndex = 19
@@ -840,11 +855,11 @@ Namespace UserInterface
             Me.CheckBox_Focus_WinAmp.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Focus_WinAmp.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_Focus_WinAmp.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_Focus_WinAmp.Location = New System.Drawing.Point(13, 110)
+            Me.CheckBox_Focus_WinAmp.Location = New System.Drawing.Point(16, 65)
             Me.CheckBox_Focus_WinAmp.Name = "CheckBox_Focus_WinAmp"
             Me.CheckBox_Focus_WinAmp.Size = New System.Drawing.Size(293, 21)
-            Me.CheckBox_Focus_WinAmp.TabIndex = 3
-            Me.CheckBox_Focus_WinAmp.Text = "Set Focus on WinAmp after adding a song"
+            Me.CheckBox_Focus_WinAmp.TabIndex = 1
+            Me.CheckBox_Focus_WinAmp.Text = "Focus Winamp after adding a song"
             Me.CheckBox_Focus_WinAmp.UseVisualStyleBackColor = True
             '
             'CheckBox_Play_Sound_Success
@@ -853,10 +868,10 @@ Namespace UserInterface
             Me.CheckBox_Play_Sound_Success.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Play_Sound_Success.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_Play_Sound_Success.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_Play_Sound_Success.Location = New System.Drawing.Point(13, 83)
+            Me.CheckBox_Play_Sound_Success.Location = New System.Drawing.Point(16, 56)
             Me.CheckBox_Play_Sound_Success.Name = "CheckBox_Play_Sound_Success"
             Me.CheckBox_Play_Sound_Success.Size = New System.Drawing.Size(172, 21)
-            Me.CheckBox_Play_Sound_Success.TabIndex = 2
+            Me.CheckBox_Play_Sound_Success.TabIndex = 1
             Me.CheckBox_Play_Sound_Success.Text = "Play sound on success"
             Me.CheckBox_Play_Sound_Success.UseVisualStyleBackColor = True
             '
@@ -866,10 +881,10 @@ Namespace UserInterface
             Me.CheckBox_CloseWinAmp.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_CloseWinAmp.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_CloseWinAmp.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_CloseWinAmp.Location = New System.Drawing.Point(13, 138)
+            Me.CheckBox_CloseWinAmp.Location = New System.Drawing.Point(16, 101)
             Me.CheckBox_CloseWinAmp.Name = "CheckBox_CloseWinAmp"
             Me.CheckBox_CloseWinAmp.Size = New System.Drawing.Size(162, 21)
-            Me.CheckBox_CloseWinAmp.TabIndex = 4
+            Me.CheckBox_CloseWinAmp.TabIndex = 2
             Me.CheckBox_CloseWinAmp.Text = "Close Winamp on exit"
             Me.CheckBox_CloseWinAmp.UseVisualStyleBackColor = True
             '
@@ -879,11 +894,11 @@ Namespace UserInterface
             Me.CheckBox_Show_Description.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Show_Description.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.CheckBox_Show_Description.ForeColor = System.Drawing.Color.DarkSeaGreen
-            Me.CheckBox_Show_Description.Location = New System.Drawing.Point(13, 28)
+            Me.CheckBox_Show_Description.Location = New System.Drawing.Point(16, 29)
             Me.CheckBox_Show_Description.Name = "CheckBox_Show_Description"
             Me.CheckBox_Show_Description.Size = New System.Drawing.Size(285, 21)
             Me.CheckBox_Show_Description.TabIndex = 0
-            Me.CheckBox_Show_Description.Text = "Show folder description instead full paths"
+            Me.CheckBox_Show_Description.Text = "Show destination descriptions instead of full paths"
             Me.CheckBox_Show_Description.UseVisualStyleBackColor = True
             '
             'TabPage_Sendto
@@ -1143,12 +1158,15 @@ Namespace UserInterface
             Me.Label_Queue.TabIndex = 21
             Me.Label_Queue.Text = "Queue"
             Me.Label_Queue.Font = New System.Drawing.Font("Segoe UI", 11.0!, System.Drawing.FontStyle.Bold)
-            Me.TabPage_Monitor.Controls.Add(Me.Label_Destination)
-            Me.Label_Destination.Name = "Label_Destination"
-            Me.Label_Destination.Location = New System.Drawing.Point(16, 219)
-            Me.Label_Destination.Size = New System.Drawing.Size(94, 24)
-            Me.Label_Destination.TabIndex = 20
-            Me.Label_Destination.Text = "Destination"
+            Me.TabPage_Monitor.Controls.Add(Me.GroupBox_Destination)
+            Me.GroupBox_Destination.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left Or System.Windows.Forms.AnchorStyles.Right
+            Me.GroupBox_Destination.Font = New System.Drawing.Font("Segoe UI", 10.125!)
+            Me.GroupBox_Destination.Location = New System.Drawing.Point(520, 135)
+            Me.GroupBox_Destination.Name = "GroupBox_Destination"
+            Me.GroupBox_Destination.Size = New System.Drawing.Size(414, 70)
+            Me.GroupBox_Destination.TabIndex = 6
+            Me.GroupBox_Destination.TabStop = False
+            Me.GroupBox_Destination.Text = "Destination"
             Me.TabPage_Monitor.Controls.Add(Me.Label1)
             Me.TabPage_Monitor.Controls.Add(Me.TextBox_Dir)
             Me.TabPage_Monitor.Controls.Add(Me.Label_Dir)
@@ -1161,10 +1179,10 @@ Namespace UserInterface
             Me.TabPage_Monitor.Controls.Add(Me.TextBox_File)
             Me.TabPage_Monitor.Controls.Add(Me.Label_Status)
             Me.TabPage_Monitor.Controls.Add(Me.Label_File)
-            Me.TabPage_Monitor.Controls.Add(Me.Button_Add_Song)
+            Me.GroupBox_Destination.Controls.Add(Me.Button_Add_Song)
             Me.TabPage_Monitor.Controls.Add(Me.ListView_Monitor)
             Me.TabPage_Monitor.Controls.Add(Me.Button_Send)
-            Me.TabPage_Monitor.Controls.Add(Me.ComboBox_Sendto)
+            Me.GroupBox_Destination.Controls.Add(Me.ComboBox_Sendto)
             Me.TabPage_Monitor.ForeColor = System.Drawing.Color.LightGray
             Me.TabPage_Monitor.Location = New System.Drawing.Point(4, 24)
             Me.TabPage_Monitor.Name = "TabPage_Monitor"
@@ -1180,10 +1198,10 @@ Namespace UserInterface
             Me.Label1.ForeColor = System.Drawing.Color.Gainsboro
             Me.Label1.Location = New System.Drawing.Point(16, 107)
             Me.Label1.Name = "Label1"
-            Me.Label1.Size = New System.Drawing.Size(42, 20)
+            Me.Label1.Size = New System.Drawing.Size(38, 20)
             Me.Label1.TabIndex = 16
             Me.Label1.Text = "Info"
-            Me.Label1.TextAlign = System.Drawing.ContentAlignment.MiddleRight
+            Me.Label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             '
             'TextBox_Dir
             '
@@ -1193,10 +1211,10 @@ Namespace UserInterface
             Me.TextBox_Dir.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
             Me.TextBox_Dir.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.TextBox_Dir.ForeColor = System.Drawing.Color.LightGray
-            Me.TextBox_Dir.Location = New System.Drawing.Point(66, 79)
+            Me.TextBox_Dir.Location = New System.Drawing.Point(56, 79)
             Me.TextBox_Dir.Name = "TextBox_Dir"
             Me.TextBox_Dir.ReadOnly = True
-            Me.TextBox_Dir.Size = New System.Drawing.Size(868, 23)
+            Me.TextBox_Dir.Size = New System.Drawing.Size(878, 23)
             Me.TextBox_Dir.TabIndex = 15
             '
             'Label_Dir
@@ -1206,10 +1224,10 @@ Namespace UserInterface
             Me.Label_Dir.ForeColor = System.Drawing.Color.Gainsboro
             Me.Label_Dir.Location = New System.Drawing.Point(16, 81)
             Me.Label_Dir.Name = "Label_Dir"
-            Me.Label_Dir.Size = New System.Drawing.Size(42, 20)
+            Me.Label_Dir.Size = New System.Drawing.Size(38, 20)
             Me.Label_Dir.TabIndex = 14
             Me.Label_Dir.Text = "Dir"
-            Me.Label_Dir.TextAlign = System.Drawing.ContentAlignment.MiddleRight
+            Me.Label_Dir.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             '
             'Button_Redo_Monitor
             '
@@ -1254,9 +1272,9 @@ Namespace UserInterface
             Me.Label_Info_Value.BackColor = System.Drawing.Color.Transparent
             Me.Label_Info_Value.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.Label_Info_Value.ForeColor = System.Drawing.Color.Gainsboro
-            Me.Label_Info_Value.Location = New System.Drawing.Point(66, 107)
+            Me.Label_Info_Value.Location = New System.Drawing.Point(56, 107)
             Me.Label_Info_Value.Name = "Label_Info_Value"
-            Me.Label_Info_Value.Size = New System.Drawing.Size(860, 20)
+            Me.Label_Info_Value.Size = New System.Drawing.Size(878, 20)
             Me.Label_Info_Value.TabIndex = 13
             Me.Label_Info_Value.Text = "..."
             Me.Label_Info_Value.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
@@ -1286,7 +1304,8 @@ Namespace UserInterface
             '
             'Label_TrackPosition
             '
-            Me.Label_TrackPosition.AutoSize = True
+            Me.Label_TrackPosition.AutoSize = False
+            Me.Label_TrackPosition.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
             Me.Label_TrackPosition.Font = New System.Drawing.Font("Segoe UI", 9.125!)
             Me.Label_TrackPosition.ForeColor = System.Drawing.Color.DarkSeaGreen
             Me.Label_TrackPosition.Location = New System.Drawing.Point(397, 43)
@@ -1415,7 +1434,7 @@ Namespace UserInterface
             Me.GTrackBar_Volume.SliderColorLow = ColorLinearGradient5
             Me.GTrackBar_Volume.SliderHighlightPt = CType(resources.GetObject("GTrackBar_Volume.SliderHighlightPt"), System.Drawing.PointF)
             Me.GTrackBar_Volume.SliderShape = gTrackBar.gTrackBar.eShape.Rectangle
-            Me.GTrackBar_Volume.SliderSize = New System.Drawing.Size(13, 13)
+            Me.GTrackBar_Volume.SliderSize = New System.Drawing.Size(7, 13)
             Me.GTrackBar_Volume.SliderWidthHigh = 4.0!
             Me.GTrackBar_Volume.SliderWidthLow = 4.0!
             Me.GTrackBar_Volume.TabIndex = 11
@@ -1470,7 +1489,7 @@ Namespace UserInterface
             Me.GTrackBar_TrackPosition.SliderColorLow = ColorLinearGradient6
             Me.GTrackBar_TrackPosition.SliderHighlightPt = CType(resources.GetObject("GTrackBar_TrackPosition.SliderHighlightPt"), System.Drawing.PointF)
             Me.GTrackBar_TrackPosition.SliderShape = gTrackBar.gTrackBar.eShape.Rectangle
-            Me.GTrackBar_TrackPosition.SliderSize = New System.Drawing.Size(13, 13)
+            Me.GTrackBar_TrackPosition.SliderSize = New System.Drawing.Size(29, 10)
             Me.GTrackBar_TrackPosition.SliderWidthHigh = 4.0!
             Me.GTrackBar_TrackPosition.SliderWidthLow = 4.0!
             Me.GTrackBar_TrackPosition.TabIndex = 10
@@ -1534,10 +1553,10 @@ Namespace UserInterface
             Me.TextBox_File.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
             Me.TextBox_File.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.TextBox_File.ForeColor = System.Drawing.Color.LightGray
-            Me.TextBox_File.Location = New System.Drawing.Point(66, 52)
+            Me.TextBox_File.Location = New System.Drawing.Point(56, 52)
             Me.TextBox_File.Name = "TextBox_File"
             Me.TextBox_File.ReadOnly = True
-            Me.TextBox_File.Size = New System.Drawing.Size(868, 23)
+            Me.TextBox_File.Size = New System.Drawing.Size(878, 23)
             Me.TextBox_File.TabIndex = 3
             '
             'Label_Status
@@ -1561,14 +1580,14 @@ Namespace UserInterface
             Me.Label_File.ForeColor = System.Drawing.Color.Gainsboro
             Me.Label_File.Location = New System.Drawing.Point(16, 55)
             Me.Label_File.Name = "Label_File"
-            Me.Label_File.Size = New System.Drawing.Size(42, 20)
+            Me.Label_File.Size = New System.Drawing.Size(38, 20)
             Me.Label_File.TabIndex = 2
             Me.Label_File.Text = "File"
-            Me.Label_File.TextAlign = System.Drawing.ContentAlignment.MiddleRight
+            Me.Label_File.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             '
             'Button_Add_Song
             '
-            Me.Button_Add_Song.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+            Me.Button_Add_Song.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.Button_Add_Song.BackColor = System.Drawing.Color.FromArgb(CType(CType(20, Byte), Integer), CType(CType(20, Byte), Integer), CType(CType(20, Byte), Integer))
             Me.Button_Add_Song.Cursor = System.Windows.Forms.Cursors.Hand
             Me.Button_Add_Song.Enabled = False
@@ -1576,7 +1595,7 @@ Namespace UserInterface
             Me.Button_Add_Song.FlatAppearance.MouseDownBackColor = System.Drawing.Color.YellowGreen
             Me.Button_Add_Song.FlatStyle = System.Windows.Forms.FlatStyle.Flat
             Me.Button_Add_Song.ForeColor = System.Drawing.Color.LightGray
-            Me.Button_Add_Song.Location = New System.Drawing.Point(828, 214)
+            Me.Button_Add_Song.Location = New System.Drawing.Point(300, 31)
             Me.Button_Add_Song.Name = "Button_Add_Song"
             Me.Button_Add_Song.Size = New System.Drawing.Size(106, 32)
             Me.Button_Add_Song.TabIndex = 7
@@ -1660,16 +1679,16 @@ Namespace UserInterface
             '
             'ComboBox_Sendto
             '
-            Me.ComboBox_Sendto.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left Or System.Windows.Forms.AnchorStyles.Right
+            Me.ComboBox_Sendto.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.ComboBox_Sendto.BackColor = System.Drawing.Color.FromArgb(CType(CType(55, Byte), Integer), CType(CType(62, Byte), Integer), CType(CType(66, Byte), Integer))
             Me.ComboBox_Sendto.Cursor = System.Windows.Forms.Cursors.Hand
             Me.ComboBox_Sendto.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
             Me.ComboBox_Sendto.Enabled = False
             Me.ComboBox_Sendto.ForeColor = System.Drawing.Color.LightGray
             Me.ComboBox_Sendto.FormattingEnabled = True
-            Me.ComboBox_Sendto.Location = New System.Drawing.Point(115, 217)
+            Me.ComboBox_Sendto.Location = New System.Drawing.Point(8, 34)
             Me.ComboBox_Sendto.Name = "ComboBox_Sendto"
-            Me.ComboBox_Sendto.Size = New System.Drawing.Size(704, 26)
+            Me.ComboBox_Sendto.Size = New System.Drawing.Size(284, 26)
             Me.ComboBox_Sendto.Sorted = True
             Me.ComboBox_Sendto.TabIndex = 6
             '
@@ -1703,6 +1722,10 @@ Namespace UserInterface
             Me.Panel_WindowOptions.Controls.Add(Me.CheckBox_TopMost)
             Me.Panel_WindowOptions.Controls.Add(Me.Button_CompactMode)
             Me.Panel_WindowOptions.Controls.Add(Me.Button_DisableCompactMode)
+            Me.Panel_WindowOptions.Controls.Add(Me.Label_ControllerLayout)
+            Me.Panel_WindowOptions.Controls.Add(Me.ComboBox_ControllerLayout)
+            Me.Panel_WindowOptions.Controls.Add(Me.Label_Theme)
+            Me.Panel_WindowOptions.Controls.Add(Me.ComboBox_Theme)
             Me.Panel_WindowOptions.Dock = System.Windows.Forms.DockStyle.Bottom
             Me.Panel_WindowOptions.Location = New System.Drawing.Point(0, 582)
             Me.Panel_WindowOptions.Name = "Panel_WindowOptions"
@@ -1743,9 +1766,10 @@ Namespace UserInterface
             Me.Button_DisableCompactMode.ForeColor = System.Drawing.Color.Gainsboro
             Me.Button_DisableCompactMode.Location = New System.Drawing.Point(166, 3)
             Me.Button_DisableCompactMode.Name = "Button_DisableCompactMode"
-            Me.Button_DisableCompactMode.Size = New System.Drawing.Size(175, 28)
-            Me.Button_DisableCompactMode.TabIndex = 2
-            Me.Button_DisableCompactMode.Text = "Disable compact mode"
+            Me.Button_DisableCompactMode.Size = New System.Drawing.Size(68, 28)
+            Me.Button_DisableCompactMode.TabIndex = 1
+            Me.Button_DisableCompactMode.Text = "Expand"
+            Me.Button_DisableCompactMode.AccessibleName = "Disable compact mode"
             Me.Button_DisableCompactMode.UseVisualStyleBackColor = False
             Me.Button_DisableCompactMode.Visible = False
             '
@@ -1779,6 +1803,8 @@ Namespace UserInterface
             Me.GroupBox_OptionsOther.ResumeLayout(False)
             Me.GroupBox_OptionsOther.PerformLayout()
             CType(Me.PictureBox_GridlineColor, System.ComponentModel.ISupportInitialize).EndInit()
+            Me.GroupBox_NotificationSounds.ResumeLayout(False)
+            Me.GroupBox_NotificationSounds.PerformLayout()
             Me.GroupBox_OptionsMonitor.ResumeLayout(False)
             Me.GroupBox_OptionsMonitor.PerformLayout()
             CType(Me.NumericUpDown_MonitorInterval, System.ComponentModel.ISupportInitialize).EndInit()
@@ -1835,17 +1861,19 @@ Namespace UserInterface
         Friend WithEvents Label_Theme As System.Windows.Forms.Label
         Friend WithEvents Label_ControllerLayout As System.Windows.Forms.Label
         Friend WithEvents ComboBox_ControllerLayout As Global.Winamp_Song_Sender.Appearance.ThemedComboBox
-        Friend WithEvents Label_Destination As System.Windows.Forms.Label
+        Friend WithEvents GroupBox_Destination As Global.Winamp_Song_Sender.Appearance.ThemedGroupBox
         Friend WithEvents Label_Queue As System.Windows.Forms.Label
         Friend WithEvents CheckBox_FileNamesOnly As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents ComboBox_Theme As Global.Winamp_Song_Sender.Appearance.ThemedComboBox
         Friend WithEvents CheckBox_HideGridLines As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents CheckBox_Save_Options As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
+        Friend WithEvents GroupBox_NotificationSounds As Global.Winamp_Song_Sender.Appearance.ThemedGroupBox
+        Friend WithEvents CheckBox_AdvanceOnSeekEnd As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents GroupBox_OptionsMonitor As Global.Winamp_Song_Sender.Appearance.ThemedGroupBox
         Friend WithEvents Label_MonitorInterval_Value As System.Windows.Forms.Label
         Friend WithEvents Label_Options_Volume_Indicator As System.Windows.Forms.Label
         Friend WithEvents NumericUpDown_MonitorInterval As Global.Winamp_Song_Sender.Appearance.ThemedNumericUpDown
-        Friend WithEvents TrackBar_Options_Volume As gTrackBar.gTrackBar
+        Friend WithEvents TrackBar_Options_Volume As Global.Winamp_Song_Sender.Appearance.PlaybackTrackBar
         Friend WithEvents Label_MonitorInterval_description As System.Windows.Forms.Label
         Friend WithEvents Label_RecoverInterval_Value As System.Windows.Forms.Label
         Friend WithEvents Label_Options_Volume As System.Windows.Forms.Label
@@ -1880,8 +1908,8 @@ Namespace UserInterface
         Friend WithEvents Button_WACC_Play As Global.Winamp_Song_Sender.Appearance.ThemedButton
         Friend WithEvents Button_WACC_Previous As Global.Winamp_Song_Sender.Appearance.ThemedButton
         Friend WithEvents Button_WACC_Next As Global.Winamp_Song_Sender.Appearance.ThemedButton
-        Friend WithEvents GTrackBar_Volume As gTrackBar.gTrackBar
-        Friend WithEvents GTrackBar_TrackPosition As gTrackBar.gTrackBar
+        Friend WithEvents GTrackBar_Volume As Global.Winamp_Song_Sender.Appearance.PlaybackTrackBar
+        Friend WithEvents GTrackBar_TrackPosition As Global.Winamp_Song_Sender.Appearance.PlaybackTrackBar
         Friend WithEvents Label_Title As System.Windows.Forms.Label
         Friend WithEvents SongTitleLabel As Global.Winamp_Song_Sender.Appearance.ScrollingTitleLabel
         Friend WithEvents TextBox_File As Global.Winamp_Song_Sender.Appearance.ThemedTextBox

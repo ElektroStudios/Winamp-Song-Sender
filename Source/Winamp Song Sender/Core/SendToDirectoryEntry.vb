@@ -94,8 +94,8 @@ Namespace Core
         ''' <param name="parameterName">The name of the parameter being validated.</param>
         ''' <returns>The trimmed value.</returns>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
-        ''' <exception cref="ArgumentException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+        ''' <exception cref="ArgumentException">The field is blank or contains a reserved delimiter.</exception>
         Private Shared Function ValidatePart(value As String, parameterName As String) As String
             If value Is Nothing Then
                 Throw New ArgumentNullException(parameterName)

@@ -24,12 +24,23 @@ Namespace Appearance
         ''' <param name="draw">
         ''' The draw.
         ''' </param>
-        Friend Sub Paint(window As IntPtr, draw As Action(Of Graphics))
+        ''' <param name="excluded">Child page area that must never be overwritten by the buffered copy.</param>
+        Friend Sub Paint(window As IntPtr, draw As Action(Of Graphics), Optional excluded As Rectangle = Nothing)
             Dim state As PaintState
             Dim context As IntPtr = BeginPaint(window, state)
             If context = IntPtr.Zero Then Return
             Try
-                DrawToContext(context, draw)
+                Dim dirty As Rectangle = state.Bounds.ToRectangle()
+                If dirty.Width <= 0 OrElse dirty.Height <= 0 OrElse excluded.Contains(dirty) Then Return
+                ' The native controls intercept WM_PAINT before WinForms can use DoubleBuffered.
+                ' Exclude the live page on the destination DC as well as in the offscreen drawing.
+                If Not excluded.IsEmpty Then
+                    ExcludeClipRect(context, excluded.Left, excluded.Top, excluded.Right, excluded.Bottom)
+                End If
+                Using buffer As BufferedGraphics = BufferedGraphicsManager.Current.Allocate(context, dirty)
+                    draw(buffer.Graphics)
+                    buffer.Render(context)
+                End Using
             Finally
                 EndPaint(window, state)
             End Try
@@ -52,10 +63,8 @@ Namespace Appearance
         End Sub
 
         ''' <summary>Gets a native window's client bounds in its own coordinate system.</summary>
-        '''
-        ''' <param name="window">
-        ''' The window.
-        ''' </param>
+        ''' <param name="window">The window.</param>
+        ''' <returns>The client rectangle in control coordinates.</returns>
         Friend Function ClientBounds(window As IntPtr) As Rectangle
             Dim bounds As NativeBounds
             If Not GetClientRect(window, bounds) Then Return Rectangle.Empty
@@ -102,46 +111,108 @@ Namespace Appearance
             End If
         End Sub
 
+        ''' <summary>Queries the outer bounds of the specified window.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="bounds">Receives the window or client bounds.</param>
+        ''' <returns>True when the bounds were retrieved.</returns>
         <DllImport("user32.dll")>
         Private Function GetWindowRect(window As IntPtr, ByRef bounds As NativeBounds) As Boolean
         End Function
 
+        ''' <summary>Acquires a drawing context for the whole window.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <returns>A context to release with ReleaseDC, or zero on failure.</returns>
         <DllImport("user32.dll")>
         Private Function GetWindowDC(window As IntPtr) As IntPtr
         End Function
 
+        ''' <summary>Releases a previously acquired drawing context.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="context">Device context obtained for the target window.</param>
+        ''' <returns>A nonzero result on success.</returns>
         <DllImport("user32.dll")>
         Private Function ReleaseDC(window As IntPtr, context As IntPtr) As Integer
         End Function
 
+        ''' <summary>Requests a redraw of the specified window region.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="bounds">Reference rectangle in client coordinates.</param>
+        ''' <param name="region">Update region handle or zero.</param>
+        ''' <param name="flags">Redraw options.</param>
+        ''' <returns>True if the redraw request succeeded.</returns>
         <DllImport("user32.dll")>
         Private Function RedrawWindow(window As IntPtr, bounds As IntPtr, region As IntPtr, flags As UInteger) As Boolean
         End Function
 
+        ''' <summary>Delivers a synchronous window message.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="message">Native message identifier.</param>
+        ''' <param name="argument">First message argument.</param>
+        ''' <param name="value">Second message argument.</param>
+        ''' <returns>The window procedure result for the message.</returns>
         <DllImport("user32.dll")>
         Friend Function SendMessage(window As IntPtr, message As Integer, argument As IntPtr, value As IntPtr) As IntPtr
         End Function
 
+        ''' <summary>Sends a control message that fills a rectangle.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="message">Native message identifier.</param>
+        ''' <param name="index">Index of the item to measure.</param>
+        ''' <param name="value">Receives the requested item bounds.</param>
+        ''' <returns>The native result of the requested message.</returns>
         <DllImport("user32.dll", EntryPoint:="SendMessageW")>
         Friend Function ReadBounds(window As IntPtr, message As Integer, index As IntPtr, ByRef value As NativeBounds) As IntPtr
         End Function
 
+        ''' <summary>Marks a client rectangle for repainting.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="bounds">Reference rectangle in client coordinates.</param>
+        ''' <param name="eraseBackground">Whether to erase the invalidated background.</param>
+        ''' <returns>True when the update region was changed successfully.</returns>
         <DllImport("user32.dll")>
         Friend Function InvalidateRect(window As IntPtr, bounds As IntPtr, eraseBackground As Boolean) As Boolean
         End Function
 
+        ''' <summary>Associates the window with a visual style.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="applicationName">Visual style application name.</param>
+        ''' <param name="idList">List of visual style classes.</param>
+        ''' <returns>The HRESULT returned by the theme service.</returns>
         <DllImport("uxtheme.dll", CharSet:=CharSet.Unicode)>
         Friend Function SetWindowTheme(window As IntPtr, applicationName As String, idList As String) As Integer
         End Function
 
+        ''' <summary>Clips the final blit to the area surrounding a native child page.</summary>
+        ''' <param name="context">Device context owned by the current paint operation.</param>
+        ''' <param name="left">Left client coordinate.</param>
+        ''' <param name="top">Top client coordinate.</param>
+        ''' <param name="right">Exclusive right coordinate.</param>
+        ''' <param name="bottom">Exclusive bottom coordinate.</param>
+        ''' <returns>The remaining clipping region complexity.</returns>
+        <DllImport("gdi32.dll")>
+        Private Function ExcludeClipRect(context As IntPtr, left As Integer, top As Integer, right As Integer, bottom As Integer) As Integer
+        End Function
+
+        ''' <summary>Begins painting the invalid region of a window.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="state">Paint information for the current update.</param>
+        ''' <returns>The device context for the paint operation.</returns>
         <DllImport("user32.dll")>
         Private Function BeginPaint(window As IntPtr, ByRef state As PaintState) As IntPtr
         End Function
 
+        ''' <summary>Completes a paint operation and releases its context.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="state">Paint information for the current update.</param>
+        ''' <returns>The native completion status.</returns>
         <DllImport("user32.dll")>
         Private Function EndPaint(window As IntPtr, ByRef state As PaintState) As Boolean
         End Function
 
+        ''' <summary>Queries the drawable client rectangle.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="bounds">Receives the window or client bounds.</param>
+        ''' <returns>True if Windows supplied the bounds.</returns>
         <DllImport("user32.dll")>
         Private Function GetClientRect(window As IntPtr, ByRef bounds As NativeBounds) As Boolean
         End Function
@@ -155,6 +226,7 @@ Namespace Appearance
             Friend Bottom As Integer
 
             ''' <summary>Converts Win32 edges to a managed rectangle.</summary>
+            ''' <returns>The equivalent drawing rectangle.</returns>
             Friend Function ToRectangle() As Rectangle
                 Return Rectangle.FromLTRB(Me.Left, Me.Top, Me.Right, Me.Bottom)
             End Function
@@ -164,7 +236,7 @@ Namespace Appearance
         Private Structure PaintState
             Private context As IntPtr
             Private eraseBackground As Integer
-            Private bounds As NativeBounds
+            Friend Bounds As NativeBounds
             Private restore As Integer
             Private incrementalUpdate As Integer
             Private reserved0 As Integer

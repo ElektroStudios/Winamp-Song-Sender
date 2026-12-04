@@ -93,8 +93,8 @@ Namespace Tools
         ''' <param name="parameterName">The parameter name (for the exception message).</param>
         ''' <returns>The column text.</returns>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
-        ''' <exception cref="ArgumentException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+        ''' <exception cref="ArgumentException">The supplied object is not a list item.</exception>
         Private Function GetColumnText(value As Object, parameterName As String) As String
 
             If value Is Nothing Then

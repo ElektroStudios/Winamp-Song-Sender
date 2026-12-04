@@ -170,7 +170,7 @@ Public Class ListView_Elektro : Inherits ListView
             Me.headerPainter = Nothing
         End If
 
-        Dim scrollTheme As String = If(Me.grayTheme, "DarkMode_Explorer", Nothing)
+        Dim scrollTheme As String = If(Me.grayTheme AndAlso Appearance.ThemePalette.IsDark, "DarkMode_Explorer", Nothing)
         Appearance.NativePainting.SetWindowTheme(Me.Handle, scrollTheme, Nothing)
         Const GetHeader As Integer = &H101F
         Me.headerWindow = Appearance.NativePainting.SendMessage(Me.Handle, GetHeader, IntPtr.Zero, IntPtr.Zero)
@@ -202,7 +202,7 @@ Public Class ListView_Elektro : Inherits ListView
                 If bounds.Width <= 1 OrElse Not bounds.IntersectsWith(headerBounds) Then Continue For
                 graphics.DrawLine(divider, bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1)
                 Dim flags As TextFormatFlags = TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis Or
-                    TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix Or TextFormatFlags.PreserveGraphicsClipping
+                    TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix Or TextFormatFlags.PreserveGraphicsClipping Or TextFormatFlags.PreserveGraphicsTranslateTransform
                 Select Case Me.Columns(index).TextAlign
                     Case HorizontalAlignment.Right : flags = flags Or TextFormatFlags.Right
                     Case HorizontalAlignment.Center : flags = flags Or TextFormatFlags.HorizontalCenter
@@ -362,17 +362,11 @@ Public Class ListView_Elektro : Inherits ListView
 
 #Region " Procedures "
 
-    ''' <summary>
-    ''' Adds an Item to the ListView,
-    ''' to monitor when an Item is added to the ListView.
-    ''' </summary>
-    '''
-    ''' <param name="Item">
-    ''' The item.
-    ''' </param>
-    '''
-    ''' <exception cref="ArgumentNullException"></exception>
-    ''' <exception cref="ArgumentException"></exception>
+    ''' <summary>Adds an Item to the ListView, to monitor when an Item is added to the ListView.</summary>
+    ''' <param name="Item">The item.</param>
+    ''' <returns>The row inserted into the list.</returns>
+    ''' <exception cref="ArgumentNullException">The supplied item is null.</exception>
+    ''' <exception cref="ArgumentException">The item already belongs to a list.</exception>
     Public Function AddItem(ByVal Item As ListViewItem) As ListViewItem
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(Item)
@@ -388,13 +382,9 @@ Public Class ListView_Elektro : Inherits ListView
         RaiseEvent ItemAdded(Me, New ItemAddedEventArgs With {.Item = Item})
         Return Item
     End Function
-    ''' <summary></summary>
-    '''
-    ''' <param name="Text">
-    ''' The text.
-    ''' </param>
-    '''
-    ''' <returns></returns>
+    ''' <summary>Adds a row and notifies item observers.</summary>
+    ''' <param name="Text">Text displayed in the first column.</param>
+    ''' <returns>The row inserted into the list.</returns>
     Public Function AddItem(ByVal Text As String) As ListViewItem
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(Text)
@@ -418,8 +408,8 @@ Public Class ListView_Elektro : Inherits ListView
     ''' The item.
     ''' </param>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
-    ''' <exception cref="ArgumentException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+    ''' <exception cref="ArgumentException">The item does not belong to this list.</exception>
     Public Sub RemoveItem(ByVal Item As ListViewItem)
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(Item)
@@ -457,8 +447,8 @@ Public Class ListView_Elektro : Inherits ListView
     ''' The indexes.
     ''' </param>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
-    ''' <exception cref="ArgumentOutOfRangeException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+    ''' <exception cref="ArgumentOutOfRangeException">An index is outside the item collection.</exception>
     Public Sub RemoveItems_At(ByVal Indexes As Integer())
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(Indexes)
@@ -490,7 +480,7 @@ Public Class ListView_Elektro : Inherits ListView
     ''' The items.
     ''' </param>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
     Public Sub AddItems(ByVal Items As ListViewItem())
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(Items)
@@ -503,11 +493,8 @@ Public Class ListView_Elektro : Inherits ListView
             Me.AddItem(item)
         Next
     End Sub
-    ''' <summary></summary>
-    '''
-    ''' <param name="Items">
-    ''' The items.
-    ''' </param>
+    ''' <summary>Adds the supplied rows through the monitored insertion path.</summary>
+    ''' <param name="Items">Rows to process.</param>
     Public Sub AddItems(ByVal Items As ListViewItemCollection)
         For Each item As ListViewItem In ListView_Elektro.Snapshot(Items)
             Me.AddItem(item)
@@ -523,7 +510,7 @@ Public Class ListView_Elektro : Inherits ListView
     ''' The items.
     ''' </param>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
     Public Sub RemoveItems(ByVal Items As ListViewItem())
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(Items)
@@ -536,22 +523,16 @@ Public Class ListView_Elektro : Inherits ListView
             Me.RemoveItem(item)
         Next
     End Sub
-    ''' <summary></summary>
-    '''
-    ''' <param name="Items">
-    ''' The items.
-    ''' </param>
+    ''' <summary>Removes the supplied rows through the monitored removal path.</summary>
+    ''' <param name="Items">Rows to process.</param>
     Public Sub RemoveItems(ByVal Items As ListViewItemCollection)
         ' A snapshot is required: the collection can be this ListView's own Items, which shrinks while removing.
         For Each item As ListViewItem In ListView_Elektro.Snapshot(Items)
             Me.RemoveItem(item)
         Next
     End Sub
-    ''' <summary></summary>
-    '''
-    ''' <param name="Items">
-    ''' The items.
-    ''' </param>
+    ''' <summary>Removes the supplied rows through the monitored removal path.</summary>
+    ''' <param name="Items">Rows to process.</param>
     Public Sub RemoveItems(ByVal Items As SelectedListViewItemCollection)
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(Items)
@@ -573,7 +554,7 @@ Public Class ListView_Elektro : Inherits ListView
     ''' <param name="items">The collection.</param>
     ''' <returns>A new array with the items.</returns>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
     Private Shared Function Snapshot(items As ListViewItemCollection) As ListViewItem()
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(items)
@@ -587,11 +568,15 @@ Public Class ListView_Elektro : Inherits ListView
         Return result
     End Function
 
+    ''' <summary>Raises column header drawing for the current list view.</summary>
+    ''' <param name="e">Event data supplied by the control.</param>
     Protected Overrides Sub OnDrawColumnHeader(ByVal e As System.Windows.Forms.DrawListViewColumnHeaderEventArgs)
         e.DrawDefault = True
         MyBase.OnDrawColumnHeader(e)
     End Sub
 
+    ''' <summary>Updates list rendering when keyboard focus leaves the control.</summary>
+    ''' <param name="e">Event data supplied by the control.</param>
     Protected Overrides Sub OnLostFocus(ByVal e As System.EventArgs)
         For Each selectedIndex As Integer In MyBase.SelectedIndices
             MyBase.RedrawItems(selectedIndex, selectedIndex, False)
@@ -599,6 +584,8 @@ Public Class ListView_Elektro : Inherits ListView
         MyBase.OnLostFocus(e)
     End Sub
 
+    ''' <summary>Draws the current row cell using the active list rendering settings.</summary>
+    ''' <param name="e">Event data supplied by the control.</param>
     Protected Overrides Sub OnDrawSubItem(ByVal e As System.Windows.Forms.DrawListViewSubItemEventArgs)
 
         Dim drawAsDefault As Boolean = False
@@ -837,15 +824,9 @@ Public Class ListView_Elektro : Inherits ListView
 #Region " ProgressBar EventHandlers "
 
     ' ListView [DrawColumnHeader]
-    ''' <summary></summary>
-    '''
-    ''' <param name="sender">
-    ''' The sender.
-    ''' </param>
-    '''
-    ''' <param name="e">
-    ''' The e.
-    ''' </param>
+    ''' <summary>Handles owner drawing of a list column header.</summary>
+    ''' <param name="sender">Object that raised the event.</param>
+    ''' <param name="e">Event data supplied by the control.</param>
     Public Sub Me_DrawColumnHeader(ByVal sender As Object, ByVal e As DrawListViewColumnHeaderEventArgs) _
     Handles Me.DrawColumnHeader
 
@@ -854,15 +835,9 @@ Public Class ListView_Elektro : Inherits ListView
     End Sub
 
     ' ListView [DrawItem]
-    ''' <summary></summary>
-    '''
-    ''' <param name="sender">
-    ''' The sender.
-    ''' </param>
-    '''
-    ''' <param name="e">
-    ''' The e.
-    ''' </param>
+    ''' <summary>Handles owner drawing for a list row.</summary>
+    ''' <param name="sender">Object that raised the event.</param>
+    ''' <param name="e">Event data supplied by the control.</param>
     Public Sub Me_DrawItem(ByVal sender As Object, ByVal e As DrawListViewItemEventArgs) _
     Handles Me.DrawItem
 
@@ -871,15 +846,9 @@ Public Class ListView_Elektro : Inherits ListView
     End Sub
 
     ' ListView [DrawSubItem]
-    ''' <summary></summary>
-    '''
-    ''' <param name="sender">
-    ''' The sender.
-    ''' </param>
-    '''
-    ''' <param name="e">
-    ''' The e.
-    ''' </param>
+    ''' <summary>Handles owner drawing of a detail cell.</summary>
+    ''' <param name="sender">Object that raised the event.</param>
+    ''' <param name="e">Event data supplied by the control.</param>
     Public Sub Me_DrawSubItem(ByVal sender As Object, ByVal e As DrawListViewSubItemEventArgs) _
     Handles Me.DrawSubItem
 
@@ -1069,6 +1038,9 @@ Public Class ListView_Elektro : Inherits ListView
     End Sub
 
     ' Reverses an Undo/Redo action
+    ''' <summary>Builds the inverse operation for an item addition or removal.</summary>
+    ''' <param name="e">History entry to invert.</param>
+    ''' <returns>The action that reverses the recorded change.</returns>
     Private Function GetReverseAction(ByVal e As UndoneRedoneEventArgs) As ListView_Action
 
         Me.action = New ListView_Action
@@ -1089,6 +1061,10 @@ Public Class ListView_Elektro : Inherits ListView
     End Function
 
     ' Raises the "UndoRedo_IsPerformed" Event
+    ''' <summary>Notifies listeners that an undo or redo action completed.</summary>
+    ''' <param name="Operation">History operation that completed.</param>
+    ''' <param name="Method">Type of list change that was replayed.</param>
+    ''' <param name="Item">Row affected by the operation.</param>
     Private Sub Raise_UndoRedo_IsPerformed(ByVal Operation As Operation, _
                                            ByVal Method As Method, _
                                            ByVal Item As ListViewItem)
@@ -1105,6 +1081,7 @@ Public Class ListView_Elektro : Inherits ListView
     End Sub
 
     ' Raises the "UndoRedo_StackSizeChanged" Event
+    ''' <summary>Publishes the current availability of undo and redo operations.</summary>
     Private Sub Raise_UndoRedo_StackSizeChanged()
 
         RaiseEvent UndoRedo_StackSizeChanged(Me, New StackSizeChangedEventArgs _
@@ -1116,6 +1093,9 @@ Public Class ListView_Elektro : Inherits ListView
     End Sub
 
     ' This handles when an Undo or Redo operation is performed.
+    ''' <summary>Updates history after replaying an item change.</summary>
+    ''' <param name="sender">Object that raised the event.</param>
+    ''' <param name="e">Event data supplied by the control.</param>
     Private Sub UndoneRedone(ByVal sender As Object, ByVal e As UndoneRedoneEventArgs) _
     Handles Me.UndoRedo_IsPerformed
 
@@ -1134,6 +1114,9 @@ Public Class ListView_Elektro : Inherits ListView
     End Sub
 
     ' Monitors when an Item is added to create an Undo Operation.
+    ''' <summary>Records the inverse action for an inserted row when history is enabled.</summary>
+    ''' <param name="sender">Object that raised the event.</param>
+    ''' <param name="e">Event data supplied by the control.</param>
     Private Sub OnItemAdded(sender As Object, e As ItemAddedEventArgs) _
     Handles Me.ItemAdded
 
@@ -1158,6 +1141,9 @@ Public Class ListView_Elektro : Inherits ListView
     End Sub
 
     ' Monitors when an Item is removed to create an Undo Operation.
+    ''' <summary>Records the inverse action for a removed row when history is enabled.</summary>
+    ''' <param name="sender">Object that raised the event.</param>
+    ''' <param name="e">Event data supplied by the control.</param>
     Private Sub OnItemRemoved(sender As Object, e As ItemRemovedEventArgs) _
     Handles Me.ItemRemoved
 

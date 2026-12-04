@@ -434,18 +434,12 @@ Namespace Tools
 
 #Region " Constructors "
 
-        ''' <summary>
-        ''' Initializes a new instance of the <see cref="CenteredMessageBox"/> class.
-        ''' </summary>
+        ''' <summary>Initializes a new instance of the <see cref="CenteredMessageBox"/> class.</summary>
         ''' <param name="ownerForm">The form that owns this <see cref="CenteredMessageBox"/>.</param>
-        ''' <param name="TextFont">The <see cref="Font"/> used to display the text of this <see cref="CenteredMessageBox"/>.</param>
-        ''' <param name="TimeOut">
-        ''' The time interval to auto-close this <see cref="CenteredMessageBox"/>, in milliseconds;
-        ''' Default value is '0', which means Infinite.
-        ''' </param>
-        '''
-        ''' <exception cref="ArgumentNullException"></exception>
-        ''' <exception cref="ArgumentOutOfRangeException"></exception>
+        ''' <param name="textFont">Font used for the message text.</param>
+        ''' <param name="timeOut">Automatic close interval in milliseconds, or zero to wait indefinitely.</param>
+        ''' <exception cref="ArgumentNullException">The owner form is null.</exception>
+        ''' <exception cref="ArgumentOutOfRangeException">The timeout is negative.</exception>
         Public Sub New(ByVal ownerForm As Form,
                        Optional textFont As Font = Nothing,
                        Optional timeOut As Integer = 0I)
@@ -656,13 +650,8 @@ Namespace Tools
 
         End Sub
 
-        ''' <summary>
-        ''' Releases unmanaged and - optionally - managed resources.
-        ''' </summary>
-        ''' <param name="IsDisposing">
-        ''' <c>true</c> to release both managed and unmanaged resources; 
-        ''' <c>false</c> to release only unmanaged resources.
-        ''' </param>
+        ''' <summary>Releases unmanaged and - optionally - managed resources.</summary>
+        ''' <param name="isDisposing">Whether managed resources should also be released.</param>
         Protected Sub Dispose(ByVal isDisposing As Boolean)
 
             If Not Me.isDisposed Then

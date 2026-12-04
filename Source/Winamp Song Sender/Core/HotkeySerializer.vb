@@ -50,6 +50,14 @@ Namespace Core
         ''' </summary>
         Private Shared ReadOnly KeyByText As New Dictionary(Of String, Keys)(StringComparer.OrdinalIgnoreCase)
 
+        Private Shared ReadOnly Captions As New List(Of String)()
+
+        ''' <summary>Returns the canonical captions in registration order for every hotkey selector.</summary>
+        ''' <returns>A copy of the selectable captions without legacy aliases.</returns>
+        Public Shared Function MenuItems() As String()
+            Return Captions.ToArray()
+        End Function
+
         ''' <summary>
         ''' Initializes the static lookup tables.
         ''' </summary>
@@ -65,10 +73,20 @@ Namespace Core
                 HotkeySerializer.Register(key, ChrW(AscW("0"c) + (key - Keys.D0)).ToString())
             Next
 
-            For key As Keys = Keys.F1 To Keys.F12
+            For key As Keys = Keys.F1 To Keys.F15
                 HotkeySerializer.Register(key, $"F{(key - Keys.F1) + 1}")
             Next
 
+            HotkeySerializer.Register(Keys.Back, "Backspace")
+            HotkeySerializer.Register(Keys.OemMinus, "-")
+            HotkeySerializer.Register(Keys.Oemplus, "+")
+            HotkeySerializer.Register(Keys.Add, "Num +")
+            HotkeySerializer.Register(Keys.Subtract, "Num -")
+            HotkeySerializer.Register(Keys.Multiply, "Num *")
+            HotkeySerializer.Register(Keys.Divide, "Num /")
+            HotkeySerializer.KeyByText.Add("OemPlus", Keys.Oemplus)
+            HotkeySerializer.KeyByText.Add("OemMinus", Keys.OemMinus)
+            HotkeySerializer.KeyByText.Add("Back", Keys.Back)
             HotkeySerializer.Register(Keys.Space, "Space")
             HotkeySerializer.Register(Keys.Escape, "Escape")
             HotkeySerializer.Register(Keys.End, "End")
@@ -102,6 +120,7 @@ Namespace Core
         ''' <param name="key">The hotkey.</param>
         ''' <param name="text">The canonical text.</param>
         Private Shared Sub Register(key As Keys, text As String)
+            Captions.Add(text)
             HotkeySerializer.TextByKey.Add(key, text)
             HotkeySerializer.KeyByText.Add(text, key)
         End Sub
@@ -158,7 +177,7 @@ Namespace Core
 
             Dim key As Keys
             If Not HotkeySerializer.KeyByText.TryGetValue(trimmed, key) Then
-                Throw New FormatException($"Invalid hotkey: '{text}'. Expected '{NoneText}', a letter (A-Z), a digit (0-9), F1-F12, Space, Escape, End, Home, Delete, Insert, PrintScreen, PageUp or PageDown.")
+                Throw New FormatException($"Invalid hotkey: '{text}'. Choose a key listed in Hotkeys.")
             End If
             Return key
 

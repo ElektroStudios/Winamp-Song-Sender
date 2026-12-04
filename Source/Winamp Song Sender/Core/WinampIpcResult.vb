@@ -7,6 +7,7 @@ Namespace Core
     ''' <summary>Validates non-negative scalar results returned by Winamp IPC.</summary>
     Friend NotInheritable Class WinampIpcResult
 
+        ''' <summary>Prevents construction of this static IPC result helper.</summary>
         Private Sub New()
         End Sub
 

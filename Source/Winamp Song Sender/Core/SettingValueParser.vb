@@ -87,7 +87,7 @@ Namespace Core
         ''' <param name="settingName">The setting name.</param>
         ''' <param name="rawValue">The raw value.</param>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
         Private Shared Sub ValidateArguments(settingName As String, rawValue As String)
 #If NETCOREAPP Then
             ArgumentNullException.ThrowIfNull(settingName)

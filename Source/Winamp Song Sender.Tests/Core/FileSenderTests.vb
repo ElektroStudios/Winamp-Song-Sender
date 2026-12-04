@@ -14,7 +14,7 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' </summary>
     Public NotInheritable Class FileSenderTests
 
-        ''' <summary></summary>
+        ''' <summary>Checks copying into an existing directory.</summary>
         <Fact>
         Public Sub SendFile_CopiesIntoExistingDirectory()
             Using tmp As New TemporaryDirectory()
@@ -30,7 +30,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Preserves consecutive ampersands in file paths.</summary>
         <Fact>
         Public Sub SendFile_PathContainingDoubleAmpersand_IsNotAltered()
             ' The old code escaped "&" as "&&" in the list and un-escaped before copying, corrupting real "&&" names.
@@ -42,7 +42,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks creation of a missing destination when permitted.</summary>
         <Fact>
         Public Sub SendFile_MissingDirectory_CreateEnabled_CreatesIt()
             Using tmp As New TemporaryDirectory()
@@ -53,7 +53,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects a missing destination when creation is disabled.</summary>
         <Fact>
         Public Sub SendFile_MissingDirectory_CreateDisabled_ThrowsDirectoryNotFound()
             ' This used to be a bare "Throw New Exception" inside the send thread (crashing the whole application).
@@ -64,7 +64,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that refusing overwrite preserves existing data.</summary>
         <Fact>
         Public Sub SendFile_ExistingDestination_NoOverwrite_ThrowsIOException_AndKeepsContent()
             Using tmp As New TemporaryDirectory()
@@ -76,7 +76,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks replacement when overwrite is authorized.</summary>
         <Fact>
         Public Sub SendFile_ExistingDestination_Overwrite_ReplacesContent()
             Using tmp As New TemporaryDirectory()
@@ -87,7 +87,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks copying a file onto itself preserves its contents.</summary>
         <Fact>
         Public Sub SendFile_SameSourceAndDestination_ThrowsIOException_AndKeepsFile()
             Using tmp As New TemporaryDirectory()
@@ -98,7 +98,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Reports a missing source file.</summary>
         <Fact>
         Public Sub SendFile_MissingSource_ThrowsFileNotFound()
             Using tmp As New TemporaryDirectory()
@@ -107,7 +107,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Trims destination whitespace before copying.</summary>
         <Fact>
         Public Sub SendFile_PaddedDestination_IsTrimmed()
             Using tmp As New TemporaryDirectory()
@@ -119,19 +119,10 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="source">
-        ''' The source.
-        ''' </param>
-        '''
-        ''' <param name="destination">
-        ''' The destination.
-        ''' </param>
-        '''
-        ''' <param name="expected">
-        ''' The expected.
-        ''' </param>
+        ''' <summary>Rejects invalid copy arguments.</summary>
+        ''' <param name="source">Original source path.</param>
+        ''' <param name="destination">Target directory under test.</param>
+        ''' <param name="expected">Expected result for the supplied input.</param>
         <Theory>
         <InlineData(Nothing, "x", GetType(ArgumentNullException))>
         <InlineData("x", Nothing, GetType(ArgumentNullException))>
@@ -143,6 +134,20 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.Equal(expected, thrown.GetType())
         End Sub
 
+
+        ''' <summary>Rejects empty, skipped, partially copied and inconsistent batch counts.</summary>
+        ''' <param name="requested">Queue length before resolving destinations.</param>
+        ''' <param name="completed">Number of successful copy callbacks.</param>
+        ''' <param name="expected">Whether the success notification is appropriate.</param>
+        <Theory>
+        <InlineData(0, 0, False)>
+        <InlineData(1, 0, False)>
+        <InlineData(3, 2, False)>
+        <InlineData(2, 3, False)>
+        <InlineData(3, 3, True)>
+        Public Sub BatchCompletionRequiresEveryQueuedSong(requested As Integer, completed As Integer, expected As Boolean)
+            Assert.Equal(expected, FileSender.BatchSucceeded(requested, completed))
+        End Sub
     End Class
 
 End Namespace

@@ -15,7 +15,7 @@ Namespace Global.WinampSongSender.Tests.Tools
     ''' </summary>
     Public NotInheritable Class InteropAndTaskbarTests
 
-        ''' <summary></summary>
+        ''' <summary>Checks COPYDATASTRUCT offsets and size for the active architecture.</summary>
         <Fact>
         Public Sub CopyDataStruct_HasNativeLayoutForCurrentProcessBitness()
             Dim structType As Type = GetType(clsWACC).GetNestedType("COPYDATASTRUCT", BindingFlags.NonPublic)
@@ -25,7 +25,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Assert.Equal(If(IntPtr.Size = 8, 16, 8), Marshal.OffsetOf(structType, "lpData").ToInt32())
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that the controller exposes an attach-only entry point.</summary>
         <Fact>
         Public Sub WinampController_HasAttachMethodThatDoesNotLaunchWinamp()
             Dim method As MethodInfo = GetType(clsWACC).GetMethod("Attach", BindingFlags.Instance Or BindingFlags.Public, Nothing, Type.EmptyTypes, Nothing)
@@ -33,7 +33,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Assert.Equal(GetType(Boolean), method.ReturnType)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Guards against shared mutable WinampInfo state.</summary>
         <Fact>
         Public Sub WinampInfo_HasNoSharedMutableState()
             ' The old implementation kept the buffer and handles in Shared fields (stale data, not thread-safe).
@@ -43,7 +43,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Next
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks taskbar progress range validation.</summary>
         <Fact>
         Public Sub TaskbarProgress_ValidatesRanges()
             ' Pure validation: it never touches the Windows taskbar (which requires a main window) nor the shared state.

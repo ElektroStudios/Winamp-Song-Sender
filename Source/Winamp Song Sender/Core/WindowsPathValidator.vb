@@ -142,8 +142,8 @@ Namespace Core
         ''' </summary>
         ''' <param name="filePath">The file path.</param>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
-        ''' <exception cref="ArgumentException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+        ''' <exception cref="ArgumentException">The supplied value is not an absolute Windows file path.</exception>
         Private Shared Sub EnsureAbsoluteFilePath(filePath As String)
 #If NETCOREAPP Then
             ArgumentNullException.ThrowIfNull(filePath)

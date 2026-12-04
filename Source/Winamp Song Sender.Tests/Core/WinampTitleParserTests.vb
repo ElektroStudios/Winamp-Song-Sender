@@ -12,15 +12,9 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' </summary>
     Public NotInheritable Class WinampTitleParserTests
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="raw">
-        ''' The raw.
-        ''' </param>
-        '''
-        ''' <param name="expected">
-        ''' The expected.
-        ''' </param>
+        ''' <summary>Checks representative player captions.</summary>
+        ''' <param name="raw">Unparsed setting or media text.</param>
+        ''' <param name="expected">Expected result for the supplied input.</param>
         <Theory>
         <InlineData("12. Artist - Song - Winamp", "Artist - Song")>
         <InlineData("Artist - Song - Winamp", "Artist - Song")>
@@ -34,37 +28,37 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.Equal(expected, WinampTitleParser.Parse(raw))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Preserves bracketed text within a song name.</summary>
         <Fact>
         Public Sub Parse_BracketsInsideSongName_AreKept()
             Assert.Equal("Artist - Song [Live]", WinampTitleParser.Parse("5. Artist - Song [Live] - Winamp"))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Separates player status from brackets in the title.</summary>
         <Fact>
         Public Sub Parse_BracketsInsideSongName_WithStatus_ReturnsStatus()
             Assert.Equal("Paused", WinampTitleParser.Parse("5. Artist - Song [Live] - Winamp [Paused]"))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Removes only the final player suffix.</summary>
         <Fact>
         Public Sub Parse_SongNameContainingWinampSuffix_OnlyLastSuffixRemoved()
             Assert.Equal("Tribute - Winamp Song", WinampTitleParser.Parse("7. Tribute - Winamp Song - Winamp"))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Preserves a prefix that is not a numeric track index.</summary>
         <Fact>
         Public Sub Parse_NumberLikePrefixWithoutDigitsOnly_IsKept()
             Assert.Equal("Mr. Big - Song", WinampTitleParser.Parse("Mr. Big - Song - Winamp"))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Keeps decimal text after removing the track number.</summary>
         <Fact>
         Public Sub Parse_DecimalInsideTitle_OnlyLeadingTrackNumberRemoved()
             Assert.Equal("2.0 - Remix", WinampTitleParser.Parse("1. 2.0 - Remix - Winamp"))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects a null player caption.</summary>
         <Fact>
         Public Sub Parse_Nothing_ThrowsArgumentNullException()
             Assert.Throws(Of ArgumentNullException)(Function() WinampTitleParser.Parse(Nothing))

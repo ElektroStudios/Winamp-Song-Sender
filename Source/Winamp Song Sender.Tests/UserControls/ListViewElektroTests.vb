@@ -14,7 +14,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
     ''' </summary>
     Public NotInheritable Class ListViewElektroTests
 
-        ''' <summary></summary>
+        ''' <summary>Verifies insertion raises the item event.</summary>
         <Fact>
         Public Sub AddItem_AddsAndRaisesItemAdded()
             Using lv As New ListView_Elektro()
@@ -27,7 +27,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that undo removes an addition and redo restores it.</summary>
         <Fact>
         Public Sub UndoAfterAdd_RemovesItem_AndRedoRestoresIt()
             Using lv As New ListView_Elektro() With {.Enable_UndoRedo_Manager = True}
@@ -43,7 +43,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that undoing removal restores the item and signals completion.</summary>
         <Fact>
         Public Sub UndoAfterRemove_RestoresItem_AndRaisesPerformedEvent()
             Using lv As New ListView_Elektro() With {.Enable_UndoRedo_Manager = True}
@@ -60,7 +60,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Verifies undo is harmless with an empty history.</summary>
         <Fact>
         Public Sub Undo_WithEmptyStack_DoesNothing()
             Using lv As New ListView_Elektro() With {.Enable_UndoRedo_Manager = True}
@@ -70,7 +70,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that a new edit invalidates the redo branch.</summary>
         <Fact>
         Public Sub NewAction_ClearsRedoStack()
             Using lv As New ListView_Elektro() With {.Enable_UndoRedo_Manager = True}
@@ -81,7 +81,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that disabled history records no changes.</summary>
         <Fact>
         Public Sub UndoRedoManagerDisabled_RecordsNothing()
             Using lv As New ListView_Elektro()
@@ -91,7 +91,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Verifies both stack emptiness flags after edits.</summary>
         <Fact>
         Public Sub StackSizeChanged_ReportsEmptiness()
             Using lv As New ListView_Elektro() With {.Enable_UndoRedo_Manager = True}
@@ -106,7 +106,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects removal of an absent item without recording an undo action.</summary>
         <Fact>
         Public Sub RemoveItem_ItemNotInList_ThrowsAndDoesNotRecordUndo()
             Using lv As New ListView_Elektro() With {.Enable_UndoRedo_Manager = True}
@@ -116,7 +116,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects removal of an item owned by another list.</summary>
         <Fact>
         Public Sub RemoveItem_ItemOfAnotherList_Throws()
             Using lv1 As New ListView_Elektro(), lv2 As New ListView_Elektro()
@@ -126,7 +126,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects a null item before insertion.</summary>
         <Fact>
         Public Sub AddItem_Nothing_ThrowsArgumentNullException()
             Using lv As New ListView_Elektro()
@@ -136,7 +136,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects insertion of an item owned by another list.</summary>
         <Fact>
         Public Sub AddItem_ItemOfAnotherList_Throws()
             Using lv1 As New ListView_Elektro(), lv2 As New ListView_Elektro()
@@ -145,7 +145,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Removes a live item collection without skipping rows.</summary>
         <Fact>
         Public Sub RemoveItems_OwnItemsCollection_RemovesEverything()
             Using lv As New ListView_Elektro()
@@ -157,7 +157,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks bulk removal from an array.</summary>
         <Fact>
         Public Sub RemoveItems_Array_RemovesEverything()
             Using lv As New ListView_Elektro()
@@ -168,7 +168,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks indexed removal preserves the caller’s index order.</summary>
         <Fact>
         Public Sub RemoveItemsAt_RemovesRequestedIndexes_WithoutModifyingCallerArray()
             Using lv As New ListView_Elektro()
@@ -183,7 +183,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks invalid indices leave every row intact.</summary>
         <Fact>
         Public Sub RemoveItemsAt_InvalidIndex_ThrowsWithoutRemovingAnything()
             Using lv As New ListView_Elektro()
@@ -194,7 +194,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Verifies clearing the list also clears history.</summary>
         <Fact>
         Public Sub ClearItems_ClearsItemsAndUndoHistory()
             ' Undoing an "add" after a plain Items.Clear() referenced an item that was no longer in the list.

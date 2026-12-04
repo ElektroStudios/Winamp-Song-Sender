@@ -21,6 +21,7 @@ Namespace My
     '
     Partial Friend Class MyApplication
         
+        ''' <summary>Configures single-instance startup, visual styles and shutdown behavior.</summary>
         <Global.System.Diagnostics.DebuggerStepThroughAttribute()>  _
         Public Sub New()
             MyBase.New(Global.Microsoft.VisualBasic.ApplicationServices.AuthenticationMode.Windows)
@@ -30,11 +31,15 @@ Namespace My
             Me.ShutDownStyle = Global.Microsoft.VisualBasic.ApplicationServices.ShutdownMode.AfterMainFormCloses
         End Sub
         
+        ''' <summary>Assigns the main monitoring form to the application framework.</summary>
         <Global.System.Diagnostics.DebuggerStepThroughAttribute()>  _
         Protected Overrides Sub OnCreateMainForm()
             Me.MainForm = Global.Winamp_Song_Sender.UserInterface.Main
         End Sub
         
+        ''' <summary>Initializes the application without a minimum splash screen delay.</summary>
+        ''' <param name="commandLineArgs">Command-line arguments supplied at startup.</param>
+        ''' <returns>True if the application framework should continue startup.</returns>
         <Global.System.Diagnostics.DebuggerStepThroughAttribute()>  _
         Protected Overrides Function OnInitialize(ByVal commandLineArgs As System.Collections.ObjectModel.ReadOnlyCollection(Of String)) As Boolean
             Me.MinimumSplashScreenDisplayTime = 0

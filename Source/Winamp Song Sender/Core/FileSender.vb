@@ -34,6 +34,14 @@ Namespace Core
         Private Sub New()
         End Sub
 
+        ''' <summary>Checks the original queue count so unresolved destinations cannot signal success.</summary>
+        ''' <param name="requested">Number of queued songs before preparing the copy jobs.</param>
+        ''' <param name="completed">Number of confirmed successful copies.</param>
+        ''' <returns>True only when a nonempty batch was copied in full.</returns>
+        Friend Shared Function BatchSucceeded(requested As Integer, completed As Integer) As Boolean
+            Return requested > 0 AndAlso completed = requested
+        End Function
+
         ''' <summary>
         ''' Copies the source file into the destination directory, keeping its file name.
         ''' </summary>
@@ -87,8 +95,8 @@ Namespace Core
         ''' <param name="value">The argument value.</param>
         ''' <param name="parameterName">The parameter name.</param>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
-        ''' <exception cref="ArgumentException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+        ''' <exception cref="ArgumentException">The path is empty or contains only whitespace.</exception>
         Private Shared Sub ValidatePathArgument(value As String, parameterName As String)
             If value Is Nothing Then
                 Throw New ArgumentNullException(parameterName)

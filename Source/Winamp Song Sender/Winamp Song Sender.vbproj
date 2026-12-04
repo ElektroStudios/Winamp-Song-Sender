@@ -107,6 +107,7 @@
     </Compile>
     <Compile Include="Core\AudioFileFilter.vb" />
     <Compile Include="Core\DisplayFormatter.vb" />
+    <Compile Include="Core\PlaybackLayout.vb" />
     <Compile Include="Core\FileSender.vb" />
     <Compile Include="Core\HotkeySerializer.vb" />
     <Compile Include="Core\RecoveryEntry.vb" />

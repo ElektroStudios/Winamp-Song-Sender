@@ -11,59 +11,83 @@ Namespace Appearance
     Public Class ThemedButton
         Inherits Button
 
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
+
         Friend Property GrayTheme As Boolean
 
         Private hovered As Boolean
         Private pressed As Boolean
 
+        ''' <summary>Updates the button appearance when the pointer enters.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnMouseEnter(e As EventArgs)
             MyBase.OnMouseEnter(e)
             Me.hovered = True
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Clears the hover appearance when the pointer leaves.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnMouseLeave(e As EventArgs)
             MyBase.OnMouseLeave(e)
             Me.hovered = False
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Updates the pressed appearance for a mouse press.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnMouseDown(e As MouseEventArgs)
             MyBase.OnMouseDown(e)
             If e.Button = MouseButtons.Left Then Me.pressed = True
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Restores the button appearance after a mouse release.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnMouseUp(e As MouseEventArgs)
             Me.pressed = False
             MyBase.OnMouseUp(e)
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Clears the pressed appearance when the button loses capture.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnMouseCaptureChanged(e As EventArgs)
             MyBase.OnMouseCaptureChanged(e)
             If Not Me.Capture Then Me.pressed = False
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Updates the pressed appearance during keyboard activation.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnKeyDown(e As KeyEventArgs)
             MyBase.OnKeyDown(e)
             If e.KeyCode = Keys.Space Then Me.pressed = True
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Restores the button appearance after keyboard activation.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnKeyUp(e As KeyEventArgs)
             Me.pressed = False
             MyBase.OnKeyUp(e)
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Clears the pressed state when keyboard focus leaves the button.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnLostFocus(e As EventArgs)
             Me.pressed = False
             MyBase.OnLostFocus(e)
             Me.Invalidate()
         End Sub
 
+        ''' <summary>Refreshes the button when its enabled state changes.</summary>
+        ''' <param name="e">Event data supplied by the control.</param>
         Protected Overrides Sub OnEnabledChanged(e As EventArgs)
             If Not Me.Enabled Then
                 Me.pressed = False
@@ -82,6 +106,11 @@ Namespace Appearance
             Dim fill As Color = If(Not Me.Enabled, ThemePalette.Raised,
                 If(Me.pressed AndAlso (Me.hovered OrElse Me.Focused), ThemePalette.Selection,
                    If(Me.hovered, ThemePalette.Raised, ThemePalette.Field)))
+            ' The original transport artwork uses near-white pixels on a transparent background.
+            If Not ThemePalette.IsDark AndAlso Me.Name.StartsWith("Button_WACC_", StringComparison.Ordinal) Then
+                fill = If(Not Me.Enabled, ThemePalette.DisabledText,
+                          If(Me.pressed, ThemePalette.Text, If(Me.hovered, ControlPaint.Light(ThemePalette.Accent, 0.12F), ThemePalette.Accent)))
+            End If
             e.Graphics.Clear(fill)
             ThemePalette.Outline(e.Graphics, Me.ClientRectangle,
                                  If(Me.Enabled AndAlso Me.Focused AndAlso Me.ShowFocusCues, ThemePalette.Accent, ThemePalette.Border))
@@ -115,6 +144,12 @@ Namespace Appearance
     ''' <summary>Uses a dark checkbox glyph while preserving native checked state and keyboard input.</summary>
     Public Class ThemedCheckBox
         Inherits CheckBox
+
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
 
         Friend Property GrayTheme As Boolean
 
@@ -158,6 +193,12 @@ Namespace Appearance
     Public Class ThemedGroupBox
         Inherits GroupBox
 
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
+
         Friend Property GrayTheme As Boolean
 
         ''' <inheritdoc/>
@@ -180,6 +221,12 @@ Namespace Appearance
     ''' <summary>Keeps the Winamp time and volume readable when playback controls are disabled.</summary>
     Public Class ThemedPlaybackLabel
         Inherits Label
+
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
 
         Friend Property GrayTheme As Boolean
 

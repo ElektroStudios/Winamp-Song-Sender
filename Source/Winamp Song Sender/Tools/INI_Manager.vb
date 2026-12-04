@@ -219,8 +219,8 @@ Public NotInheritable Class INI_Manager
     ''' </summary>
     ''' <param name="file">The INI file location.</param>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
-    ''' <exception cref="ArgumentException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+    ''' <exception cref="ArgumentException">The settings path is empty or contains only whitespace.</exception>
     Private Shared Sub ValidateFile(file As String)
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(file)
@@ -239,8 +239,8 @@ Public NotInheritable Class INI_Manager
     ''' </summary>
     ''' <param name="valueName">The value name (key).</param>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
-    ''' <exception cref="ArgumentException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+    ''' <exception cref="ArgumentException">The key is empty or contains an invalid character.</exception>
     Private Shared Sub ValidateValueName(valueName As String)
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(valueName)

@@ -12,11 +12,8 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' </summary>
     Public NotInheritable Class WindowsPathValidatorTests
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="path">
-        ''' The path.
-        ''' </param>
+        ''' <summary>Accepts supported Windows directory forms.</summary>
+        ''' <param name="path">Path of the application settings file.</param>
         <Theory>
         <InlineData("C:\")>
         <InlineData("C:\Music")>
@@ -28,11 +25,8 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.True(WindowsPathValidator.IsValidDirectoryPath(path))
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="path">
-        ''' The path.
-        ''' </param>
+        ''' <summary>Rejects malformed directory paths.</summary>
+        ''' <param name="path">Path of the application settings file.</param>
         <Theory>
         <InlineData("")>
         <InlineData("Music")>
@@ -54,21 +48,15 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.False(WindowsPathValidator.IsValidDirectoryPath(path))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects embedded control characters.</summary>
         <Fact>
         Public Sub IsValidDirectoryPath_ControlCharacter_IsInvalid()
             Assert.False(WindowsPathValidator.IsValidDirectoryPath($"C:\Mu{ControlChars.Tab}sic"))
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="path">
-        ''' The path.
-        ''' </param>
-        '''
-        ''' <param name="expected">
-        ''' <see langword="True"/> to enable the expected option; otherwise, <see langword="False"/>.
-        ''' </param>
+        ''' <summary>Distinguishes absolute file paths from incomplete paths.</summary>
+        ''' <param name="path">Path of the application settings file.</param>
+        ''' <param name="expected">Expected result for the supplied input.</param>
         <Theory>
         <InlineData("C:\Music\song.mp3", True)>
         <InlineData("C:\song.mp3", True)>
@@ -80,19 +68,10 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.Equal(expected, WindowsPathValidator.IsAbsoluteFilePath(path))
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="path">
-        ''' The path.
-        ''' </param>
-        '''
-        ''' <param name="expectedDirectory">
-        ''' The expected directory.
-        ''' </param>
-        '''
-        ''' <param name="expectedFile">
-        ''' The expected file.
-        ''' </param>
+        ''' <summary>Checks file and parent directory extraction.</summary>
+        ''' <param name="path">Path of the application settings file.</param>
+        ''' <param name="expectedDirectory">Expected directory portion.</param>
+        ''' <param name="expectedFile">Expected file portion.</param>
         <Theory>
         <InlineData("C:\Music\Rock\song.mp3", "C:\Music\Rock", "song.mp3")>
         <InlineData("C:\song.mp3", "C:\", "song.mp3")>
@@ -102,14 +81,14 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.Equal(expectedFile, WindowsPathValidator.GetFileName(path))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects streaming URLs as local directory paths.</summary>
         <Fact>
         Public Sub GetDirectoryName_StreamUrl_ThrowsArgumentException()
             ' Substring(0, LastIndexOf("\")) used to throw ArgumentOutOfRangeException on every monitor tick for streams.
             Assert.Throws(Of ArgumentException)(Function() WindowsPathValidator.GetDirectoryName("http://host/stream"))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks null path validation.</summary>
         <Fact>
         Public Sub NullArguments_Throw()
             Assert.Throws(Of ArgumentNullException)(Function() WindowsPathValidator.IsValidDirectoryPath(Nothing))

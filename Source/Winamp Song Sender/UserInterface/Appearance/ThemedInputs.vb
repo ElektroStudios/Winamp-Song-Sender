@@ -51,7 +51,7 @@ Namespace Appearance
                 Dim bounds As Rectangle = Rectangle.Inflate(e.Bounds, -2, 0)
                 TextRenderer.DrawText(e.Graphics, Me.GetItemText(Me.Items(e.Index)), Me.Font, bounds,
                                       If(Me.Enabled, If(selected AndAlso Not Me.dark, SystemColors.HighlightText, Me.ForeColor), SystemColors.GrayText),
-                                      TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix Or TextFormatFlags.EndEllipsis)
+                                      TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix Or TextFormatFlags.EndEllipsis Or TextFormatFlags.PreserveGraphicsTranslateTransform)
             End If
             If Not edit AndAlso (e.State And DrawItemState.Focus) <> 0 Then
                 ThemePalette.Outline(e.Graphics, e.Bounds, ThemePalette.Accent)
@@ -149,7 +149,7 @@ Namespace Appearance
             Dim caption As Rectangle = Rectangle.FromLTRB(client.Left + 3, 0, button.Left - 2, client.Bottom)
             If caption.Width > 0 AndAlso Me.SelectedIndex >= 0 Then
                 TextRenderer.DrawText(graphics, Me.GetItemText(Me.SelectedItem), Me.Font, caption, ink,
-                                      TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix Or TextFormatFlags.EndEllipsis)
+                                      TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix Or TextFormatFlags.EndEllipsis Or TextFormatFlags.PreserveGraphicsTranslateTransform)
             End If
         End Sub
 
@@ -157,10 +157,14 @@ Namespace Appearance
         Private Sub ApplyListTheme()
             Dim details As New ComboBoxInfo With {.Size = Marshal.SizeOf(Of ComboBoxInfo)()}
             If GetComboBoxInfo(Me.Handle, details) AndAlso details.ListWindow <> IntPtr.Zero Then
-                NativePainting.SetWindowTheme(details.ListWindow, If(Me.dark, "DarkMode_Explorer", Nothing), Nothing)
+                NativePainting.SetWindowTheme(details.ListWindow, If(Me.dark AndAlso ThemePalette.IsDark, "DarkMode_Explorer", Nothing), Nothing)
             End If
         End Sub
 
+        ''' <summary>Retrieves native combo box geometry and child handles.</summary>
+        ''' <param name="window">Target window handle.</param>
+        ''' <param name="details">Receives the native combo box information.</param>
+        ''' <returns>True if Windows populated the supplied structure.</returns>
         <DllImport("user32.dll")>
         Private Shared Function GetComboBoxInfo(window As IntPtr, ByRef details As ComboBoxInfo) As Boolean
         End Function
@@ -180,6 +184,12 @@ Namespace Appearance
     ''' <summary>Paints the spinner child while leaving native editing and repeat clicks intact.</summary>
     Public Class ThemedNumericUpDown
         Inherits NumericUpDown
+
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
 
         Private dark As Boolean
         Private spinner As PaintedChild
@@ -276,12 +286,23 @@ Namespace Appearance
 
         Private dark As Boolean
 
+        ''' <summary>Applies or removes custom rendering for the current surface.</summary>
+        ''' <param name="value">Whether to enable custom gray rendering.</param>
         Friend Sub UseGrayTheme(value As Boolean)
             Me.dark = value
             NativePainting.RefreshFrame(Me)
         End Sub
 
+        ''' <summary>Handles native painting messages and forwards other requests to the base control.</summary>
+        ''' <param name="message">Native message to process.</param>
         Protected Overrides Sub WndProc(ByRef message As Message)
+            ' A plain one-pixel frame has no native scrollbar or sizing area to paint.
+            If Me.dark AndAlso message.Msg = NativePainting.NonClientPaintMessage AndAlso
+               Me.BorderStyle = BorderStyle.FixedSingle AndAlso Me.ScrollBars = ScrollBars.None Then
+                NativePainting.DrawFrame(message.HWnd, Me.BorderStyle)
+                message.Result = IntPtr.Zero
+                Return
+            End If
             MyBase.WndProc(message)
             If Me.dark AndAlso message.Msg = NativePainting.NonClientPaintMessage Then
                 NativePainting.DrawFrame(message.HWnd, Me.BorderStyle)
@@ -293,18 +314,164 @@ Namespace Appearance
     Public Class ThemedPictureBox
         Inherits PictureBox
 
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
+
         Private dark As Boolean
 
+        ''' <summary>Applies or removes custom rendering for the current surface.</summary>
+        ''' <param name="value">Whether to enable custom gray rendering.</param>
         Friend Sub UseGrayTheme(value As Boolean)
             Me.dark = value
             NativePainting.RefreshFrame(Me)
         End Sub
 
+        ''' <summary>Handles native painting messages and forwards other requests to the base control.</summary>
+        ''' <param name="message">Native message to process.</param>
         Protected Overrides Sub WndProc(ByRef message As Message)
+            ' A plain one-pixel frame has no native scrollbar or sizing area to paint.
+            If Me.dark AndAlso message.Msg = NativePainting.NonClientPaintMessage AndAlso
+               Me.BorderStyle = BorderStyle.FixedSingle Then
+                NativePainting.DrawFrame(message.HWnd, Me.BorderStyle)
+                message.Result = IntPtr.Zero
+                Return
+            End If
             MyBase.WndProc(message)
             If Me.dark AndAlso message.Msg = NativePainting.NonClientPaintMessage Then
                 NativePainting.DrawFrame(message.HWnd, Me.BorderStyle)
             End If
+        End Sub
+    End Class
+    ''' <summary>Ignores empty end margins and tracks captured drags outside the rail.</summary>
+    Public Class PlaybackTrackBar
+        Inherits Global.gTrackBar.gTrackBar
+
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
+
+        Private tracking As Boolean
+        Private wheelRemainder As Integer
+        Private endRequestedDuringDrag As Boolean
+
+        ''' <summary>Enables explicit wheel handling for the playback position slider only.</summary>
+        Friend Property SeekWheelStep As Integer
+
+        ''' <summary>Signals the first right-end drag, release or forward wheel step.</summary>
+        Friend Event EndRequested As EventHandler
+
+
+        ''' <summary>Gets whether the current pointer gesture owns playback synchronization.</summary>
+        Friend ReadOnly Property IsTrackingPointer As Boolean
+            Get
+                Return Me.tracking
+            End Get
+        End Property
+
+        ''' <summary>Checks whether a press should reach the slider.</summary>
+        ''' <param name="location">Pointer position relative to the slider.</param>
+        ''' <returns>True when the point is inside the interactive span or thumb.</returns>
+        Private Function AcceptsPointer(location As Point) As Boolean
+            Return Core.PlaybackRail.HitTest(location, Me.ClientSize, Me.SliderSize,
+                                             Me.Orientation = System.Windows.Forms.Orientation.Vertical,
+                                             Me.MinValue, Me.MaxValue, Me.Value, Me.SliderWidthLow)
+        End Function
+
+        ''' <summary>Pass empty end margins to the parent before Windows assigns focus or capture.</summary>
+        ''' <param name="m">Native message containing the hit-test coordinates.</param>
+        Protected Overrides Sub WndProc(ByRef m As Message)
+            Const WmNcHitTest As Integer = &H84
+            Const HtTransparent As Integer = -1
+            If m.Msg = WmNcHitTest AndAlso Not Me.tracking Then
+                Dim packed As Long = m.LParam.ToInt64()
+                Dim x As Integer = CInt((packed And &HFFFFL) Xor &H8000L) - 32768
+                Dim y As Integer = CInt(((packed >> 16) And &HFFFFL) Xor &H8000L) - 32768
+                If Not Me.AcceptsPointer(Me.PointToClient(New Point(x, y))) Then
+                    m.Result = New IntPtr(HtTransparent)
+                    Return
+                End If
+            End If
+            MyBase.WndProc(m)
+        End Sub
+
+        ''' <inheritdoc/>
+        Protected Overrides Sub OnMouseDown(e As MouseEventArgs)
+            If Not Me.AcceptsPointer(e.Location) Then Return
+            If e.Button = MouseButtons.Left AndAlso Me.JumpToMouse Then
+                Me.tracking = True
+                Me.endRequestedDuringDrag = False
+                Me.ApplyPointer(e.Location)
+            End If
+            MyBase.OnMouseDown(e)
+        End Sub
+
+        ''' <inheritdoc/>
+        Protected Overrides Sub OnMouseMove(e As MouseEventArgs)
+            If Me.tracking AndAlso (e.Button And MouseButtons.Left) <> MouseButtons.None Then
+                ' The inherited drag handler writes the previous position before moving the thumb.
+                If Me.endRequestedDuringDrag Then Return
+                Me.ApplyPointer(e.Location)
+                If Me.SeekWheelStep > 0 AndAlso Me.Value = Me.MaxValue Then
+                    Me.endRequestedDuringDrag = True
+                    RaiseEvent EndRequested(Me, EventArgs.Empty)
+                End If
+                Return
+            End If
+            MyBase.OnMouseMove(e)
+        End Sub
+
+        ''' <inheritdoc/>
+        Protected Overrides Sub OnMouseUp(e As MouseEventArgs)
+            If e.Button = MouseButtons.Left AndAlso Me.JumpToMouse AndAlso Not Me.tracking Then Return
+            Dim atEnd As Boolean = False
+            If Me.tracking AndAlso e.Button = MouseButtons.Left Then
+                If Not Me.endRequestedDuringDrag Then
+                    Me.ApplyPointer(e.Location)
+                    atEnd = Me.SeekWheelStep > 0 AndAlso Me.Value = Me.MaxValue
+                End If
+                Me.tracking = False
+            End If
+            MyBase.OnMouseUp(e)
+            If atEnd Then RaiseEvent EndRequested(Me, EventArgs.Empty)
+        End Sub
+
+        ''' <inheritdoc/>
+        Protected Overrides Sub OnMouseWheel(e As MouseEventArgs)
+            If Me.SeekWheelStep <= 0 Then
+                MyBase.OnMouseWheel(e)
+                Return
+            End If
+            If TypeOf e Is HandledMouseEventArgs Then DirectCast(e, HandledMouseEventArgs).Handled = True
+            If Not Me.Enabled OrElse Me.tracking OrElse Me.MaxValue <= 0 Then Return
+            Dim detent As Integer = SystemInformation.MouseWheelScrollDelta
+            Me.wheelRemainder += e.Delta
+            Dim steps As Integer = Me.wheelRemainder \ detent
+            Me.wheelRemainder = Me.wheelRemainder Mod detent
+            If steps = 0 Then Return
+            Dim target As Integer = Core.PlaybackRail.WheelPosition(Me.Value, Me.MaxValue, steps, Me.SeekWheelStep)
+            Me.Value = target
+            If steps > 0 AndAlso target = Me.MaxValue Then RaiseEvent EndRequested(Me, EventArgs.Empty)
+        End Sub
+
+        ''' <inheritdoc/>
+        Protected Overrides Sub OnMouseCaptureChanged(e As EventArgs)
+            If Not Me.Capture Then Me.tracking = False
+            MyBase.OnMouseCaptureChanged(e)
+        End Sub
+
+        ''' <summary>Updates the slider value from the current client coordinate.</summary>
+        ''' <param name="location">Pointer position relative to the slider.</param>
+        Private Sub ApplyPointer(location As Point)
+            Dim vertical As Boolean = Me.Orientation = System.Windows.Forms.Orientation.Vertical
+            Me.Value = Core.PlaybackRail.ValueAt(If(vertical, location.Y, location.X),
+                                                If(vertical, Me.ClientSize.Height, Me.ClientSize.Width),
+                                                If(vertical, Me.SliderSize.Height, Me.SliderSize.Width),
+                                                vertical, Me.MinValue, Me.MaxValue)
         End Sub
     End Class
 End Namespace

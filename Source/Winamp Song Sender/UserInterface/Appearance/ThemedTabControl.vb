@@ -7,6 +7,28 @@ Imports System.Windows.Forms
 
 Namespace Appearance
 
+    ''' <summary>Buffers the Panel background independently of its child windows.</summary>
+    Public NotInheritable Class BufferedPanel
+        Inherits Panel
+
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
+    End Class
+
+    ''' <summary>Buffers the TabPage background independently of its child windows.</summary>
+    Public NotInheritable Class BufferedTabPage
+        Inherits TabPage
+
+        ''' <summary>Buffers managed background and foreground painting in a single pass.</summary>
+        Public Sub New()
+            MyBase.New()
+            Me.DoubleBuffered = True
+        End Sub
+    End Class
+
     ''' <summary>Paints the Gray tab strip and frame with native tab navigation and designer support.</summary>
     Public Class ThemedTabControl
         Inherits TabControl
@@ -30,25 +52,25 @@ Namespace Appearance
             For Each page As TabPage In Me.TabPages
                 page.UseVisualStyleBackColor = False
             Next
-            Me.Invalidate(True)
+            Me.Invalidate()
         End Sub
 
         ''' <inheritdoc/>
         Protected Overrides Sub OnSelectedIndexChanged(e As EventArgs)
             MyBase.OnSelectedIndexChanged(e)
-            Me.Invalidate()
+            Me.Invalidate(New Rectangle(0, 0, Me.ClientSize.Width, Me.DisplayRectangle.Top))
         End Sub
 
         ''' <inheritdoc/>
         Protected Overrides Sub OnGotFocus(e As EventArgs)
             MyBase.OnGotFocus(e)
-            Me.Invalidate()
+            If Me.SelectedIndex >= 0 Then Me.Invalidate(Me.GetTabRect(Me.SelectedIndex))
         End Sub
 
         ''' <inheritdoc/>
         Protected Overrides Sub OnLostFocus(e As EventArgs)
             MyBase.OnLostFocus(e)
-            Me.Invalidate()
+            If Me.SelectedIndex >= 0 Then Me.Invalidate(Me.GetTabRect(Me.SelectedIndex))
         End Sub
 
         ''' <inheritdoc/>
@@ -56,7 +78,7 @@ Namespace Appearance
             If Me.TabCount > 0 Then
                 Select Case message.Msg
                     Case NativePainting.PaintMessage
-                        NativePainting.Paint(message.HWnd, AddressOf Me.DrawTabStrip)
+                        NativePainting.Paint(message.HWnd, AddressOf Me.DrawTabStrip, Me.DisplayRectangle)
                         message.Result = IntPtr.Zero
                         Return
                     Case NativePainting.PrintClientMessage
@@ -118,7 +140,7 @@ Namespace Appearance
                 End Using
             End If
             Dim flags As TextFormatFlags = TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or
-                TextFormatFlags.SingleLine Or TextFormatFlags.EndEllipsis
+                TextFormatFlags.SingleLine Or TextFormatFlags.EndEllipsis Or TextFormatFlags.PreserveGraphicsTranslateTransform
             If Not Me.ShowKeyboardCues Then flags = flags Or TextFormatFlags.HidePrefix
             TextRenderer.DrawText(graphics, Me.TabPages(index).Text, Me.Font, bounds,
                                   If(Me.dark, If(selected, ThemePalette.Accent, ThemePalette.Text), SystemColors.ControlText), flags)

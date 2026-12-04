@@ -3,16 +3,33 @@
 ## v2.5.0 *(current)* 🆕
 
 #### 🚀 Features:
- -  Added Light, Gray, Dark, and System themes with a consistent tab, combo box, and button design.
- -  Redesigned the Main tab with audio metadata, a filename-only queue view, and Close controls and Wide strip playback layouts.
- -  Added a scrolling track title in Main and compact mode. Drag it to read any part of the title, click to pause or resume, or double-click to restart automatic scrolling from the beginning. Switching window modes also restarts scrolling.
- -  Reworked Directory Manager, Options, and About, including wider directory fields, Segoe UI typography, and explicit NONE defaults for unassigned hotkeys.
+ -  Choose from 14 playback layouts in seven pairs. Layout 1 is the default. Switch layouts in Main or compact mode without widening the compact window. Saved preferences continue to select the same arrangement after renumbering.
+ -  Added Layout 10 with the transport buttons above both sliders and Layout 12 with the seek bar below the controls. The previous Layouts 10, 11 and 12 are now 11, 13 and 14.
+ -  Added “Skip to the next song when seeking to the end” under Options > Playback. It is off by default. Enable it to advance once when dragging, clicking or scrolling to the right endpoint. Seeking to the beginning still restarts the current track. “Remember current settings” saves this preference.
+ -  Grouped both sound alerts and their volume slider under Notification sounds. Aligned Playback, Hotkeys, Files and Personalization, and made unassigned hotkeys display NONE.
+ -  Added Midnight (default), Light, Evergreen, Dark, Amethyst, Ember, Linen and Glacier. Existing Dark and Gray selections retain their original palettes as Midnight and Evergreen. Retired System selections now use Midnight.
+ -  Changed the Dark accent from #B8D4F2 to a more subdued blue (#8FB9E2).
+ -  Set the default playback update interval to 100 ms and the recovery backup interval to 300 seconds. Saved intervals still take precedence.
+ -  Softened Light, separated list and form surfaces, and refreshed native captions when switching themes. Applied Segoe UI and consistent tab, button and combo box styling.
+ -  Added Backspace, F13–F15, OEM plus and minus, and four numeric keypad operators to all hotkey selectors. Renamed Monitor interval to Update interval and aligned the notification volume slider.
+ -  Show audio details on Main and switch the queue between filenames and full paths. Grouped the destination selector and Add song button in a dedicated panel.
+ -  Drag long titles to read any section, click to pause or resume scrolling, or double-click to restart from the beginning. Switching between Main and compact mode restarts scrolling.
+ -  Expanded the directory fields in Directory Manager and reorganized About and its links.
+
 #### 🛠️ Fixes:
- -  Corrected theme selection and deferred theme changes until native input processing completes.
- -  Restored the original Undo and Redo icons next to Send, centered the playback glyphs, and removed focus rectangles from the sliders.
- -  Placed volume above seek in Close controls and matched Add song and Send to the Directory Manager Add button colors.
+ -  Reduced flicker by buffering custom controls, tab pages, panels, combo boxes, list headers and spinners. Limited focus repaints to the selected tab and avoided painting plain borders twice.
+ -  Avoided redundant slider range updates during playback and started both timers after restoring preferences.
+ -  Matched panel and control dimensions within each layout pair. Moved the Layout 3 volume percentage to the right of its slider and kept the Destination arrow visible in Layouts 6 and 8.
+ -  Standardized seek thumbs at 29 × 10 and volume thumbs at 7 × 13 horizontally or 13 × 7 vertically. Preserved the clickable area along the rail while excluding invisible padding beyond its ends.
+ -  Kept transport and seeking fixed when swapping the fader in Layouts 5–6. Matched visible rail lengths in Layouts 7–10 and aligned their right ends in Layouts 11–12.
+ -  Fixed wheel steps bouncing back within the last five seconds when advancing is enabled. Prevented premature skips in the last few seconds and repeated skips while waiting for the playback monitor to refresh. With skipping disabled, the slider returns to the monitored position.
+ -  Corrected theme selection and deferred theme changes until native input processing completes. Matched the selected tab to the form and aligned combo box borders and hover states.
+ -  Restored the original Undo and Redo icons beside Send, centered the playback icons and removed slider focus rectangles. Matched Add song and Send to the Directory Manager Add button.
+ -  Corrected title dragging after mouse capture changes and prevented partially completed send operations from reporting full success.
+
 #### 🌟 Development infrastructure:
- -  Added xUnit v3 regression coverage for queue display, playback layout, and theme changes.
+ -  Added Windows regression tests for double buffering and tab focus invalidation.
+ -  Expanded English XML documentation and xUnit v3 regression coverage for layout dimensions and DPI scaling, compact mode, destination bounds, saved preferences, seek endpoints, queue display and theme changes.
 
 ## v2.4.1
 

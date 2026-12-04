@@ -28,6 +28,9 @@ Namespace My
 
     Private Shared addedHandlerLockObject As New Object
 
+    ''' <summary>Saves user settings at shutdown when automatic persistence is enabled.</summary>
+    ''' <param name="sender">Application raising the shutdown event.</param>
+    ''' <param name="e">Shutdown event data.</param>
     <Global.System.Diagnostics.DebuggerNonUserCodeAttribute(), Global.System.ComponentModel.EditorBrowsableAttribute(Global.System.ComponentModel.EditorBrowsableState.Advanced)> _
     Private Shared Sub AutoSaveSettings(sender As Global.System.Object, e As Global.System.EventArgs)
         If My.Application.SaveMySettingsOnExit Then

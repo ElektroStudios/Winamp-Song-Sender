@@ -81,34 +81,71 @@ Public NotInheritable Class WinampInfo
 
 #Region " P/Invoking "
 
+    ''' <summary>Locates a top-level window by class and caption.</summary>
+    ''' <param name="lpClassName">Window class to match.</param>
+    ''' <param name="lpWindowName">Window caption to match.</param>
+    ''' <returns>The matching window handle, or zero when absent.</returns>
     <DllImport("user32.dll", CharSet:=CharSet.Unicode, SetLastError:=True)>
     Private Shared Function FindWindow(lpClassName As String, lpWindowName As String) As IntPtr
     End Function
 
+    ''' <summary>Queries the window caption length.</summary>
+    ''' <param name="hWnd">Target window handle.</param>
+    ''' <returns>The caption length excluding its terminator.</returns>
     <DllImport("user32.dll", CharSet:=CharSet.Unicode, SetLastError:=True)>
     Private Shared Function GetWindowTextLength(hWnd As IntPtr) As Integer
     End Function
 
+    ''' <summary>Copies the window caption to a text buffer.</summary>
+    ''' <param name="hWnd">Target window handle.</param>
+    ''' <param name="lpString">Buffer that receives the window caption.</param>
+    ''' <param name="nMaxCount">Capacity of the caption buffer including the terminator.</param>
+    ''' <returns>The number of characters copied excluding the terminator.</returns>
     <DllImport("user32.dll", CharSet:=CharSet.Unicode, SetLastError:=True)>
     Private Shared Function GetWindowText(hWnd As IntPtr, lpString As StringBuilder, nMaxCount As Integer) As Integer
     End Function
 
+    ''' <summary>Retrieves the thread and process that own a window.</summary>
+    ''' <param name="hWnd">Target window handle.</param>
+    ''' <param name="lpdwProcessId">Receives the identifier of the process that created the window.</param>
+    ''' <returns>The thread identifier, or zero on failure.</returns>
     <DllImport("user32.dll", SetLastError:=True)>
     Private Shared Function GetWindowThreadProcessId(hWnd As IntPtr, ByRef lpdwProcessId As Integer) As Integer
     End Function
 
+    ''' <summary>Delivers a synchronous window message.</summary>
+    ''' <param name="hWnd">Target window handle.</param>
+    ''' <param name="msg">Message identifier.</param>
+    ''' <param name="wParam">First message argument.</param>
+    ''' <param name="lParam">Second message argument.</param>
+    ''' <returns>The window procedure result for the message.</returns>
     <DllImport("user32.dll", CharSet:=CharSet.Auto, SetLastError:=False)>
     Private Shared Function SendMessage(hWnd As IntPtr, msg As Integer, wParam As IntPtr, lParam As IntPtr) As IntPtr
     End Function
 
+    ''' <summary>Opens a process with the requested access rights.</summary>
+    ''' <param name="dwDesiredAccess">Requested process access rights.</param>
+    ''' <param name="bInheritHandle">Whether child processes can inherit the handle.</param>
+    ''' <param name="dwProcessId">Identifier of the process to open.</param>
+    ''' <returns>The process handle to close after use, or zero on failure.</returns>
     <DllImport("kernel32.dll", SetLastError:=True)>
     Private Shared Function OpenProcess(dwDesiredAccess As Integer, <MarshalAs(UnmanagedType.Bool)> bInheritHandle As Boolean, dwProcessId As Integer) As IntPtr
     End Function
 
+    ''' <summary>Reads the requested process data into the supplied buffer.</summary>
+    ''' <param name="hProcess">Handle of the player process.</param>
+    ''' <param name="lpBaseAddress">Starting address in the player process.</param>
+    ''' <param name="lpBuffer">Local data buffer.</param>
+    ''' <param name="nSize">Number of bytes requested.</param>
+    ''' <param name="lpNumberOfBytesRead">Receives the number of bytes read.</param>
+    ''' <returns>True if the read succeeded.</returns>
     <DllImport("kernel32.dll", SetLastError:=True)>
     Private Shared Function ReadProcessMemory(hProcess As IntPtr, lpBaseAddress As IntPtr, <Out> lpBuffer As Byte(), nSize As IntPtr, ByRef lpNumberOfBytesRead As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
     End Function
 
+    ''' <summary>Releases a native object handle.</summary>
+    ''' <param name="hObject">Handle to release.</param>
+    ''' <returns>True if the handle was closed.</returns>
     <DllImport("kernel32.dll", SetLastError:=True)>
     Private Shared Function CloseHandle(hObject As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
     End Function

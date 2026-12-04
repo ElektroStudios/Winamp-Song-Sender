@@ -15,7 +15,7 @@ Namespace Global.WinampSongSender.Tests.Tools
     ''' </summary>
     Public NotInheritable Class IniManagerTests
 
-        ''' <summary></summary>
+        ''' <summary>Verifies that a saved value can be read back.</summary>
         <Fact>
         Public Sub SetThenGet_RoundTripsValue()
             Using tmp As New TemporaryDirectory()
@@ -25,7 +25,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that updating a key does not duplicate it.</summary>
         <Fact>
         Public Sub Set_ExistingKey_ReplacesValueWithoutDuplicatingKey()
             Using tmp As New TemporaryDirectory()
@@ -37,7 +37,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Preserves equals signs inside a value.</summary>
         <Fact>
         Public Sub Get_ValueContainingEqualsSign_ReturnsWholeValue()
             Using tmp As New TemporaryDirectory()
@@ -47,7 +47,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Distinguishes an empty value from a missing key.</summary>
         <Fact>
         Public Sub Get_EmptyValue_ReturnsEmptyString()
             Using tmp As New TemporaryDirectory()
@@ -57,7 +57,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that key prefixes do not match longer keys.</summary>
         <Fact>
         Public Sub Get_KeyThatIsPrefixOfAnotherKey_DoesNotMatchLongerKey()
             Using tmp As New TemporaryDirectory()
@@ -66,7 +66,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks repeated updates and insertions do not add blank lines.</summary>
         <Fact>
         Public Sub Set_NewKeysAfterReplacement_DoesNotProduceBlankLines()
             Using tmp As New TemporaryDirectory()
@@ -78,7 +78,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks the lookup result for missing files and keys.</summary>
         <Fact>
         Public Sub TryGet_MissingFileOrKey_ReturnsFalse()
             Using tmp As New TemporaryDirectory()
@@ -93,7 +93,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks the exception for a missing settings file.</summary>
         <Fact>
         Public Sub Get_MissingFile_ThrowsFileNotFound()
             Using tmp As New TemporaryDirectory()
@@ -101,7 +101,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks the exception for a missing key.</summary>
         <Fact>
         Public Sub Get_MissingKey_ThrowsKeyNotFound()
             Using tmp As New TemporaryDirectory()
@@ -110,7 +110,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Verifies deletion leaves unrelated keys intact.</summary>
         <Fact>
         Public Sub Delete_Value_RemovesOnlyRequestedKey()
             Using tmp As New TemporaryDirectory()
@@ -120,7 +120,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks that deleting an unknown key preserves the file.</summary>
         <Fact>
         Public Sub Delete_Value_MissingKey_ThrowsKeyNotFound_AndKeepsFile()
             ' This used to throw inside Array.Copy and show a MsgBox from a library method.
@@ -131,7 +131,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Verifies sorted output excludes blank lines.</summary>
         <Fact>
         Public Sub Sort_Values_SortsAndRemovesBlankLines()
             Using tmp As New TemporaryDirectory()
@@ -141,7 +141,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks sorting a missing file reports the error.</summary>
         <Fact>
         Public Sub Sort_Values_MissingFile_ThrowsFileNotFound()
             Using tmp As New TemporaryDirectory()
@@ -149,7 +149,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks null arguments are rejected.</summary>
         <Fact>
         Public Sub NullArguments_ThrowArgumentNullException()
             Using tmp As New TemporaryDirectory()
@@ -160,11 +160,8 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="valueName">
-        ''' The value name.
-        ''' </param>
+        ''' <summary>Rejects malformed key names.</summary>
+        ''' <param name="valueName">Settings key being validated.</param>
         <Theory>
         <InlineData("")>
         <InlineData("A=B")>
@@ -175,7 +172,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects embedded line breaks in values.</summary>
         <Fact>
         Public Sub Set_ValueWithNewLine_ThrowsArgumentException()
             ' A new-line in a value would silently inject extra keys into the INI file.
@@ -184,6 +181,17 @@ Namespace Global.WinampSongSender.Tests.Tools
             End Using
         End Sub
 
+
+        ''' <summary>Ensures deleting an unknown settings file never creates an empty replacement.</summary>
+        <Fact>
+        Public Sub DeleteMissingFilePreservesAbsence()
+            Using tmp As New TemporaryDirectory()
+                Dim path As String = tmp.Combine("missing.ini")
+                Assert.Throws(Of FileNotFoundException)(Sub() INI_Manager.Delete_Value(path, "Theme"))
+                Assert.False(File.Exists(path))
+                Assert.Throws(Of ArgumentException)(Sub() INI_Manager.Set_Value("  ", "Theme", "3"))
+            End Using
+        End Sub
     End Class
 
 End Namespace

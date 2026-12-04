@@ -68,7 +68,7 @@ Namespace UserInterface
             ''' <param name="sourceFile">The full path of the file to send.</param>
             ''' <param name="destinationDirectory">The destination directory.</param>
             '''
-            ''' <exception cref="ArgumentNullException"></exception>
+            ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
             Public Sub New(item As ListViewItem, sourceFile As String, destinationDirectory As String)
 #If NETCOREAPP Then
                 ArgumentNullException.ThrowIfNull(item)
@@ -155,16 +155,6 @@ Namespace UserInterface
         Private ReadOnly windowSticker As New WindowSticker(clientForm:=Me) With {.SnapMargin = 35}
 
         ''' <summary>
-        ''' The recovery (backup) interval, in milliseconds.
-        ''' </summary>
-        Private recoveryInterval As Integer = 60000
-
-        ''' <summary>
-        ''' The Winamp monitor interval, in milliseconds.
-        ''' </summary>
-        Private monitorInterval As Integer = 30
-
-        ''' <summary>
         ''' The Winamp controller.
         ''' </summary>
         Private WithEvents Winamp As New clsWACC
@@ -174,10 +164,8 @@ Namespace UserInterface
         ''' </summary>
         Private trackBarBusy As Boolean
 
-        ''' <summary>
-        ''' <see langword="True"/> while the user drags the track position bar.
-        ''' </summary>
-        Private mouseOverTrackBar As Boolean = False
+        ''' <summary>Prevents repeated advances while the player still reports the previous endpoint.</summary>
+        Private ReadOnly seekEnd As New SeekEndGate()
 
         ''' <summary>
         ''' Small/large changes of the volume and position track-bars.
@@ -219,12 +207,12 @@ Namespace UserInterface
         ''' <summary>
         ''' The timer that monitors Winamp.
         ''' </summary>
-        Private WithEvents MonitorTimer As New System.Windows.Forms.Timer With {.Interval = 50, .Enabled = True}
+        Private WithEvents MonitorTimer As New System.Windows.Forms.Timer()
 
         ''' <summary>
         ''' The timer that saves the recovery file.
         ''' </summary>
-        Private WithEvents RecoveryTimer As New System.Windows.Forms.Timer With {.Interval = 60000, .Enabled = True}
+        Private WithEvents RecoveryTimer As New System.Windows.Forms.Timer()
 
         ''' <summary>
         ''' <see langword="True"/> while the files are being sent.
@@ -232,9 +220,12 @@ Namespace UserInterface
         Private isSendingFiles As Boolean = False
 
         ''' <summary>
-        ''' The number of files that could not be sent in the current send operation.
+        ''' Number of queued songs before destination resolution.
         ''' </summary>
-        Private sendFailures As Integer
+        Private requestedCopies As Integer
+
+        ''' <summary>Number of files copied successfully in the current send operation.</summary>
+        Private completedCopies As Integer
 
         ''' <summary>
         ''' Validation state of the "Send to" text boxes.
@@ -256,8 +247,8 @@ Namespace UserInterface
         Private hideGridLines As Boolean
         ''' <summary>Prevents control events from saving a partially restored configuration.</summary>
         Private restoringPreferences As Boolean
-        ''' <summary>Tracks the resolved appearance, including the current Windows preference.</summary>
-        Private usesDarkSurface As Boolean
+        ''' <summary>Selects status colors and native caption contrast for the current palette.</summary>
+        Private usesDarkSurface As Boolean = True
         ''' <summary>Serializes posted UI theme changes across native input notifications.</summary>
         Private themeChangePending As Boolean
         Private theme As Integer
@@ -297,6 +288,10 @@ Namespace UserInterface
         Private normalMaximizeBox As Boolean
         Private normalSelectedTab As Integer
         Private normalStatusAlignment As ContentAlignment
+        ''' <summary>Original DPI-scaled layout caption bounds before moving to the compact header.</summary>
+        Private normalLayoutCaption As Rectangle
+        ''' <summary>Original DPI-scaled selector bounds before moving to the compact header.</summary>
+        Private normalLayoutSelector As Rectangle
 
 #End Region
 
@@ -315,20 +310,29 @@ Namespace UserInterface
             Me.Text = $"{My.Application.Info.Title} {My.Application.Info.Version.ToString(3)}"
             Me.Label_About_Version.Text = Me.Text
 
+            AddHandler Me.GroupBox_Destination.ClientSizeChanged, AddressOf Me.DestinationSizeChanged
             Me.restoringPreferences = True
             Try
                 For Each hotkey As ComboBox In {Me.ComboBox_Hotkey_Play, Me.ComboBox_Hotkey_Pause, Me.ComboBox_Hotkey_Stop,
                                                 Me.ComboBox_Hotkey_Previous, Me.ComboBox_Hotkey_Next, Me.ComboBox_Hotkey_AddSong}
+                    hotkey.Items.AddRange(HotkeySerializer.MenuItems())
                     hotkey.SelectedItem = HotkeySerializer.NoneText
                 Next
-                Me.ComboBox_ControllerLayout.SelectedIndex = 0
+                Me.ComboBox_ControllerLayout.Items.AddRange(PlaybackChoice.Menu())
+                Me.SelectPlaybackLayout(PlaybackPreferences.DefaultLayout)
                 Me.Load_Settings()
-                If Me.ComboBox_Theme.SelectedIndex < 0 Then Me.ComboBox_Theme.SelectedIndex = 2
+                If Me.ComboBox_Theme.SelectedIndex < 0 Then Me.ComboBox_Theme.SelectedIndex = PlaybackPreferences.DefaultTheme
             Finally
                 Me.restoringPreferences = False
             End Try
             Me.Load_Directories()
             Me.Recover()
+
+            ' Start only after the controls contain their final defaults or restored values.
+            Me.MonitorTimer.Interval = CInt(Me.NumericUpDown_MonitorInterval.Value)
+            Me.RecoveryTimer.Interval = CInt(Me.NumericUpDown_RecoverInterval.Value) * 1000
+            Me.MonitorTimer.Start()
+            Me.RecoveryTimer.Start()
 
             Me.ListView_Sendto.Enable_UndoRedo_Manager = True
             Me.ListView_Monitor.Enable_UndoRedo_Manager = True
@@ -433,40 +437,122 @@ Namespace UserInterface
 
         End Sub
 
+        ''' <summary>Gets the stable identifier independently of the selected menu index.</summary>
+        Private ReadOnly Property SelectedPlaybackLayout As PlaybackLayout
+            Get
+                Return DirectCast(Me.ComboBox_ControllerLayout.SelectedItem, PlaybackChoice).Id
+            End Get
+        End Property
+
+        ''' <summary>Selects the menu entry with the specified persistent layout ID.</summary>
+        ''' <param name="id">Playback preset identified by its stable settings value.</param>
+        ''' <exception cref="ArgumentOutOfRangeException">No menu entry has the supplied ID.</exception>
+        Private Sub SelectPlaybackLayout(id As PlaybackLayout)
+            For Each choice As PlaybackChoice In Me.ComboBox_ControllerLayout.Items
+                If choice.Id = id Then
+                    Me.ComboBox_ControllerLayout.SelectedItem = choice
+                    Return
+                End If
+            Next
+            Throw New ArgumentOutOfRangeException(NameOf(id))
+        End Sub
+
         ''' <summary>Applies the selected playback arrangement to the live controls.</summary>
+        ''' <param name="sender">Object that raised the event.</param>
+        ''' <param name="e">Event data supplied by the control.</param>
         Private Sub ControllerLayoutChanged(sender As Object, e As EventArgs) Handles ComboBox_ControllerLayout.SelectedIndexChanged
-            Me.ArrangeController(Me.ComboBox_ControllerLayout.SelectedIndex = 1 AndAlso Not Me.compactMode)
-            If Not Me.compactMode Then Me.ArrangeMonitorRows(Me.ComboBox_ControllerLayout.SelectedIndex = 1)
+            If Me.ComboBox_ControllerLayout.SelectedIndex < 0 Then Return
+            Dim layout As PlaybackLayout = Me.SelectedPlaybackLayout
+            If Me.compactMode Then
+                Me.ArrangeCompactPlayback()
+            Else
+                Me.ArrangeController(layout)
+                Me.ArrangeMonitorRows(layout)
+            End If
             Me.SaveSettingsIfEnabled()
         End Sub
 
-        ''' <summary>Places both sliders on adjacent rows or on one horizontal strip.</summary>
-        ''' <param name="wide">Whether to use the horizontal strip.</param>
-        Private Sub ArrangeController(wide As Boolean)
-            Main.PositionPlaybackControls(Me.GroupBox_WACC, Me.GTrackBar_TrackPosition, Me.GTrackBar_Volume,
-                                          Me.Label_TrackPosition, Me.Label_Volume, wide, Me.DeviceDpi)
+        ''' <summary>Positions the transport buttons, sliders, and readouts for the selected layout.</summary>
+        ''' <param name="layout">The playback layout to apply.</param>
+        Private Sub ArrangeController(layout As PlaybackLayout)
+            Dim wasBusy As Boolean = Me.trackBarBusy
+            Me.trackBarBusy = True
+            Try
+                Main.PositionPlaybackControls(Me.GroupBox_WACC, Me.GTrackBar_TrackPosition, Me.GTrackBar_Volume,
+                                              Me.Label_TrackPosition, Me.Label_Volume, layout, Me.DeviceDpi,
+                                              If(Me.compactMode, Me.SongTitleLabel.Width, Me.ListView_Monitor.Width), Me.compactMode)
+            Finally
+                Me.trackBarBusy = wasBusy
+            End Try
         End Sub
 
-        ''' <summary>Uses the space beside the close controller for the destination and grows the queue.</summary>
-        ''' <param name="wide">Whether the destination uses a separate row.</param>
-        Private Sub ArrangeMonitorRows(wide As Boolean)
+        ''' <summary>Follow the queue's anchored width when the window is resized.</summary>
+        ''' <param name="sender">Object that raised the event.</param>
+        ''' <param name="e">Event data supplied by the control.</param>
+        Private Sub MonitorWidthChanged(sender As Object, e As EventArgs) Handles ListView_Monitor.SizeChanged
+            If Me.compactMode OrElse Me.ComboBox_ControllerLayout.SelectedIndex < 0 Then Return
+            If PlaybackPlan.UsesFullWidth(Me.SelectedPlaybackLayout) AndAlso
+               Me.ListView_Monitor.Width <> Me.GroupBox_WACC.Width Then Me.ArrangeController(Me.SelectedPlaybackLayout)
+        End Sub
+
+        ''' <summary>Keeps the destination beside narrow layouts and below full-width layouts.</summary>
+        ''' <param name="layout">Playback preset to apply or persist.</param>
+        Private Sub ArrangeMonitorRows(layout As PlaybackLayout)
             Dim scale As Double = Me.DeviceDpi / 96.0R
-            Dim delta As Integer = If(wide, 0, CInt(44 * scale))
-            Dim left As Integer = If(wide, CInt(115 * scale), Me.GroupBox_WACC.Right + CInt(16 * scale))
+            Dim gap As Integer = CInt(8 * scale)
             Dim bottom As Integer = Me.ListView_Monitor.Bottom
+            Dim playback As GroupBox = Me.GroupBox_WACC
             Me.TabPage_Monitor.SuspendLayout()
             Try
-                Me.Label_Destination.Location = New Point(If(wide, CInt(16 * scale), left), CInt(If(wide, 219, 140) * scale))
-                Me.ComboBox_Sendto.SetBounds(left, CInt(If(wide, 217, 168) * scale),
-                                             Math.Max(1, Me.Button_Add_Song.Left - left - CInt(9 * scale)), Me.ComboBox_Sendto.Height)
-                Me.Button_Add_Song.Top = CInt(If(wide, 214, 165) * scale)
-                Me.Label_Queue.Top = CInt(260 * scale) - delta
-                Me.CheckBox_FileNamesOnly.Top = CInt(257 * scale) - delta
-                Dim top As Integer = CInt(292 * scale) - delta
+                If PlaybackPlan.UsesFullWidth(layout) Then
+                    Dim height As Integer = Me.GroupBox_Destination.Font.Height + Math.Max(Me.ComboBox_Sendto.Height, Me.Button_Add_Song.Height) + 3 * gap
+                    Me.PlaceDestinationGroup(New Rectangle(playback.Left, playback.Bottom + gap, playback.Width, height))
+                Else
+                    Dim left As Integer = playback.Right + 2 * gap
+                    Me.PlaceDestinationGroup(New Rectangle(left, playback.Top, Me.Button_Send.Right - left, playback.Height))
+                End If
+                Me.CheckBox_FileNamesOnly.Top = Me.GroupBox_Destination.Bottom + gap
+                Me.Label_Queue.Top = Me.CheckBox_FileNamesOnly.Top + CInt(3 * scale)
+                Dim top As Integer = Math.Max(Me.CheckBox_FileNamesOnly.Bottom, Me.Label_Queue.Bottom) + gap
                 Me.ListView_Monitor.SetBounds(Me.ListView_Monitor.Left, top, Me.ListView_Monitor.Width, Math.Max(1, bottom - top))
             Finally
                 Me.TabPage_Monitor.ResumeLayout(True)
             End Try
+        End Sub
+
+        ''' <summary>Fits the destination selector and add button below their shared caption.</summary>
+        ''' <param name="bounds">The group bounds in its current parent.</param>
+        Private Sub PlaceDestinationGroup(bounds As Rectangle)
+            Me.GroupBox_Destination.Bounds = bounds
+            Me.ArrangeDestinationControls()
+        End Sub
+
+        ''' <summary>Recomputes both child bounds from one client width after a resize.</summary>
+        ''' <param name="sender">Destination group.</param>
+        ''' <param name="e">Size change event data.</param>
+        Private Sub DestinationSizeChanged(sender As Object, e As EventArgs)
+            Me.ArrangeDestinationControls()
+        End Sub
+
+        ''' <summary>Reserves the button and gap before assigning the complete selector width.</summary>
+        Private Sub ArrangeDestinationControls()
+            Main.PositionDestinationControls(Me.GroupBox_Destination, Me.ComboBox_Sendto, Me.Button_Add_Song, Me.DeviceDpi)
+        End Sub
+
+        ''' <summary>Fits the destination row without applying a second anchor adjustment.</summary>
+        ''' <param name="group">Panel containing both controls.</param>
+        ''' <param name="selector">Destination selector, including its native drop-down button.</param>
+        ''' <param name="addSong">Button at the right edge of the row.</param>
+        ''' <param name="dpi">Current form resolution in dots per inch.</param>
+        Friend Shared Sub PositionDestinationControls(group As GroupBox, selector As ComboBox, addSong As Button, dpi As Integer)
+            Dim gap As Integer = CInt(8 * dpi / 96.0R)
+            Dim rowHeight As Integer = Math.Max(addSong.Height, selector.Height)
+            Dim captionHeight As Integer = group.Font.Height + gap
+            Dim rowTop As Integer = Math.Max(captionHeight, (group.ClientSize.Height + captionHeight - rowHeight) \ 2)
+            Dim buttonLeft As Integer = group.ClientSize.Width - gap - addSong.Width
+            addSong.Location = New Point(buttonLeft, rowTop + (rowHeight - addSong.Height) \ 2)
+            selector.SetBounds(gap, rowTop + (rowHeight - selector.Height) \ 2, Math.Max(1, buttonLeft - 2 * gap), selector.Height)
+            selector.Invalidate()
         End Sub
 
         ''' <summary>Positions the existing input and readout controls without changing playback values.</summary>
@@ -475,27 +561,57 @@ Namespace UserInterface
         ''' <param name="volume">The volume slider.</param>
         ''' <param name="timeLabel">The elapsed time readout.</param>
         ''' <param name="volumeLabel">The volume percentage readout.</param>
-        ''' <param name="wide">Whether to arrange the sliders end to end.</param>
+        ''' <param name="layout">The playback layout to apply.</param>
         ''' <param name="dpi">The form's current DPI.</param>
-        Friend Shared Sub PositionPlaybackControls(group As GroupBox, seek As Control, volume As Control,
-                                                   timeLabel As Label, volumeLabel As Label, wide As Boolean, dpi As Integer)
-            Dim scale As Double = dpi / 96.0R
+        ''' <param name="availableWidth">Width between the monitor margins.</param>
+        ''' <param name="compact">Whether the available width is fixed by the compact window.</param>
+        Friend Shared Sub PositionPlaybackControls(group As GroupBox, seek As Global.gTrackBar.gTrackBar,
+                                                   volume As Global.gTrackBar.gTrackBar,
+                                                   timeLabel As Label, volumeLabel As Label, layout As PlaybackLayout, dpi As Integer,
+                                                   Optional availableWidth As Integer = 0, Optional compact As Boolean = False)
+            Dim transport As New List(Of Button)()
+            For Each child As Control In group.Controls
+                If TypeOf child Is Button Then transport.Add(DirectCast(child, Button))
+            Next
+            transport.Sort(Function(first As Button, second As Button) first.Left.CompareTo(second.Left))
+            Dim sizes As Size() = transport.ConvertAll(Function(button As Button) button.Size).ToArray()
+            Dim time As Size = TextRenderer.MeasureText("000:00:00", timeLabel.Font)
+            Dim level As Size = TextRenderer.MeasureText("100%", volumeLabel.Font)
+            Dim plan As New PlaybackPlan(layout, dpi, sizes, time, level, availableWidth, compact)
             group.SuspendLayout()
             Try
-                group.Width = CInt(If(wide, 918, 488) * scale)
-                Dim seekWidth As Integer = If(wide, 328, 174)
-                seek.SetBounds(CInt(220 * scale), CInt(If(wide, 27, 40) * scale),
-                                                     CInt(seekWidth * scale), CInt(26 * scale))
-                timeLabel.Location = New Point(CInt((223 + seekWidth) * scale), CInt(If(wide, 32, 43) * scale))
-                volume.SetBounds(CInt(If(wide, 638, 220) * scale), CInt(If(wide, 27, 14) * scale),
-                                              CInt(174 * scale), CInt(26 * scale))
-                volumeLabel.Location = New Point(CInt(If(wide, 817, 397) * scale), CInt(If(wide, 32, 18) * scale))
+                Dim direction As Orientation = If(plan.Vertical, Orientation.Vertical, Orientation.Horizontal)
+                If volume.Orientation <> direction Then volume.Orientation = direction
+                seek.SliderSize = PlaybackRail.SeekThumb
+                volume.SliderSize = If(plan.Vertical, PlaybackRail.VerticalVolumeThumb, PlaybackRail.VolumeThumb)
+                group.Size = plan.PanelSize
+                Dim x As Integer = plan.Buttons.Left
+                For Each button As Button In transport
+                    button.Location = New Point(x, plan.Buttons.Top)
+                    x += button.Width + plan.ButtonGap
+                Next
+                seek.Bounds = plan.Seek
+                volume.Bounds = plan.Volume
+                timeLabel.TextAlign = If(layout = PlaybackLayout.Winamp, ContentAlignment.MiddleRight, ContentAlignment.MiddleLeft)
+                timeLabel.Bounds = plan.Elapsed
+                volumeLabel.TextAlign = ContentAlignment.MiddleLeft
+                volumeLabel.Bounds = plan.Percent
             Finally
                 group.ResumeLayout(True)
             End Try
         End Sub
 
+        ''' <summary>Persists the optional gesture without changing the current track.</summary>
+        ''' <param name="sender">Advance preference check box.</param>
+        ''' <param name="e">Checked state change data.</param>
+        Private Sub AdvanceOnSeekEndChanged(sender As Object, e As EventArgs) Handles CheckBox_AdvanceOnSeekEnd.CheckedChanged
+            Me.GTrackBar_TrackPosition.SeekWheelStep = If(Me.CheckBox_AdvanceOnSeekEnd.Checked, Me.trackBarPositionSmallChange, 0)
+            Me.SaveSettingsIfEnabled()
+        End Sub
+
         ''' <summary>Changes only the text drawn in the queue's source column.</summary>
+        ''' <param name="sender">Object that raised the event.</param>
+        ''' <param name="e">Event data supplied by the control.</param>
         Private Sub FileNamesOnlyChanged(sender As Object, e As EventArgs) Handles CheckBox_FileNamesOnly.CheckedChanged
             Me.ListView_Monitor.FileNamesOnly = Me.CheckBox_FileNamesOnly.Checked
             Me.SaveSettingsIfEnabled()
@@ -512,6 +628,8 @@ Namespace UserInterface
             Me.normalMaximizeBox = Me.MaximizeBox
             Me.normalSelectedTab = Me.TabControl1.SelectedIndex
             Me.normalStatusAlignment = Me.Label_Status.TextAlign
+            Me.normalLayoutCaption = Me.Label_ControllerLayout.Bounds
+            Me.normalLayoutSelector = Me.ComboBox_ControllerLayout.Bounds
 
             ' Capture the normal layout at the restored size, even when entering from a maximized window or another tab.
             Me.WindowState = FormWindowState.Normal
@@ -519,25 +637,29 @@ Namespace UserInterface
             Me.PerformLayout()
             Me.TabPage_Monitor.PerformLayout()
 
-            Dim controls As Control() = {Me.SongTitleLabel, Me.Label_Info_Value, Me.GroupBox_WACC, Me.ComboBox_Sendto,
-                                         Me.Button_Add_Song, Me.Label_Status, Me.Button_Send}
+            Dim controls As Control() = {Me.SongTitleLabel, Me.Label_Info_Value, Me.GroupBox_WACC,
+                                         Me.Label_Status, Me.Button_Send, Me.GroupBox_Destination}
             Me.normalMonitorLayout.Clear()
             For Each item As Control In controls
                 Me.normalMonitorLayout.Add(New MonitorControlLayout(item))
             Next
             Me.normalMonitorLayout.Sort(Function(left As MonitorControlLayout, right As MonitorControlLayout) left.ChildIndex.CompareTo(right.ChildIndex))
 
-            Me.ArrangeController(False)
+            Dim selectedLayout As PlaybackLayout = Me.SelectedPlaybackLayout
+            Select Case selectedLayout
+                Case PlaybackLayout.WideSeekAbove
+                    selectedLayout = PlaybackLayout.HorizontalMixer
+                Case PlaybackLayout.WideSeekBelow
+                    selectedLayout = PlaybackLayout.SeekBelow
+                Case PlaybackLayout.WideStrip, PlaybackLayout.CenterTransport
+                    selectedLayout = PlaybackLayout.CloseControls
+            End Select
+            Me.ArrangeController(selectedLayout)
             Dim normalTabsBounds As Rectangle = Me.TabControl1.Bounds
             Dim gap As Integer = Math.Max(4, CInt(8.0R * Me.DeviceDpi / 96.0R))
             Dim margin As Integer = Math.Max(6, CInt(10.0R * Me.DeviceDpi / 96.0R))
-            Dim contentWidth As Integer = Math.Max(Me.GroupBox_WACC.Width,
-                Me.CheckBox_TopMost.Right + gap + Me.Button_DisableCompactMode.Width - margin)
+            Dim contentWidth As Integer = Me.GroupBox_WACC.Width
             Dim clientWidth As Integer = contentWidth + margin * 2
-            Dim buttonWidth As Integer = Math.Max(Me.Button_Add_Song.Width, Me.Button_Send.Width)
-            Dim rowHeight As Integer = Math.Max(Me.ComboBox_Sendto.Height, Me.Button_Add_Song.Height)
-            Dim statusHeight As Integer = Math.Max(Me.Button_Send.Height, Me.Label_Status.Font.Height * 2 + gap)
-
             Me.SuspendLayout()
             Me.TabPage_Monitor.SuspendLayout()
             Me.Panel_Compact.SuspendLayout()
@@ -565,25 +687,24 @@ Namespace UserInterface
                 y = Me.Label_Info_Value.Bottom + gap
                 Me.GroupBox_WACC.Location = New Point(margin, y)
                 Me.GroupBox_WACC.TabIndex = 1
-                y = Me.GroupBox_WACC.Bottom + gap
-
-                Dim buttonLeft As Integer = margin + contentWidth - buttonWidth
-                Me.ComboBox_Sendto.SetBounds(margin, y + (rowHeight - Me.ComboBox_Sendto.Height) \ 2,
-                                            contentWidth - buttonWidth - gap, Me.ComboBox_Sendto.Height)
-                Me.ComboBox_Sendto.TabIndex = 2
-                Me.Button_Add_Song.SetBounds(buttonLeft, y, buttonWidth, Me.Button_Add_Song.Height)
-                Me.Button_Add_Song.TabIndex = 3
-                y += rowHeight + gap
-
-                Me.Label_Status.TextAlign = ContentAlignment.MiddleLeft
-                Me.Label_Status.SetBounds(margin, y, contentWidth - buttonWidth - gap, statusHeight)
-                Me.Button_Send.SetBounds(buttonLeft, y, buttonWidth, Me.Button_Send.Height)
+                Me.GroupBox_Destination.TabIndex = 2
                 Me.Button_Send.TabIndex = 4
+                Me.Label_Status.TextAlign = ContentAlignment.MiddleLeft
 
                 Me.Panel_WindowOptions.Dock = DockStyle.Top
                 Me.Button_CompactMode.Visible = False
-                Me.Button_DisableCompactMode.Location = New Point(clientWidth - margin - Me.Button_DisableCompactMode.Width,
-                    (Me.Panel_WindowOptions.Height - Me.Button_DisableCompactMode.Height) \ 2)
+                Me.Label_Theme.Visible = False
+                Me.ComboBox_Theme.Visible = False
+                Dim spacing As Integer = CInt(4 * Me.DeviceDpi / 96.0R)
+                Me.Button_DisableCompactMode.Left = clientWidth - margin - Me.Button_DisableCompactMode.Width
+                Dim captionWidth As Integer = Me.Label_ControllerLayout.GetPreferredSize(Size.Empty).Width
+                Dim header As New CompactLayoutHeader(Me.CheckBox_TopMost.Right, Me.Button_DisableCompactMode.Left,
+                                                      captionWidth, spacing, CInt(126 * Me.DeviceDpi / 96.0R))
+                Me.Label_ControllerLayout.Left = header.CaptionLeft
+                Me.Label_ControllerLayout.Width = captionWidth
+                Me.ComboBox_ControllerLayout.Left = header.SelectorLeft
+                Me.ComboBox_ControllerLayout.Width = header.SelectorWidth
+                Me.Button_DisableCompactMode.TabIndex = 4
                 Me.Button_DisableCompactMode.Visible = True
                 Me.Panel_Compact.Visible = True
 
@@ -591,7 +712,7 @@ Namespace UserInterface
                 Me.MaximumSize = Size.Empty
                 Me.MaximizeBox = False
                 Me.FormBorderStyle = FormBorderStyle.FixedSingle
-                Me.ClientSize = New Size(clientWidth, Me.Panel_WindowOptions.Height + y + statusHeight + margin)
+                Me.ArrangeCompactPlayback()
 
                 ' Keep the entire compact window on the monitor that contained the normal window.
                 Dim workingArea As Rectangle = Screen.FromRectangle(Me.normalWindowBounds).WorkingArea
@@ -610,6 +731,28 @@ Namespace UserInterface
 
         End Sub
 
+        ''' <summary>Changes the active controls in place without changing the compact window width.</summary>
+        Private Sub ArrangeCompactPlayback()
+            Dim gap As Integer = CInt(8 * Me.DeviceDpi / 96.0R)
+            Dim margin As Integer = Me.SongTitleLabel.Left
+            Dim contentWidth As Integer = Me.SongTitleLabel.Width
+            Me.Panel_Compact.SuspendLayout()
+            Try
+                Me.ArrangeController(Me.SelectedPlaybackLayout)
+                Dim rowHeight As Integer = Math.Max(Me.ComboBox_Sendto.Height, Me.Button_Add_Song.Height)
+                Dim groupHeight As Integer = Me.GroupBox_Destination.Font.Height + rowHeight + 3 * gap
+                Me.PlaceDestinationGroup(New Rectangle(margin, Me.GroupBox_WACC.Bottom + gap, contentWidth, groupHeight))
+                Dim buttonLeft As Integer = Me.GroupBox_Destination.Left + Me.Button_Add_Song.Left
+                Dim y As Integer = Me.GroupBox_Destination.Bottom + gap
+                Dim statusHeight As Integer = Math.Max(Me.Button_Send.Height, Me.Label_Status.Font.Height * 2 + gap)
+                Me.Label_Status.SetBounds(margin, y, buttonLeft - margin - gap, statusHeight)
+                Me.Button_Send.SetBounds(buttonLeft, y, Me.Button_Add_Song.Width, Me.Button_Send.Height)
+                Me.ClientSize = New Size(contentWidth + 2 * margin, Me.Panel_WindowOptions.Height + y + statusHeight + margin)
+            Finally
+                Me.Panel_Compact.ResumeLayout(True)
+            End Try
+        End Sub
+
         ''' <summary>Restores the original window, tab selection, and monitor control layout.</summary>
         Private Sub ExitCompactMode()
 
@@ -622,6 +765,10 @@ Namespace UserInterface
                 Me.Panel_WindowOptions.Dock = DockStyle.Bottom
                 Me.Button_DisableCompactMode.Visible = False
                 Me.Button_CompactMode.Visible = True
+                Me.Label_ControllerLayout.Bounds = Me.normalLayoutCaption
+                Me.ComboBox_ControllerLayout.Bounds = Me.normalLayoutSelector
+                Me.Label_Theme.Visible = True
+                Me.ComboBox_Theme.Visible = True
 
                 Me.FormBorderStyle = Me.normalBorderStyle
                 Me.MaximizeBox = Me.normalMaximizeBox
@@ -642,7 +789,8 @@ Namespace UserInterface
                 Me.Label_Status.TextAlign = Me.normalStatusAlignment
                 Me.normalMonitorLayout.Clear()
                 Me.compactMode = False
-                Me.ArrangeController(Me.ComboBox_ControllerLayout.SelectedIndex = 1)
+                Me.ArrangeController(Me.SelectedPlaybackLayout)
+                Me.ArrangeMonitorRows(Me.SelectedPlaybackLayout)
 
                 Me.TabControl1.Dock = DockStyle.Fill
                 Me.TabControl1.Visible = True
@@ -692,7 +840,8 @@ Namespace UserInterface
                 GTrackBar_TrackPosition.MouseEnter,
                 GTrackBar_TrackPosition.MouseMove
 
-            DirectCast(sender, Control).Focus()
+            Dim target As Control = DirectCast(sender, Control)
+            If Not target.ContainsFocus AndAlso target.CanFocus Then target.Focus()
 
         End Sub
 
@@ -702,7 +851,7 @@ Namespace UserInterface
         ''' <param name="sender">The source of the event.</param>
         ''' <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
         '''
-        ''' <exception cref="InvalidOperationException"></exception>
+        ''' <exception cref="InvalidOperationException">The current track is not a local file or no destination is selected.</exception>
         Private Sub Button_Add_Song_Click(sender As Object, e As EventArgs) _
         Handles Button_Add_Song.Click
 
@@ -721,7 +870,7 @@ Namespace UserInterface
                     Me.Play_Sound(My.Resources._Error)
                 End If
                 Me.Label_Status.Text = $"Already queued for {destination.Trim()}"
-                Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.DarkGoldenrod)
+                Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9))
                 Return
             End If
 
@@ -744,7 +893,7 @@ Namespace UserInterface
         ''' <param name="sender">The source of the event.</param>
         ''' <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
         '''
-        ''' <exception cref="InvalidOperationException"></exception>
+        ''' <exception cref="InvalidOperationException">Another send operation is in progress.</exception>
         Private Sub Button_Send_Click(sender As Object, e As EventArgs) _
         Handles Button_Send.Click
 
@@ -764,10 +913,11 @@ Namespace UserInterface
             End If
 
             ' The jobs are prepared on the UI thread: the send thread never touches the controls directly.
+            Me.requestedCopies = Me.ListView_Monitor.Items.Count
+            Me.completedCopies = 0
             Dim jobs As List(Of SendJob) = Me.CreateSendJobs()
 
             Me.isSendingFiles = True
-            Me.sendFailures = 0
 
             If jobs.Count = 0 Then
                 Me.OnSendCompleted()
@@ -781,18 +931,6 @@ Namespace UserInterface
             ' The UI thread is no longer blocked by a busy-wait loop (While ... Application.DoEvents()).
             Me.threadSend = New Thread(AddressOf Me.Sendfiles) With {.IsBackground = True, .Name = "SendFiles"}
             Me.threadSend.Start(jobs)
-
-        End Sub
-
-        ''' <summary>
-        ''' Handles the MouseDown event of the GTrackBar_TrackPosition control.
-        ''' </summary>
-        ''' <param name="sender">The source of the event.</param>
-        ''' <param name="e">The <see cref="MouseEventArgs"/> instance containing the event data.</param>
-        Private Sub GTrackBar_TrackPosition_MouseDown(sender As Object, e As MouseEventArgs) _
-        Handles GTrackBar_TrackPosition.MouseDown
-
-            Me.mouseOverTrackBar = True
 
         End Sub
 
@@ -950,7 +1088,7 @@ Namespace UserInterface
         ''' <param name="sender">The source of the event.</param>
         ''' <param name="e">The <see cref="DragEventArgs"/> instance containing the event data.</param>
         '''
-        ''' <exception cref="InvalidOperationException"></exception>
+        ''' <exception cref="InvalidOperationException">No destination directory is selected.</exception>
         Private Sub ListView_Monitor_DragDrop(sender As Object, e As DragEventArgs) _
         Handles ListView_Monitor.DragDrop
 
@@ -1029,8 +1167,6 @@ Namespace UserInterface
         Private Sub Recovery_Timer_Tick(sender As Object, e As EventArgs) _
         Handles RecoveryTimer.Tick
 
-            Me.RecoveryTimer.Interval = Me.recoveryInterval
-
             ' The backup also runs when the list is empty, so an outdated recovery file
             ' (with songs that were already sent or deleted) is removed.
             If Not Me.isSendingFiles Then
@@ -1046,8 +1182,6 @@ Namespace UserInterface
         ''' <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
         Private Sub Monitor_Timer_Tick(sender As Object, e As EventArgs) _
         Handles MonitorTimer.Tick
-
-            Me.MonitorTimer.Interval = Me.monitorInterval
 
             ' Attach() only binds to a running instance: the former Bind() relaunched Winamp every time the user closed it.
             If Not Me.winampIsRunning Then
@@ -1133,9 +1267,7 @@ Namespace UserInterface
         Private Sub Button_Wacc_Previous_Click(sender As Object, e As EventArgs) _
         Handles Button_WACC_Previous.Click
 
-            Me.trackBarBusy = True
-            Me.GTrackBar_TrackPosition.Value = 0
-            Me.trackBarBusy = False
+            Me.ResetPlaybackPosition()
             Me.Winamp.Playlist.JumpToPreviousTrack()
 
         End Sub
@@ -1148,11 +1280,27 @@ Namespace UserInterface
         Private Sub Button_Wacc_Next_Click(sender As Object, e As EventArgs) _
         Handles Button_WACC_Next.Click
 
-            Me.trackBarBusy = True
-            Me.GTrackBar_TrackPosition.Value = 0
-            Me.trackBarBusy = False ' It was left as True, so user seeks were ignored until the next monitor tick.
+            Me.AdvancePlayback()
+        End Sub
+
+        ''' <summary>Shares the same next-track command between transport and explicit seeking.</summary>
+        Private Sub AdvancePlayback()
+            Me.ResetPlaybackPosition()
             Me.Winamp.Playlist.JumpToNextTrack()
 
+        End Sub
+
+        ''' <summary>Resets playback readouts without issuing a seek or volume command.</summary>
+        ''' <param name="resetVolume">Whether the disconnected player also needs its volume cleared.</param>
+        Private Sub ResetPlaybackPosition(Optional resetVolume As Boolean = False)
+            Dim wasBusy As Boolean = Me.trackBarBusy
+            Me.trackBarBusy = True
+            Try
+                Me.GTrackBar_TrackPosition.Value = 0
+                If resetVolume Then Me.GTrackBar_Volume.Value = 0
+            Finally
+                Me.trackBarBusy = wasBusy
+            End Try
         End Sub
 
         ''' <summary>
@@ -1165,8 +1313,10 @@ Namespace UserInterface
 
             Dim trackBar As gTrackBar.gTrackBar = Me.GTrackBar_TrackPosition
 
-            If Not Me.trackBarBusy AndAlso
-               CLng(trackBar.Value) + trackBar.ChangeSmall + 1000L <= trackBar.MaxValue Then
+            ' With skipping enabled a wheel step can land inside the last five seconds.
+            ' Send that intermediate position so the next monitor sample does not undo the step.
+            If Not Me.trackBarBusy AndAlso PlaybackRail.CanSeek(trackBar.Value, trackBar.MaxValue, trackBar.ChangeSmall,
+                                                               Me.CheckBox_AdvanceOnSeekEnd.Checked AndAlso Not Me.GTrackBar_TrackPosition.IsTrackingPointer) Then
                 Me.Winamp.Playback.TrackPosition = trackBar.Value ' ms
             End If
 
@@ -1195,21 +1345,15 @@ Namespace UserInterface
 
         End Sub
 
-        ''' <summary>
-        ''' Handles the MouseUp event of the GTrackBar_TrackPosition control.
-        ''' </summary>
-        ''' <param name="sender">The source of the event.</param>
-        ''' <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
-        Private Sub GTrackBar_TrackPosition_MouseUp(sender As Object, e As EventArgs) _
-        Handles GTrackBar_TrackPosition.MouseUp
-
-            Me.mouseOverTrackBar = False
-
-            Dim trackBar As gTrackBar.gTrackBar = Me.GTrackBar_TrackPosition
-            If CLng(trackBar.Value) + trackBar.ChangeSmall > trackBar.MaxValue Then
-                Me.Button_WACC_Next.PerformClick()
+        ''' <summary>Advances once per confirmed endpoint gesture, independently of button focus.</summary>
+        ''' <param name="sender">Playback position control.</param>
+        ''' <param name="e">Gesture completion notification.</param>
+        Private Sub SeekEndRequested(sender As Object, e As EventArgs) Handles GTrackBar_TrackPosition.EndRequested
+            Dim slider As Appearance.PlaybackTrackBar = Me.GTrackBar_TrackPosition
+            If Me.trackBarBusy OrElse Not slider.Enabled OrElse Not Me.Button_WACC_Next.Enabled Then Return
+            If Me.seekEnd.TryAdvance(Me.CheckBox_AdvanceOnSeekEnd.Checked, slider.Value, slider.MaxValue) Then
+                Me.AdvancePlayback()
             End If
-
         End Sub
 
         ''' <summary>
@@ -1443,7 +1587,7 @@ Namespace UserInterface
         ''' <param name="sender">The source of the event.</param>
         ''' <param name="e">The <see cref="ListView_Elektro.UndoneRedoneEventArgs"/> instance containing the event data.</param>
         '''
-        ''' <exception cref="InvalidEnumArgumentException"></exception>
+        ''' <exception cref="InvalidEnumArgumentException">The history action has an unknown method.</exception>
         Private Sub Sendto_UndoRedo_IsPerformed(sender As Object, e As ListView_Elektro.UndoneRedoneEventArgs) _
         Handles ListView_Sendto.UndoRedo_IsPerformed
 
@@ -1664,7 +1808,8 @@ Namespace UserInterface
                 ComboBox_ControllerLayout.MouseEnter,
                 ComboBox_Theme.MouseEnter
 
-            DirectCast(sender, Control).Select()
+            Dim target As Control = DirectCast(sender, Control)
+            If Not target.ContainsFocus AndAlso target.CanSelect Then target.Select()
 
         End Sub
 
@@ -1676,9 +1821,9 @@ Namespace UserInterface
         Private Sub NumericUpDown_RecoverInterval_ValueChanged(sender As Object, e As EventArgs) _
         Handles NumericUpDown_RecoverInterval.ValueChanged
 
+            If Me.restoringPreferences OrElse Not Me.IsHandleCreated Then Return
             Me.RecoveryTimer.Stop()
-            Me.recoveryInterval = CInt(Me.NumericUpDown_RecoverInterval.Value) * 1000
-            Me.RecoveryTimer.Interval = Me.recoveryInterval
+            Me.RecoveryTimer.Interval = CInt(Me.NumericUpDown_RecoverInterval.Value) * 1000
             Me.RecoveryTimer.Start()
 
             Me.SaveSettingsIfEnabled()
@@ -1693,9 +1838,9 @@ Namespace UserInterface
         Private Sub NumericUpDown_MonitorInterval_ValueChanged(sender As Object, e As EventArgs) _
         Handles NumericUpDown_MonitorInterval.ValueChanged
 
+            If Me.restoringPreferences OrElse Not Me.IsHandleCreated Then Return
             Me.MonitorTimer.Stop()
-            Me.monitorInterval = CInt(Me.NumericUpDown_MonitorInterval.Value)
-            Me.MonitorTimer.Interval = Me.monitorInterval
+            Me.MonitorTimer.Interval = CInt(Me.NumericUpDown_MonitorInterval.Value)
             Me.MonitorTimer.Start()
 
             Me.SaveSettingsIfEnabled()
@@ -1714,27 +1859,34 @@ Namespace UserInterface
         ''' <returns>true if the keystroke was processed and consumed by the control; otherwise, false to allow further processing.</returns>
         Protected Overrides Function ProcessCmdKey(ByRef msg As Message, keyData As Keys) As Boolean
 
-            ' Hotkeys are plain letters/digits: they must not fire while the user is typing in an editable text box
+            ' Keep editing and numeric input independent of playback shortcuts.
             ' (typing a description containing the "Add song" hotkey letter used to add songs to the monitor list).
-            If keyData <> Keys.None AndAlso Not Me.IsTypingInTextBox() Then
+            If keyData <> Keys.None AndAlso Not Me.IsTypingInTextBox() AndAlso Not Me.NumericUpDown_MonitorInterval.ContainsFocus AndAlso
+               Not Me.NumericUpDown_RecoverInterval.ContainsFocus Then
 
                 If keyData = Me.hotkeyPlay Then
                     Me.Button_WACC_Play.PerformClick()
+                    Return True
 
                 ElseIf keyData = Me.hotkeyPause Then
                     Me.Button_WACC_Pause.PerformClick()
+                    Return True
 
                 ElseIf keyData = Me.hotkeyStop Then
                     Me.Button_WACC_Stop.PerformClick()
+                    Return True
 
                 ElseIf keyData = Me.hotkeyPrevious Then
                     Me.Button_WACC_Previous.PerformClick()
+                    Return True
 
                 ElseIf keyData = Me.hotkeyNext Then
                     Me.Button_WACC_Next.PerformClick()
+                    Return True
 
                 ElseIf keyData = Me.hotkeyAdd AndAlso Me.Button_Add_Song.Enabled Then
                     Me.Button_Add_Song.PerformClick()
+                    Return True
 
                 End If
 
@@ -1867,7 +2019,7 @@ Namespace UserInterface
         ''' <param name="sender">The source of the event.</param>
         ''' <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
         '''
-        ''' <exception cref="InvalidOperationException"></exception>
+        ''' <exception cref="InvalidOperationException">No queue rows are selected.</exception>
         Private Sub MenuItem_Monitor_Copy_Click(sender As Object, e As EventArgs) _
         Handles MenuItem_Monitor_Copy.Click
 
@@ -2028,12 +2180,9 @@ Namespace UserInterface
             Me.Label_Info_Value.Text = String.Empty
 
             Me.Label_Status.Text = "Not running"
-            Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Appearance.ThemePalette.ErrorText, Color.Red)
+            Me.Label_Status.ForeColor = Appearance.ThemePalette.ErrorText
 
-            Me.trackBarBusy = True
-            Me.GTrackBar_TrackPosition.Value = 0
-            Me.GTrackBar_Volume.Value = 0
-            Me.trackBarBusy = False
+            Me.ResetPlaybackPosition(resetVolume:=True)
 
         End Sub
 
@@ -2047,10 +2196,8 @@ Namespace UserInterface
             Select Case state
 
                 Case clsWACC.cPlayback.Playback_State.NotPlaying ' Stopped
-                    Me.trackBarBusy = True
                     Me.Disable_Controls({Me.GTrackBar_TrackPosition})
-                    Me.GTrackBar_TrackPosition.Value = 0
-                    Me.trackBarBusy = False
+                    Me.ResetPlaybackPosition()
 
                 Case clsWACC.cPlayback.Playback_State.Paused
                     Me.SynchronizeTrackPosition()
@@ -2098,7 +2245,7 @@ Namespace UserInterface
                 Me.TextBox_Dir.Text = String.Empty
                 Me.Label_Info_Value.Text = String.Empty
                 Me.Label_Status.Text = "No song loaded"
-                Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.DarkGoldenrod)
+                Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9))
                 Return
             End If
 
@@ -2120,7 +2267,7 @@ Namespace UserInterface
                 Me.TextBox_Dir.Text = String.Empty
                 Me.TextBox_File.Text = "  " & currentFile
                 Me.Label_Status.Text = "  " & "Current track is not a local file"
-                Me.Label_Status.ForeColor = Color.FromArgb(209, 147, 58)
+                Me.Label_Status.ForeColor = Appearance.ThemePalette.ErrorText
             Else
                 Me.TextBox_Dir.Text = "  " & WindowsPathValidator.GetDirectoryName(currentFile)
                 Me.TextBox_File.Text = "  " & WindowsPathValidator.GetFileName(currentFile)
@@ -2129,14 +2276,14 @@ Namespace UserInterface
                     Dim destination As String = Me.ComboBox_Sendto.Text
                     Me.Label_Status.Text = If(destination.Length > 0 AndAlso Me.IsSongQueued(currentFile, destination),
                                               $"Already queued for {destination.Trim()}", "Queued for another destination")
-                    Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.DarkGoldenrod)
+                    Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9))
                     If Not Me.isSendingFiles Then
                         TaskbarHelper.CurrentValue = TaskbarHelper.MaximumValue
                         TaskbarHelper.Status = TaskbarProgressBarState.Normal
                     End If
                 Else
                     Me.Label_Status.Text = "Song is ready to add"
-                    Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.DarkSeaGreen, Color.DarkGreen)
+                    Me.Label_Status.ForeColor = Appearance.ThemePalette.Accent
                     If Not Me.isSendingFiles Then
                         TaskbarHelper.CurrentValue = 0
                         TaskbarHelper.Status = TaskbarProgressBarState.NoProgress
@@ -2153,7 +2300,7 @@ Namespace UserInterface
         ''' </summary>
         Private Sub SynchronizeTrackPosition()
 
-            If Me.mouseOverTrackBar Then
+            If Me.GTrackBar_TrackPosition.IsTrackingPointer Then
                 Return
             End If
 
@@ -2171,6 +2318,7 @@ Namespace UserInterface
                     ' and wait for the next monitor tick rather than seeking to an invalid position.
                     Me.GTrackBar_TrackPosition.Enabled = False
                 Else
+                    Me.seekEnd.Observe(positionMs, CInt(trackLengthMs), Me.winampFile)
                     Main.SetTrackBarRange(Me.GTrackBar_TrackPosition, CInt(trackLengthMs), positionMs)
                     Me.GTrackBar_TrackPosition.Enabled = True
                 End If
@@ -2190,7 +2338,9 @@ Namespace UserInterface
 
             Dim clampedValue As Integer = Math.Max(trackBar.MinValue, Math.Min(maximum, value))
 
-            If maximum >= trackBar.MaxValue Then
+            If maximum = trackBar.MaxValue Then
+                If trackBar.Value <> clampedValue Then trackBar.Value = clampedValue
+            ElseIf maximum > trackBar.MaxValue Then
                 trackBar.MaxValue = maximum
                 trackBar.Value = clampedValue
             Else
@@ -2220,7 +2370,7 @@ Namespace UserInterface
         ''' <param name="destination">The destination to match; <see langword="Nothing"/> to match any destination.</param>
         ''' <returns><see langword="True"/> if the song is queued; otherwise, <see langword="False"/>.</returns>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
         Private Function IsSongQueued(songFile As String, destination As String) As Boolean
 
 #If NETCOREAPP Then
@@ -2349,7 +2499,7 @@ Namespace UserInterface
         ''' </summary>
         ''' <param name="ex">The exception.</param>
         '''
-        ''' <exception cref="InvalidOperationException"></exception>
+        ''' <exception cref="InvalidOperationException">The worker reported an unexpected error.</exception>
         Private Shared Sub RethrowOnUIThread(ex As Exception)
             Throw New InvalidOperationException("Unexpected error while sending the files.", ex)
         End Sub
@@ -2361,6 +2511,7 @@ Namespace UserInterface
         Private Sub OnSendJobSucceeded(job As SendJob)
 
             Me.ListView_Monitor.RemoveItem(job.Item)
+            Me.completedCopies += 1
             Me.AdvanceSendProgress()
 
         End Sub
@@ -2372,8 +2523,6 @@ Namespace UserInterface
         ''' <param name="ex">The error.</param>
         Private Sub OnSendJobFailed(job As SendJob, ex As Exception)
 
-            Me.sendFailures += 1
-
             If Me.playSoundError Then
                 Me.Play_Sound(My.Resources._Error)
             End If
@@ -2381,6 +2530,7 @@ Namespace UserInterface
             TaskbarHelper.Status = TaskbarProgressBarState.Paused
             Me.ShowMessage($"{job.SourceFile}{Environment.NewLine}{ex.Message}", MessageBoxIcon.Error)
             job.Item.BackColor = Color.DarkRed
+            job.Item.ForeColor = Color.WhiteSmoke
             TaskbarHelper.Status = TaskbarProgressBarState.Normal
 
             Me.AdvanceSendProgress()
@@ -2412,7 +2562,7 @@ Namespace UserInterface
             Me.isSendingFiles = False
             Me.Text = ApplicationTitle
 
-            If Me.sendFailures = 0 AndAlso Me.playSoundSuccess Then
+            If Me.playSoundSuccess AndAlso FileSender.BatchSucceeded(Me.requestedCopies, Me.completedCopies) Then
                 Me.Play_Sound(My.Resources.Success)
             End If
 
@@ -2459,9 +2609,10 @@ Namespace UserInterface
                 INI_Manager.Set_Value(Me.iniFile, "ReFocusWinamp", Me.reFocusWinamp.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "CloseWinamp", Me.closeWinamp.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "HideGridLines", Me.hideGridLines.ToString())
-                INI_Manager.Set_Value(Me.iniFile, "ControllerLayout", Main.ToInvariantString(Me.ComboBox_ControllerLayout.SelectedIndex))
+                PlaybackPreferences.SaveLayout(Me.iniFile, Me.SelectedPlaybackLayout)
+                INI_Manager.Set_Value(Me.iniFile, "AdvanceOnSeekEnd", Me.CheckBox_AdvanceOnSeekEnd.Checked.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "FileNamesOnly", Me.CheckBox_FileNamesOnly.Checked.ToString())
-                INI_Manager.Set_Value(Me.iniFile, "Theme", Main.ToInvariantString(Me.theme))
+                PlaybackPreferences.SaveTheme(Me.iniFile, Me.theme)
                 INI_Manager.Set_Value(Me.iniFile, "GridlineColor", Main.ToInvariantString(Me.gridlineColor.ToArgb()))
                 INI_Manager.Set_Value(Me.iniFile, "SoundsVolume", Main.ToInvariantString(Me.TrackBar_Options_Volume.Value))
                 INI_Manager.Set_Value(Me.iniFile, "MonitorInterval", Main.ToInvariantString(CInt(Me.NumericUpDown_MonitorInterval.Value)))
@@ -2528,15 +2679,12 @@ Namespace UserInterface
                 If INI_Manager.TryGet_Value(Me.iniFile, "HideGridLines", raw) Then
                     Me.CheckBox_HideGridLines.Checked = SettingValueParser.ParseBoolean("HideGridLines", raw)
                 End If
-                If INI_Manager.TryGet_Value(Me.iniFile, "ControllerLayout", raw) Then
-                    Me.ComboBox_ControllerLayout.SelectedIndex = SettingValueParser.ParseInt32("ControllerLayout", raw, 0, Me.ComboBox_ControllerLayout.Items.Count - 1)
-                End If
+                Me.SelectPlaybackLayout(PlaybackPreferences.ReadLayout(Me.iniFile))
+                Me.CheckBox_AdvanceOnSeekEnd.Checked = PlaybackPreferences.ReadAdvanceOnSeekEnd(Me.iniFile)
                 If INI_Manager.TryGet_Value(Me.iniFile, "FileNamesOnly", raw) Then
                     Me.CheckBox_FileNamesOnly.Checked = SettingValueParser.ParseBoolean("FileNamesOnly", raw)
                 End If
-                If INI_Manager.TryGet_Value(Me.iniFile, "Theme", raw) Then
-                    Me.ComboBox_Theme.SelectedIndex = SettingValueParser.ParseInt32("Theme", raw, 0, Me.ComboBox_Theme.Items.Count - 1)
-                End If
+                Me.ComboBox_Theme.SelectedIndex = PlaybackPreferences.ReadTheme(Me.iniFile)
                 If INI_Manager.TryGet_Value(Me.iniFile, "GridlineColor", raw) Then
                     Me.ApplyGridlineColor(Color.FromArgb(SettingValueParser.ParseInt32("GridlineColor", raw, Integer.MinValue, Integer.MaxValue)))
                 End If
@@ -2699,7 +2847,7 @@ Namespace UserInterface
         ''' <param name="combo">The hotkey combo box.</param>
         ''' <param name="key">The key.</param>
         '''
-        ''' <exception cref="ArgumentException"></exception>
+        ''' <exception cref="ArgumentException">The specified combo box does not represent a hotkey.</exception>
         Private Sub SetHotkey(combo As ComboBox, key As Keys)
 
             If combo Is Me.ComboBox_Hotkey_Play Then
@@ -2764,7 +2912,7 @@ Namespace UserInterface
         ''' <param name="isError">If <see langword="True"/>, the text is shown with the error color.</param>
         Private Sub SetStatus(label As Label, text As String, isError As Boolean)
             label.Text = text
-            label.ForeColor = If(isError, Color.FromArgb(209, 147, 58), Color.DarkSeaGreen)
+            label.ForeColor = If(isError, Appearance.ThemePalette.ErrorText, Appearance.ThemePalette.Accent)
         End Sub
 
         ''' <summary>
@@ -2814,7 +2962,7 @@ Namespace UserInterface
         ''' </summary>
         ''' <param name="sound">The sound (a WAV resource stream). Ownership is transferred to this method.</param>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
         Private Sub Play_Sound(sound As UnmanagedMemoryStream)
 
 #If NETCOREAPP Then
@@ -2853,17 +3001,7 @@ Namespace UserInterface
             End If
         End Sub
 
-        ''' <inheritdoc/>
-        Protected Overrides Sub WndProc(ByRef message As Message)
-            MyBase.WndProc(message)
-            Const SettingChange As Integer = &H1A
-            If message.Msg = SettingChange AndAlso Me.theme = 3 AndAlso Not Me.Disposing AndAlso
-               Me.IsWindowsDarkModeEnabled() <> Me.usesDarkSurface Then
-                Me.QueueThemeChange()
-            End If
-        End Sub
-
-        ''' <summary>Applies the selected theme after the current native input message returns.</summary>
+        ''' <summary>Coalesces theme selections until native input processing finishes.</summary>
         Private Sub QueueThemeChange()
             If Me.themeChangePending OrElse Me.Disposing OrElse Me.IsDisposed Then Return
             Me.themeChangePending = True
@@ -2889,23 +3027,28 @@ Namespace UserInterface
         ''' <summary>
         ''' Applies a theme.
         ''' </summary>
-        ''' <param name="themeIndex">Persisted theme index (0 = Light/Aero, 1 = Gray, 2 = Dark, 3 = System).</param>
+        ''' <param name="themeIndex">Display index of the selected palette.</param>
         ''' <exception cref="ArgumentOutOfRangeException">Thrown when the theme index is unknown.</exception>
         Private Sub Load_Theme(themeIndex As Integer)
             Select Case themeIndex
-                Case 0 To 3
-                    Dim graphite As Boolean = themeIndex = 2 OrElse (themeIndex = 3 AndAlso Me.IsWindowsDarkModeEnabled())
-                    Me.usesDarkSurface = graphite OrElse themeIndex = 1
-                    Appearance.ThemePalette.Graphite = graphite
-                    Me.BackColor = If(Me.usesDarkSurface, Appearance.ThemePalette.Surface, SystemColors.Control)
-                    Appearance.ThemeApplicator.Apply(Me.TabControl1, Me.usesDarkSurface)
-                    Appearance.ThemeApplicator.Apply(Me.Panel_WindowOptions, Me.usesDarkSurface)
-                    Appearance.ThemeApplicator.Apply(Me.Panel_Compact, Me.usesDarkSurface)
+                Case 0 To 7
+                    Appearance.ThemePalette.Index = themeIndex
+                    Me.usesDarkSurface = Appearance.ThemePalette.IsDark
+                    Me.BackColor = Appearance.ThemePalette.Surface
+                    Me.ForeColor = Appearance.ThemePalette.Text
+                    Appearance.ThemeApplicator.Apply(Me.TabControl1, True)
+                    Appearance.ThemeApplicator.Apply(Me.Panel_WindowOptions, True)
+                    Appearance.ThemeApplicator.Apply(Me.Panel_Compact, True)
                     Me.ApplyDarkTitleBar(Me.Handle)
                     Me.ApplyGridlineColor(Me.gridlineColor)
-                    If Me.Label_Status.Text = "Not running" Then
-                        Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Appearance.ThemePalette.ErrorText, Color.Red)
-                    End If
+                    Select Case Me.Label_Status.Text
+                        Case "Not running", "  Current track is not a local file"
+                            Me.Label_Status.ForeColor = Appearance.ThemePalette.ErrorText
+                        Case "Song is ready to add"
+                            Me.Label_Status.ForeColor = Appearance.ThemePalette.Accent
+                        Case Else
+                            Me.Label_Status.ForeColor = Appearance.ThemePalette.Text
+                    End Select
                 Case Else
                     Throw New ArgumentOutOfRangeException(NameOf(themeIndex), themeIndex, "Unknown theme.")
             End Select
@@ -2917,7 +3060,7 @@ Namespace UserInterface
         ''' <param name="processName">Name of the process (with or without the ".exe" extension).</param>
         ''' <returns><see langword="True"/> if the process was found and activated; otherwise, <see langword="False"/>.</returns>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
         Private Function App_Activate(processName As String) As Boolean
 
 #If NETCOREAPP Then
@@ -3003,7 +3146,7 @@ Namespace UserInterface
         ''' <param name="trackBar">The track-bar.</param>
         ''' <param name="key">The arrow key.</param>
         '''
-        ''' <exception cref="ArgumentOutOfRangeException"></exception>
+        ''' <exception cref="ArgumentOutOfRangeException">The supplied key is not an arrow key.</exception>
         Private Sub MakeScroll_TrackBar(trackBar As gTrackBar.gTrackBar, key As Keys)
 
             Dim smallChange As Integer
@@ -3057,7 +3200,7 @@ Namespace UserInterface
                 RecoveryStore.Save(Me.recoveryFile, entries)
 
             Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
-                ' Showing this every minute would be unusable: the automatic backup is stopped and the user is told why.
+                ' Showing this on every backup attempt would be unusable: the automatic backup is stopped and the user is told why.
                 Me.RecoveryTimer.Stop()
                 Me.ShowMessage($"The recovery file could not be written, so the automatic backup was disabled:{Environment.NewLine}{Me.recoveryFile}{Environment.NewLine}{ex.Message}", MessageBoxIcon.Warning)
 
@@ -3186,12 +3329,18 @@ Namespace UserInterface
 
 #Region " DWM API & Dark Mode "
 
+        ''' <summary>Applies a Desktop Window Manager attribute to the specified window.</summary>
+        ''' <param name="hwnd">Target window handle.</param>
+        ''' <param name="attr">Window attribute identifier.</param>
+        ''' <param name="attrValue">Requested attribute value.</param>
+        ''' <param name="attrSize">Size of the attribute value in bytes.</param>
+        ''' <returns>The HRESULT returned by DWM.</returns>
         <System.Runtime.InteropServices.DllImport("dwmapi.dll", PreserveSig:=True)>
         Private Shared Function DwmSetWindowAttribute(hwnd As IntPtr, attr As Integer, ByRef attrValue As Integer, attrSize As Integer) As Integer
         End Function
 
         ''' <summary>
-        ''' Raises the HandleCreated event and applies the dark title bar if the user's system theme is set to dark.
+        ''' Applies the selected title bar palette when Windows creates or replaces the handle.
         ''' </summary>
         ''' <param name="e">An EventArgs that contains the event data.</param>
         Protected Overrides Sub OnHandleCreated(e As EventArgs)
@@ -3204,7 +3353,7 @@ Namespace UserInterface
         ''' </summary>
         ''' <param name="hwnd">The handle of the window.</param>
         '''
-        ''' <exception cref="ArgumentException"></exception>
+        ''' <exception cref="ArgumentException">The window handle is zero.</exception>
         Private Sub ApplyDarkTitleBar(hwnd As IntPtr)
 
             If hwnd = IntPtr.Zero Then
@@ -3221,31 +3370,25 @@ Namespace UserInterface
             ' If the API call fails, fallback to DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 (Windows 10 versions 1809 to 1909)
             If result <> 0 Then
                 Const DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 As Integer = 19
-                DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, useDarkMode, attributeSize)
+                result = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, useDarkMode, attributeSize)
             End If
+            If result <> 0 Then Return
 
+            ' Windows 11 supports explicit caption colors. Earlier versions use immersive mode.
+            Dim caption As Integer = ColorTranslator.ToWin32(Appearance.ThemePalette.Surface)
+            Dim ink As Integer = ColorTranslator.ToWin32(Appearance.ThemePalette.Text)
+            If DwmSetWindowAttribute(hwnd, 35, caption, attributeSize) = 0 Then
+                DwmSetWindowAttribute(hwnd, 36, ink, attributeSize)
+            ElseIf Me.Visible Then
+                ' Windows 10 caches the active frame. Refresh its state without moving focus.
+                Const WmNcActivate As Integer = &H86
+                Dim active As Boolean = Form.ActiveForm Is Me
+                Appearance.NativePainting.SendMessage(hwnd, WmNcActivate, New IntPtr(If(active, 0, 1)), New IntPtr(-1))
+                Appearance.NativePainting.SendMessage(hwnd, WmNcActivate, New IntPtr(If(active, 1, 0)), IntPtr.Zero)
+            End If
+            Appearance.NativePainting.RefreshFrame(Me)
+            If Me.Visible Then Me.Update()
         End Sub
-
-        ''' <summary>
-        ''' Determines if the Windows dark theme is currently enabled for applications.
-        ''' </summary>
-        ''' <returns><see langword="True"/> if dark mode is enabled; otherwise, <see langword="False"/>.</returns>
-        '''
-        ''' <exception cref="InvalidOperationException"></exception>
-        Private Function IsWindowsDarkModeEnabled() As Boolean
-            Try
-                Using key As Microsoft.Win32.RegistryKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
-                    If key Is Nothing Then
-                        Return False
-                    End If
-
-                    Dim value As Object = key.GetValue("AppsUseLightTheme")
-                    Return value IsNot Nothing AndAlso CInt(value) = 0
-                End Using
-            Catch ex As Exception
-                Throw New InvalidOperationException("Failed to read Windows theme registry key to determine dark mode status.", ex)
-            End Try
-        End Function
 
 #End Region
     End Class

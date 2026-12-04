@@ -13,6 +13,8 @@ Namespace Global.WinampSongSender.Tests.Core
     Public NotInheritable Class DisplayFormatterTests
 
         ''' <summary>Switching the source display preserves the exact path used for copying.</summary>
+        ''' <param name="source">Original source path.</param>
+        ''' <param name="expectedName">Expected file name without the directory.</param>
         <Theory>
         <InlineData("D:\Live\A & B.flac", "A & B.flac")>
         <InlineData("\\server\archive\A & B.flac", "A & B.flac")>
@@ -23,15 +25,9 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.Equal(source, DisplayFormatter.GetQueueSourceText(source, False))
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="milliseconds">
-        ''' The milliseconds.
-        ''' </param>
-        '''
-        ''' <param name="expected">
-        ''' The expected.
-        ''' </param>
+        ''' <summary>Checks duration formatting across time boundaries.</summary>
+        ''' <param name="milliseconds">Duration in milliseconds.</param>
+        ''' <param name="expected">Expected result for the supplied input.</param>
         <Theory>
         <InlineData(0L, "00:00:00")>
         <InlineData(999L, "00:00:00")>
@@ -43,30 +39,18 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.Equal(expected, DisplayFormatter.FormatDuration(milliseconds))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects a negative duration.</summary>
         <Fact>
         Public Sub FormatDuration_Negative_Throws()
             ' Winamp returns -1 as the length of internet streams.
             Assert.Throws(Of ArgumentOutOfRangeException)(Function() DisplayFormatter.FormatDuration(-1000L))
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="current">
-        ''' The current.
-        ''' </param>
-        '''
-        ''' <param name="total">
-        ''' The total.
-        ''' </param>
-        '''
-        ''' <param name="keepDecimals">
-        ''' <see langword="True"/> to keep decimals; otherwise, <see langword="False"/>.
-        ''' </param>
-        '''
-        ''' <param name="expected">
-        ''' The expected.
-        ''' </param>
+        ''' <summary>Checks percentage calculations against expected values.</summary>
+        ''' <param name="current">Number of completed units.</param>
+        ''' <param name="total">Total number of units.</param>
+        ''' <param name="keepDecimals">Whether to retain fractional digits.</param>
+        ''' <param name="expected">Expected result for the supplied input.</param>
         <Theory>
         <InlineData(1.0R, 3.0R, False, 33.0R)>
         <InlineData(2.0R, 3.0R, False, 67.0R)>
@@ -78,15 +62,9 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.Equal(expected, DisplayFormatter.CalculatePercentage(current, total, keepDecimals), 0.0000001R)
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="current">
-        ''' The current.
-        ''' </param>
-        '''
-        ''' <param name="total">
-        ''' The total.
-        ''' </param>
+        ''' <summary>Rejects invalid progress ranges.</summary>
+        ''' <param name="current">Number of completed units.</param>
+        ''' <param name="total">Total number of units.</param>
         <Theory>
         <InlineData(1.0R, 0.0R)>
         <InlineData(1.0R, -2.0R)>

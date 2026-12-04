@@ -74,11 +74,13 @@ Originally developed around year 2013, this project remained a private, closed-s
 ## 🖼️ Screenshots
 
 <div align="center">
-  <img src="Images/screenshot_01.png" alt="Main Interface 1" title="Main Interface 1" width="48%" />
+  <img src="Images/screenshot_01.png" alt="Main Interface (Midnight)" title="Main Interface 1" width="48%" />
   &nbsp;
-  <img src="Images/screenshot_02.png" alt="Main Interface 2" title="Main Interface 2" width="48%" />
+  <img src="Images/screenshot_02.png" alt="Main Interface (Light)" title="Main Interface 2" width="48%" />
   <br/><br/>
-  <img src="Images/screenshot_03.png" alt="Compact Mode" title="Compact Mode" width="35%" />
+  <img src="Images/screenshot_03.png" alt="Compact Mode (Midnight)" title="Compact Mode" width="40%" />
+  &nbsp;
+  <img src="Images/screenshot_04.png" alt="Compact Mode (Light)" title="Main Interface 2" width="40%" />
   <br/>
   <sub><i>Compact Mode</i></sub>
 </div>

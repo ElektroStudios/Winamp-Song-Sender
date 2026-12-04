@@ -14,7 +14,7 @@ Namespace Global.WinampSongSender.Tests.Tools
     ''' </summary>
     Public NotInheritable Class TripleClickTests
 
-        ''' <summary></summary>
+        ''' <summary>Counts three successive clicks on one control.</summary>
         <Fact>
         Public Sub ThreeClicksOnSameControl_CountThree()
             Dim owner As String = Guid.NewGuid().ToString()
@@ -24,7 +24,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Assert.Equal(3, TripleClick.ClickCount)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Restarts counting when the target control changes.</summary>
         <Fact>
         Public Sub ClickOnOtherControl_ResetsCount()
             TripleClick.ClickTimer_Click("TB1", MouseButtons.Left, New Point(5, 5))
@@ -32,7 +32,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Assert.Equal(1, TripleClick.ClickCount)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Restarts counting when the mouse button changes.</summary>
         <Fact>
         Public Sub ClickWithOtherButton_ResetsCount()
             Dim owner As String = Guid.NewGuid().ToString()
@@ -41,7 +41,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Assert.Equal(1, TripleClick.ClickCount)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Restarts counting outside the click tolerance.</summary>
         <Fact>
         Public Sub ClickFarAway_ResetsCount()
             Dim owner As String = Guid.NewGuid().ToString()
@@ -50,7 +50,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Assert.Equal(1, TripleClick.ClickCount)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects a missing owner.</summary>
         <Fact>
         Public Sub NullOwner_ThrowsArgumentNullException()
             Assert.Throws(Of ArgumentNullException)(Sub() TripleClick.ClickTimer_Click(Nothing, MouseButtons.Left, Point.Empty))

@@ -6,82 +6,99 @@ Imports System.Drawing
 
 Namespace Appearance
 
-    ''' <summary>Defines the colors for the existing Gray theme.</summary>
+    ''' <summary>Provides role-based colors shared by custom controls on the current UI thread.</summary>
     Friend Module ThemePalette
-        ''' <summary>Selects the graphite palette for controls painted on this UI thread.</summary>
         <ThreadStatic>
-        Friend Graphite As Boolean
+        Friend Index As Integer
 
-        ''' <summary>Gets the Surface color for the active custom theme.</summary>
+        ''' <summary>Gets whether native scroll bars and captions need a dark appearance.</summary>
+        Friend ReadOnly Property IsDark As Boolean
+            Get
+                Return Index <> 1 AndAlso Index <> 6 AndAlso Index <> 7
+            End Get
+        End Property
+
+        ' Surface, field, raised, border, text, disabled, selected, inactive, accent and error.
+        Private ReadOnly Colors As Integer(,) = {
+            {&H202830, &H161C23, &H27313B, &H4E5E67, &HE5EAED, &H9CA9B2, &H2A5446, &H2F4041, &H93DEB5, &HF59B92},
+            {&HDCE3E9, &HF3F6F8, &HCAD7E0, &H8195A4, &H203041, &H566979, &HB3D8EF, &HC8DCE8, &H165B80, &HA22A32},
+            {&H373E42, &H18181A, &H2B3337, &H6D7B7E, &HDEE5E6, &HA6B1B4, &H365249, &H344140, &HA4CAB0, &HF59B92},
+            {&H242426, &H19191B, &H343436, &H66666A, &HE6E6E8, &HA9A9AF, &H424B59, &H393B40, &H8FB9E2, &HF69C96},
+            {&H292338, &H1B1828, &H3B304C, &H75628F, &HECE6FA, &HBCB0D2, &H503A71, &H403553, &HDAB5FF, &HFF9EB1},
+            {&H332725, &H211B1B, &H493431, &H88655D, &HF6E9DF, &HCCB2A4, &H694235, &H503835, &HFFB788, &HFF9999},
+            {&HE9E1D1, &HF8F3E7, &HDDD0BA, &H9C896E, &H382F25, &H6F614D, &HEBC99F, &HE3D4BD, &H854817, &H9C2927},
+            {&HD2E6E7, &HEDF7F6, &HBEDADC, &H698E94, &H16383E, &H47666D, &H9BD6D4, &HB8DCDE, &H075F63, &HA1263A}
+        }
+
+        ''' <summary>Gets the Surface color of the active palette.</summary>
         Friend ReadOnly Property Surface As Color
             Get
-                Return If(Graphite, Color.FromArgb(32, 40, 48), Color.FromArgb(55, 62, 66))
+                Return Color.FromArgb(Colors(Index, 0) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the Field color for the active custom theme.</summary>
+        ''' <summary>Gets the Field color of the active palette.</summary>
         Friend ReadOnly Property Field As Color
             Get
-                Return If(Graphite, Color.FromArgb(22, 28, 35), Color.FromArgb(24, 24, 26))
+                Return Color.FromArgb(Colors(Index, 1) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the Raised color for the active custom theme.</summary>
+        ''' <summary>Gets the Raised color of the active palette.</summary>
         Friend ReadOnly Property Raised As Color
             Get
-                Return If(Graphite, Color.FromArgb(39, 49, 59), Color.FromArgb(43, 51, 55))
+                Return Color.FromArgb(Colors(Index, 2) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the Border color for the active custom theme.</summary>
+        ''' <summary>Gets the Border color of the active palette.</summary>
         Friend ReadOnly Property Border As Color
             Get
-                Return If(Graphite, Color.FromArgb(78, 94, 103), Color.FromArgb(109, 123, 126))
+                Return Color.FromArgb(Colors(Index, 3) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the Text color for the active custom theme.</summary>
+        ''' <summary>Gets the Text color of the active palette.</summary>
         Friend ReadOnly Property Text As Color
             Get
-                Return If(Graphite, Color.FromArgb(229, 234, 237), Color.FromArgb(222, 229, 230))
+                Return Color.FromArgb(Colors(Index, 4) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the DisabledText color for the active custom theme.</summary>
+        ''' <summary>Gets the DisabledText color of the active palette.</summary>
         Friend ReadOnly Property DisabledText As Color
             Get
-                Return If(Graphite, Color.FromArgb(156, 169, 178), Color.FromArgb(166, 177, 180))
+                Return Color.FromArgb(Colors(Index, 5) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the Selection color for the active custom theme.</summary>
+        ''' <summary>Gets the Selection color of the active palette.</summary>
         Friend ReadOnly Property Selection As Color
             Get
-                Return If(Graphite, Color.FromArgb(42, 84, 70), Color.FromArgb(54, 82, 73))
+                Return Color.FromArgb(Colors(Index, 6) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the InactiveSelection color for the active custom theme.</summary>
+        ''' <summary>Gets the InactiveSelection color of the active palette.</summary>
         Friend ReadOnly Property InactiveSelection As Color
             Get
-                Return If(Graphite, Color.FromArgb(47, 64, 65), Color.FromArgb(52, 65, 64))
+                Return Color.FromArgb(Colors(Index, 7) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the Accent color for the active custom theme.</summary>
+        ''' <summary>Gets the Accent color of the active palette.</summary>
         Friend ReadOnly Property Accent As Color
             Get
-                Return If(Graphite, Color.FromArgb(147, 222, 181), Color.FromArgb(164, 202, 176))
+                Return Color.FromArgb(Colors(Index, 8) Or &HFF000000)
             End Get
         End Property
 
-        ''' <summary>Gets the ErrorText color for the active custom theme.</summary>
+        ''' <summary>Gets the ErrorText color of the active palette.</summary>
         Friend ReadOnly Property ErrorText As Color
             Get
-                Return If(Graphite, Color.FromArgb(245, 155, 146), Color.FromArgb(245, 155, 146))
+                Return Color.FromArgb(Colors(Index, 9) Or &HFF000000)
             End Get
         End Property
-
 
         ''' <summary>Draws a one-pixel border inside the supplied rectangle.</summary>
         '''

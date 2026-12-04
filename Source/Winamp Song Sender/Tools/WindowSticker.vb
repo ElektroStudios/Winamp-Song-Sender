@@ -221,10 +221,8 @@ Namespace Tools
 
 #Region " Constructor "
 
-        ''' <summary>
-        ''' Initializes a new instance of WindowSticker class.
-        ''' </summary>
-        ''' <param name="ClientForm">The client form to assign this NativeWindow.</param>
+        ''' <summary>Initializes a new instance of WindowSticker class.</summary>
+        ''' <param name="clientForm">Form whose edges participate in snapping.</param>
         Public Sub New(ByVal clientForm As Form)
 
             ' Assign the Formulary.
@@ -316,11 +314,9 @@ Namespace Tools
 
 #Region " Private Methods "
 
-        ''' <summary>
-        ''' Sticks a Form to a desktop border (it its near).
-        ''' </summary>
-        ''' <param name="ClientForm">The client form used to stick its borders.</param>
-        ''' <param name="Handle">A pointer to a 'WINDOWPOS' structure that contains information about the window's new size and position.</param>
+        ''' <summary>Sticks a Form to a desktop border (it its near).</summary>
+        ''' <param name="clientForm">Form whose edges participate in snapping.</param>
+        ''' <param name="handle">Native handle associated with the operation.</param>
         ''' <param name="snapMargin">the snap margin (offset), in pixels.</param>
         Private Sub SnapToDesktopBorder(ByVal clientForm As Form,
                                         ByVal handle As IntPtr,
@@ -436,9 +432,8 @@ Namespace Tools
         Private Shadows Sub FromHandle()
         End Sub
 
-        ''' <summary>
-        ''' Serves as a hash function for a particular type.
-        ''' </summary>
+        ''' <summary>Serves as a hash function for a particular type.</summary>
+        ''' <returns>The hash code for this instance.</returns>
         <EditorBrowsable(EditorBrowsableState.Never)>
         Public Shadows Function GetHashCode() As Integer
             Return MyBase.GetHashCode
@@ -453,49 +448,38 @@ Namespace Tools
             Return MyBase.GetType
         End Function
 
-        ''' <summary>
-        ''' Retrieves the current lifetime service object that controls the lifetime policy for this instance.
-        ''' </summary>
+        ''' <summary>Retrieves the current lifetime service object that controls the lifetime policy for this instance.</summary>
+        ''' <returns>The lifetime service associated with the object.</returns>
         <EditorBrowsable(EditorBrowsableState.Never)>
         Public Shadows Function GetLifeTimeService() As Object
             Return MyBase.GetLifetimeService
         End Function
 
-        ''' <summary>
-        ''' Obtains a lifetime service object to control the lifetime policy for this instance.
-        ''' </summary>
+        ''' <summary>Obtains a lifetime service object to control the lifetime policy for this instance.</summary>
+        ''' <returns>The configured lifetime service.</returns>
         <EditorBrowsable(EditorBrowsableState.Never)>
         Public Shadows Function InitializeLifeTimeService() As Object
             Return MyBase.InitializeLifetimeService
         End Function
 
-        ''' <summary>
-        ''' Creates an object that contains all the relevant information required to generate a proxy used to communicate with a remote object.
-        ''' </summary>
-        '''
-        ''' <param name="requestedType">
-        ''' The requested type.
-        ''' </param>
+        ''' <summary>Creates an object that contains all the relevant information required to generate a proxy used to communicate with a remote object.</summary>
+        ''' <param name="requestedType">The requested type.</param>
+        ''' <returns>The remoting reference for this instance.</returns>
         <EditorBrowsable(EditorBrowsableState.Never)>
         Public Shadows Function CreateObjRef(requestedType As Type) As System.Runtime.Remoting.ObjRef
             Return MyBase.CreateObjRef(requestedType)
         End Function
 
-        ''' <summary>
-        ''' Determines whether the specified System.Object instances are considered equal.
-        ''' </summary>
-        '''
-        ''' <param name="obj">
-        ''' The obj.
-        ''' </param>
+        ''' <summary>Determines whether the specified System.Object instances are considered equal.</summary>
+        ''' <param name="obj">The obj.</param>
+        ''' <returns>True if both objects are equal.</returns>
         <EditorBrowsable(EditorBrowsableState.Never)>
         Public Shadows Function Equals(ByVal obj As Object) As Boolean
             Return MyBase.Equals(obj)
         End Function
 
-        ''' <summary>
-        ''' Returns a String that represents the current object.
-        ''' </summary>
+        ''' <summary>Returns a String that represents the current object.</summary>
+        ''' <returns>The string representation of this instance.</returns>
         <EditorBrowsable(EditorBrowsableState.Never)>
         Public Shadows Function ToString() As String
             Return MyBase.ToString
@@ -524,7 +508,7 @@ Namespace Tools
         ''' <summary>
         ''' Prevent calls to methods after disposing.
         ''' </summary>
-        ''' <exception cref="System.ObjectDisposedException"></exception>
+        ''' <exception cref="System.ObjectDisposedException">The window helper has already been disposed.</exception>
         Private Sub DisposedCheck()
 
             If Me.isDisposed Then
@@ -541,13 +525,8 @@ Namespace Tools
             GC.SuppressFinalize(obj:=Me)
         End Sub
 
-        ''' <summary>
-        ''' Releases unmanaged and - optionally - managed resources.
-        ''' </summary>
-        ''' <param name="IsDisposing">
-        ''' <c>true</c> to release both managed and unmanaged resources; 
-        ''' <c>false</c> to release only unmanaged resources.
-        ''' </param>
+        ''' <summary>Releases unmanaged and - optionally - managed resources.</summary>
+        ''' <param name="isDisposing">Whether managed resources should also be released.</param>
         Protected Sub Dispose(ByVal isDisposing As Boolean)
 
             If Not Me.isDisposed Then

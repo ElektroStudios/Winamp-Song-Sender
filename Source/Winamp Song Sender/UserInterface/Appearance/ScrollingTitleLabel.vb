@@ -167,6 +167,8 @@ Namespace Appearance
         End Sub
 
         ''' <summary>Advances the title and pauses at each end for reading.</summary>
+        ''' <param name="sender">Object that raised the event.</param>
+        ''' <param name="e">Event data supplied by the control.</param>
         Private Sub Advance(sender As Object, e As EventArgs)
             If Me.paused OrElse Me.trackingMouse Then Return
             Dim limit As Integer = Math.Max(0, Me.textWidth - Me.ClientSize.Width)

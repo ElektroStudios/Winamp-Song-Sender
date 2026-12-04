@@ -10,12 +10,63 @@ Imports System.Threading
 Imports System.Windows.Forms
 Imports Winamp_Song_Sender
 Imports Winamp_Song_Sender.Appearance
+Imports Winamp_Song_Sender.Core
 Imports Xunit
 
 Namespace UserControls
 
     ''' <summary>Exercises theme changes and native handle lifecycle on Windows.</summary>
     Public NotInheritable Class ThemeRegressionTests
+
+        ''' <summary>Checks managed double buffering independently from the native tab and combo paint paths.</summary>
+        <Fact>
+        Public Sub ManagedSurfacesBufferTheirOwnPainting()
+            RunOnSta(
+                Sub()
+                    Dim buffered As PropertyInfo = GetType(Control).GetProperty("DoubleBuffered", BindingFlags.Instance Or BindingFlags.NonPublic)
+                    Assert.NotNull(buffered)
+                    Using page As New BufferedTabPage(), panel As New BufferedPanel(), group As New ThemedGroupBox(),
+                          button As New ThemedButton(), check As New ThemedCheckBox(), label As New ThemedPlaybackLabel(),
+                          picture As New ThemedPictureBox(), spinner As New ThemedNumericUpDown(), slider As New PlaybackTrackBar(),
+                          title As New ScrollingTitleLabel(), list As New ListView_Elektro()
+                        For Each item As Control In New Control() {page, panel, group, button, check, label, picture, spinner, slider, title, list}
+                            Assert.True(CBool(buffered.GetValue(item)), item.GetType().Name)
+                        Next
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Exposes a focus transition without activating a desktop window.</summary>
+        Private NotInheritable Class TabFocusProbe
+            Inherits ThemedTabControl
+
+            ''' <summary>Simulates navigation from the header to its selected page.</summary>
+            Friend Sub LeaveHeader()
+                Me.OnLostFocus(EventArgs.Empty)
+            End Sub
+        End Class
+
+        ''' <summary>Moving into the selected page must not invalidate the entire tab surface.</summary>
+        <Fact>
+        Public Sub LeavingTabHeaderOnlyInvalidatesTheSelectedCaption()
+            RunOnSta(
+                Sub()
+                    Using tabs As New TabFocusProbe(), first As New BufferedTabPage(), second As New BufferedTabPage()
+                        first.Text = "Main"
+                        second.Text = "Options"
+                        tabs.Size = New Size(600, 320)
+                        tabs.TabPages.AddRange({first, second})
+                        Assert.NotEqual(IntPtr.Zero, tabs.Handle)
+                        tabs.SelectedIndex = 1
+                        Dim caption As Rectangle = tabs.GetTabRect(1)
+                        Dim updates As New System.Collections.Generic.List(Of Rectangle)()
+                        AddHandler tabs.Invalidated, Sub(sender As Object, e As InvalidateEventArgs) updates.Add(e.InvalidRect)
+                        tabs.LeaveHeader()
+                        Assert.Contains(caption, updates)
+                        Assert.DoesNotContain(tabs.ClientRectangle, updates)
+                    End Using
+                End Sub)
+        End Sub
 
         ''' <summary>Theme switches preserve layout, list items, selected entries, and the custom grid color.</summary>
         <Fact>
@@ -50,7 +101,7 @@ Namespace UserControls
                         Assert.NotEqual(IntPtr.Zero, combo.Handle)
 
                         ThemeApplicator.Apply(tabs, gray:=True)
-                        Assert.Equal(Color.FromArgb(55, 62, 66), page.BackColor)
+                        Assert.Equal(Color.FromArgb(32, 40, 48), page.BackColor)
                         Assert.Equal(Color.Maroon, form.BackColor)
                         Assert.Equal(DrawMode.OwnerDrawFixed, combo.DrawMode)
                         Assert.Equal(ThemePalette.Selection, list.ItemHighlightColor)
@@ -151,16 +202,16 @@ Namespace UserControls
                     Using panel As New Panel(), edit As New ThemedTextBox()
                         panel.Controls.Add(edit)
                         edit.Text = "A & B"
-                        ThemePalette.Graphite = False
+                        ThemePalette.Index = 2
                         ThemeApplicator.Apply(panel, True)
                         Dim graySurface As Color = panel.BackColor
-                        ThemePalette.Graphite = True
+                        ThemePalette.Index = 0
                         ThemeApplicator.Apply(panel, True)
                         Assert.NotEqual(graySurface, panel.BackColor)
                         Assert.Equal(ThemePalette.Field, edit.BackColor)
                         ThemeApplicator.Apply(panel, False)
                         Assert.Equal(SystemColors.Window, edit.BackColor)
-                        ThemePalette.Graphite = False
+                        ThemePalette.Index = 2
                         ThemeApplicator.Apply(panel, True)
                         Assert.Equal(graySurface, panel.BackColor)
                         Assert.Equal("A & B", edit.Text)
@@ -168,32 +219,255 @@ Namespace UserControls
                 End Sub)
         End Sub
 
+        ''' <summary>Rejects margin presses while allowing captured drags to reach the endpoints.</summary>
+        <Fact>
+        Public Sub PlaybackSlidersIgnoreMarginsAndAcceptRailDrags()
+            RunOnSta(
+                Sub()
+                    Using slider As New PointerProbe()
+                        slider.UpDownShow = False
+                        slider.JumpToMouse = True
+                        slider.MaxValue = 100
+                        slider.Value = 50
+                        slider.Size = New Size(255, 26)
+                        slider.SliderSize = New Size(29, 10)
+                        slider.SliderWidthLow = 4.0F
+                        slider.SliderWidthHigh = 4.0F
+                        slider.Press(0, 13)
+                        slider.Release(0, 13)
+                        Assert.Equal(50, slider.Value)
+                        slider.Value = 20
+                        slider.Press(127, 3)
+                        slider.Release(127, 3)
+                        Assert.Equal(50, slider.Value)
+                        slider.Press(19, 13)
+                        Assert.Equal(0, slider.Value)
+                        slider.Drag(127, 13)
+                        Assert.Equal(50, slider.Value)
+                        slider.Release(254, 13)
+                        Assert.Equal(100, slider.Value)
+                        slider.Orientation = Orientation.Vertical
+                        slider.Size = New Size(26, 69)
+                        slider.SliderSize = New Size(13, 7)
+                        slider.Press(13, 68)
+                        slider.Release(13, 68)
+                        Assert.Equal(100, slider.Value)
+                        slider.Press(13, 59)
+                        Assert.Equal(0, slider.Value)
+                        slider.Drag(13, 34)
+                        Assert.Equal(50, slider.Value)
+                        slider.Release(13, 0)
+                        Assert.Equal(100, slider.Value)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Only a user gesture may request the next track, even when the monitor sets the maximum.</summary>
+        <Fact>
+        Public Sub EndpointGesturesAreIndependentOfMonitorUpdates()
+            RunOnSta(
+                Sub()
+                    Using slider As New PointerProbe() With {.UpDownShow = False, .JumpToMouse = True,
+                            .Size = New Size(255, 26), .SliderSize = PlaybackRail.SeekThumb, .MaxValue = 60000, .SeekWheelStep = 5000}
+                        Dim requests As Integer = 0
+                        AddHandler slider.EndRequested, Sub(sender As Object, e As EventArgs) requests += 1
+                        slider.Value = 60000
+                        slider.Value = 57000
+                        slider.Wheel(60)
+                        Assert.Equal(0, requests)
+                        slider.Wheel(60)
+                        Assert.Equal(1, requests)
+                        slider.Wheel(-120)
+                        Assert.Equal(55000, slider.Value)
+                        slider.Press(127, 13)
+                        slider.Drag(260, 13)
+                        Assert.Equal(2, requests)
+                        slider.Drag(270, 13)
+                        slider.Release(270, 13)
+                        Assert.Equal(2, requests)
+                        slider.Press(127, 13)
+                        slider.Release(-5, 13)
+                        Assert.Equal(2, requests)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Verify native hit testing before Windows dispatches a press to the control.</summary>
+        <Fact>
+        Public Sub HitTestingKeepsTheMiddleUsableAwayFromTheStroke()
+            RunOnSta(
+                Sub()
+                    Using slider As New PointerProbe()
+                        slider.UpDownShow = False
+                        slider.JumpToMouse = True
+                        slider.MaxValue = 100
+                        slider.Value = 20
+                        slider.Size = New Size(830, 26)
+                        slider.SliderSize = New Size(13, 13)
+                        slider.SliderWidthLow = 4.0F
+                        Assert.Equal(-1, slider.Hit(0, 13))
+                        Assert.Equal(-1, slider.Hit(829, 13))
+                        Assert.Equal(1, slider.Hit(415, 3))
+                        Assert.Equal(1, slider.Hit(415, 22))
+                        slider.Press(415, 3)
+                        slider.Release(415, 3)
+                        Assert.Equal(50, slider.Value)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Releases the monitor after capture is lost without a mouse-up event.</summary>
+        <Fact>
+        Public Sub LostCaptureRestoresPlaybackPolling()
+            RunOnSta(
+                Sub()
+                    Using slider As New PointerProbe() With {.UpDownShow = False, .JumpToMouse = True, .MaxValue = 100,
+                                                            .Size = New Size(255, 26), .SliderSize = New Size(13, 13)}
+                        slider.Press(127, 13)
+                        Assert.True(slider.IsTrackingPointer)
+                        slider.LoseCapture()
+                        Assert.False(slider.IsTrackingPointer)
+                    End Using
+                End Sub)
+        End Sub
+
+        Private NotInheritable Class PointerProbe
+            Inherits PlaybackTrackBar
+
+            ''' <summary>Delivers a wheel movement through the control override.</summary>
+            ''' <param name="delta">Signed wheel delta.</param>
+            Public Sub Wheel(delta As Integer)
+                Me.OnMouseWheel(New MouseEventArgs(MouseButtons.None, 0, 10, 10, delta))
+            End Sub
+
+
+            ''' <summary>Simulates losing mouse capture before release.</summary>
+            Public Sub LoseCapture()
+                Me.OnMouseCaptureChanged(EventArgs.Empty)
+            End Sub
+
+            ''' <summary>Queries the native hit-test result at a client coordinate.</summary>
+            ''' <param name="x">Horizontal coordinate in pixels.</param>
+            ''' <param name="y">Vertical coordinate in pixels.</param>
+            ''' <returns>The Windows hit-test code for the supplied location.</returns>
+            Public Function Hit(x As Integer, y As Integer) As Integer
+                Dim screen As Point = Me.PointToScreen(New Point(x, y))
+                Dim packed As Integer = (screen.Y << 16) Or (screen.X And &HFFFF)
+                Dim request As Message = Message.Create(Me.Handle, &H84, IntPtr.Zero, New IntPtr(packed))
+                Me.WndProc(request)
+                Return request.Result.ToInt32()
+            End Function
+
+            ''' <summary>Starts a left-button gesture at the supplied point.</summary>
+            ''' <param name="x">Horizontal coordinate in pixels.</param>
+            ''' <param name="y">Vertical coordinate in pixels.</param>
+            Public Sub Press(x As Integer, y As Integer)
+                Me.OnMouseDown(New MouseEventArgs(MouseButtons.Left, 1, x, y, 0))
+            End Sub
+
+            ''' <summary>Moves the pointer while holding the left button.</summary>
+            ''' <param name="x">Horizontal coordinate in pixels.</param>
+            ''' <param name="y">Vertical coordinate in pixels.</param>
+            Public Sub Drag(x As Integer, y As Integer)
+                Me.OnMouseMove(New MouseEventArgs(MouseButtons.Left, 0, x, y, 0))
+            End Sub
+
+            ''' <summary>Ends the left-button gesture at the supplied point.</summary>
+            ''' <param name="x">Horizontal coordinate in pixels.</param>
+            ''' <param name="y">Vertical coordinate in pixels.</param>
+            Public Sub Release(x As Integer, y As Integer)
+                Me.OnMouseUp(New MouseEventArgs(MouseButtons.Left, 1, x, y, 0))
+            End Sub
+        End Class
+
+        ''' <summary>Checks the full selector and arrow fit after repeated destination panel resizing.</summary>
+        <Fact>
+        Public Sub DestinationKeepsItsDropDownClearOfTheAddButton()
+            RunOnSta(
+                Sub()
+                    Using group As New ThemedGroupBox(), selector As New ThemedComboBox(), addSong As New ThemedButton()
+                        group.Controls.Add(selector)
+                        group.Controls.Add(addSong)
+                        addSong.Size = New Size(106, 30)
+                        For Each width As Integer In {918, 489, 414, 918, 414, 489}
+                            group.Size = New Size(width, 98)
+                            Winamp_Song_Sender.UserInterface.Main.PositionDestinationControls(group, selector, addSong, 96)
+                            group.PerformLayout()
+                            Assert.Equal(8, selector.Left)
+                            Assert.Equal(8, addSong.Left - selector.Right)
+                            Assert.Equal(8, group.ClientSize.Width - addSong.Right)
+                            Assert.True(group.ClientRectangle.Contains(selector.Bounds))
+                        Next
+                    End Using
+                End Sub)
+        End Sub
+
         ''' <summary>Switches presets repeatedly with live sliders at non-default values.</summary>
+        ''' <param name="dpi">Monitor resolution in dots per inch.</param>
         <Theory>
         <InlineData(96)>
+        <InlineData(106)>
         <InlineData(120)>
         <InlineData(144)>
         <InlineData(192)>
         Public Sub PlaybackLayoutsKeepSlidersApartAndPreserveValues(dpi As Integer)
             RunOnSta(
                 Sub()
-                    Using group As New GroupBox(), seek As New TrackBar(), volume As New TrackBar(),
-                          elapsed As New Label(), percent As New Label()
-                        seek.AutoSize = False
-                        volume.AutoSize = False
-                        group.Controls.AddRange({DirectCast(seek, Control), volume, elapsed, percent})
+                    Using group As New GroupBox(), seek As New PlaybackTrackBar(), volume As New PlaybackTrackBar(),
+                          elapsed As New Label(), percent As New Label(), previous As New Button(), nextTrack As New Button()
+                        Dim scale As Double = dpi / 96.0R
+                        previous.SetBounds(CInt(8 * scale), 0, CInt(38 * scale), CInt(27 * scale))
+                        nextTrack.SetBounds(CInt(172 * scale), 0, CInt(38 * scale), previous.Height)
+                        elapsed.Size = New Size(CInt(80 * scale), CInt(22 * scale))
+                        percent.Size = New Size(CInt(80 * scale), CInt(22 * scale))
+                        For Each slider As Global.gTrackBar.gTrackBar In {seek, volume}
+                            slider.UpDownShow = False
+                            slider.SliderWidthLow = 4.0F
+                            slider.SliderWidthHigh = 4.0F
+                        Next
+                        Dim rail As FieldInfo = GetType(Global.gTrackBar.gTrackBar).GetField("rectSlider", BindingFlags.Instance Or BindingFlags.NonPublic)
+                        Assert.NotNull(rail)
+                        group.Controls.AddRange({DirectCast(seek, Control), volume, elapsed, percent, previous, nextTrack})
                         seek.Value = 3
                         volume.Value = 8
-                        For Each wide As Boolean In {False, True, False}
-                            Winamp_Song_Sender.UserInterface.Main.PositionPlaybackControls(group, seek, volume, elapsed, percent, wide, dpi)
+                        For Each layout As PlaybackLayout In {PlaybackLayout.CloseControls, PlaybackLayout.Winamp, PlaybackLayout.WideStrip, PlaybackLayout.CloseControls}
+                            Winamp_Song_Sender.UserInterface.Main.PositionPlaybackControls(group, seek, volume, elapsed, percent, layout, dpi)
                             Assert.False(seek.Bounds.IntersectsWith(volume.Bounds))
                             Assert.True(percent.Left < group.Width)
-                            If wide Then
+                            For Each child As Control In group.Controls
+                                Assert.True(child.Bottom + CInt(8 * scale) <= group.Height)
+                            Next
+                            If layout = PlaybackLayout.Winamp Then
+                                Assert.Equal(CInt(8 * scale), nextTrack.Left - previous.Right)
+                                Assert.True(elapsed.Right < seek.Left)
+                                Assert.Equal(New Size(29, 10), seek.SliderSize)
+                                Assert.Equal(New Size(13, 7), volume.SliderSize)
+                                Assert.Equal(Orientation.Vertical, volume.Orientation)
+                                ' Include the two-pixel round caps of the four-pixel stroke.
+                                Dim horizontal As Rectangle = DirectCast(rail.GetValue(seek), Rectangle)
+                                Dim vertical As Rectangle = DirectCast(rail.GetValue(volume), Rectangle)
+                                Assert.Equal(previous.Left, seek.Left + horizontal.Left - 2)
+                                Assert.Equal(nextTrack.Right, seek.Left + horizontal.Right + 2)
+                                Assert.True(seek.Bottom <= previous.Top)
+                                Assert.True(volume.Height > volume.Width)
+                                Assert.Equal(seek.Top, volume.Top)
+                                Assert.Equal(nextTrack.Bottom, volume.Top + vertical.Bottom + 2)
+                                Assert.True(volume.Left - nextTrack.Right >= CInt(20 * scale))
+                                Assert.True(percent.Left > volume.Right)
+                                Assert.True(percent.Right < group.Width)
+                            ElseIf layout = PlaybackLayout.WideStrip Then
+                                Assert.Equal(CInt(27 * scale), previous.Top)
                                 Assert.Equal(seek.Top, volume.Top)
                                 Assert.True(volume.Left > seek.Right)
                             Else
-                                Assert.Equal(seek.Left, volume.Left)
-                                Assert.InRange(seek.Top - volume.Bottom, 0, 1)
+                                Assert.Equal(CInt(27 * scale), previous.Top)
+                                Assert.Equal(seek.Left + 17, volume.Left + 7)
+                                Assert.Equal(volume.Bottom, seek.Top)
+                            End If
+                            If layout <> PlaybackLayout.Winamp Then
+                                Assert.Equal(Orientation.Horizontal, volume.Orientation)
+                                Assert.Equal(New Size(7, 13), volume.SliderSize)
+                                Assert.Equal(New Size(29, 10), seek.SliderSize)
                             End If
                             Assert.Equal(3, seek.Value)
                             Assert.Equal(8, volume.Value)
@@ -232,13 +506,15 @@ Namespace UserControls
                 Sub()
                     Using combo As New ThemedComboBox()
                         combo.DropDownStyle = ComboBoxStyle.DropDownList
-                        combo.Items.AddRange({"Light", "Gray", "Dark", "System"})
+                        combo.Items.AddRange({"Midnight", "Light", "Evergreen", "Dark", "Amethyst", "Ember", "Linen", "Glacier"})
                         Dim original As IntPtr = combo.Handle
                         For index As Integer = 0 To 79
-                            combo.SelectedIndex = index Mod 4
-                            combo.UseGrayTheme(index Mod 2 = 0)
+                            combo.SelectedIndex = index Mod 8
+                            ThemePalette.Index = combo.SelectedIndex
+                            combo.UseGrayTheme(True)
+                            Assert.NotEqual(ThemePalette.Surface, ThemePalette.Field)
                             Assert.Equal(original, combo.Handle)
-                            Assert.Equal(index Mod 4, combo.SelectedIndex)
+                            Assert.Equal(index Mod 8, combo.SelectedIndex)
                         Next
                     End Using
                 End Sub)

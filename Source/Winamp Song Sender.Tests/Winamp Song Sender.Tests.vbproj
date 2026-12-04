@@ -29,6 +29,9 @@
     <PackageReference Include="System.Numerics.Vectors" Version="4.6.1" />
     <PackageReference Include="System.Reflection.Metadata" Version="11.0.0" />
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
+    <Reference Include="gTrackBar">
+      <HintPath>..\Winamp Song Sender\References\gTrackBar.dll</HintPath>
+    </Reference>
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <ProjectReference Include="..\Winamp Song Sender\Winamp Song Sender.vbproj"

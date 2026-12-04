@@ -42,7 +42,7 @@ Namespace Global.WinampSongSender.Tests.Infrastructure
         ''' <param name="relativePath">The relative path. Backslashes are converted to the platform directory separator.</param>
         ''' <returns>The combined full path.</returns>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
         Public Function Combine(relativePath As String) As String
 #If NETCOREAPP Then
             ArgumentNullException.ThrowIfNull(relativePath)

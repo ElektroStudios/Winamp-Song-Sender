@@ -234,7 +234,7 @@ Namespace Core
         ''' <param name="description">The description.</param>
         ''' <returns>The zero-based index, or -1 if not found.</returns>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
         Private Function IndexOfDescription(description As String) As Integer
 #If NETCOREAPP Then
             ArgumentNullException.ThrowIfNull(description)
@@ -253,7 +253,7 @@ Namespace Core
         ''' <param name="directory">The directory.</param>
         ''' <returns>The zero-based index, or -1 if not found.</returns>
         '''
-        ''' <exception cref="ArgumentNullException"></exception>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
         Private Function IndexOfDirectory(directory As String) As Integer
 #If NETCOREAPP Then
             ArgumentNullException.ThrowIfNull(directory)

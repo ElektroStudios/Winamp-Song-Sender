@@ -10,6 +10,9 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' <summary>Regression tests for scalar Winamp IPC results across process architectures.</summary>
     Public NotInheritable Class WinampIpcResultTests
 
+        ''' <summary>Checks that invalid IPC values map to the unavailable sentinel without overflow.</summary>
+        ''' <param name="rawValue">Raw result returned by the player.</param>
+        ''' <param name="expected">Expected result for the supplied input.</param>
         <Theory>
         <InlineData(0L, 0)>
         <InlineData(30000L, 30000)>

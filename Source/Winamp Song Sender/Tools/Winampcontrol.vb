@@ -22,17 +22,10 @@ Public Class clsWACC
         '===============================          ================================
         'Retrieves a handle to the top-level window whose class name and window
         'name match the specified strings.
-        ''' <summary></summary>
-        '''
-        ''' <param name="lpClassName">
-        ''' The lp class name.
-        ''' </param>
-        '''
-        ''' <param name="lpWindowName">
-        ''' The lp window name.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Locates a top-level window by class and caption.</summary>
+        ''' <param name="lpClassName">Window class to match.</param>
+        ''' <param name="lpWindowName">Window caption to match.</param>
+        ''' <returns>The matching window handle, or zero when absent.</returns>
         <DllImport("user32.dll", SetLastError:=True, CharSet:=CharSet.Auto)> _
         Public Shared Function FindWindow(ByVal lpClassName As String, _
                                           ByVal lpWindowName As String) As IntPtr
@@ -44,13 +37,9 @@ Public Class clsWACC
         '=============================  GetParent  ===============================
         '===============================         =================================
         'Retrieves a handle to the specified window's parent or owner.
-        ''' <summary></summary>
-        '''
-        ''' <param name="hWnd">
-        ''' The h wnd.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Queries the parent or owner of a window.</summary>
+        ''' <param name="hWnd">Target window handle.</param>
+        ''' <returns>The parent or owner window handle, or zero.</returns>
         <DllImport("user32.dll", SetLastError:=True)> _
         Public Shared Function GetParent(ByVal hWnd As IntPtr) As IntPtr
         End Function
@@ -66,17 +55,10 @@ Public Class clsWACC
         '========================                        =========================
         'Retrieves the identifier of the thread that created the specified window 
         'and, optionally, the identifier of the process that created the window.
-        ''' <summary></summary>
-        '''
-        ''' <param name="hwnd">
-        ''' The hwnd.
-        ''' </param>
-        '''
-        ''' <param name="lpdwProcessId">
-        ''' The lpdw process id.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Retrieves the thread and process that own a window.</summary>
+        ''' <param name="hwnd">Target window handle.</param>
+        ''' <param name="lpdwProcessId">Receives the identifier of the process that created the window.</param>
+        ''' <returns>The thread identifier, or zero on failure.</returns>
         <DllImport("user32.dll", SetLastError:=True)> _
         Public Shared Function GetWindowThreadProcessId( _
                                         ByVal hwnd As IntPtr, _
@@ -92,25 +74,12 @@ Public Class clsWACC
         'Sends the specified message to a window or windows. It calls the window 
         'procedure for the specified window and does not return until the window 
         'procedure has processed the message.
-        ''' <summary></summary>
-        '''
-        ''' <param name="hWnd">
-        ''' The h wnd.
-        ''' </param>
-        '''
-        ''' <param name="Msg">
-        ''' One of the enumeration values that specifies the msg.
-        ''' </param>
-        '''
-        ''' <param name="wParam">
-        ''' The w param.
-        ''' </param>
-        '''
-        ''' <param name="lParam">
-        ''' The l param.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Delivers a synchronous window message.</summary>
+        ''' <param name="hWnd">Target window handle.</param>
+        ''' <param name="Msg">Message identifier.</param>
+        ''' <param name="wParam">First message argument.</param>
+        ''' <param name="lParam">Second message argument.</param>
+        ''' <returns>The window procedure result for the message.</returns>
         <DllImport("user32.dll", SetLastError:=True, CharSet:=CharSet.Auto)> _
         Public Shared Function SendMessage(ByVal hWnd As IntPtr, _
                                            ByVal Msg As Msg, _
@@ -136,17 +105,10 @@ Public Class clsWACC
         '==============================  SetParent  ===============================
         '================================         =================================
         'Changes the parent window of the specified child window.
-        ''' <summary></summary>
-        '''
-        ''' <param name="hWndChild">
-        ''' The h wnd child.
-        ''' </param>
-        '''
-        ''' <param name="hWndNewParent">
-        ''' The h wnd new parent.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Changes the parent window of a child window.</summary>
+        ''' <param name="hWndChild">Child window to reparent.</param>
+        ''' <param name="hWndNewParent">New parent window.</param>
+        ''' <returns>The previous parent window handle.</returns>
         <DllImport("user32.dll", SetLastError:=True)> _
         Public Shared Function SetParent(ByVal hWndChild As IntPtr, _
                                          ByVal hWndNewParent As IntPtr) As IntPtr
@@ -164,6 +126,15 @@ Public Class clsWACC
         'window. Child, pop-up, and top-level windows are ordered according to
         'their appearance on the screen. The topmost window receives the highest
         'rank and is the first window in the Z order.
+        ''' <summary>Applies native window positioning flags.</summary>
+        ''' <param name="hWnd">Target window handle.</param>
+        ''' <param name="hWndInsertAfter">Window or predefined position in the stacking order.</param>
+        ''' <param name="x">Horizontal coordinate in pixels.</param>
+        ''' <param name="y">Vertical coordinate in pixels.</param>
+        ''' <param name="cx">Requested width in pixels.</param>
+        ''' <param name="cy">Requested height in pixels.</param>
+        ''' <param name="uFlags">Flags controlling which changes to apply.</param>
+        ''' <returns>True if Windows accepted the request.</returns>
         <DllImport("user32.dll", SetLastError:=True, entrypoint:="SetWindowPos")> _
         Private Shared Function _SetWindowPos(ByVal hWnd As IntPtr, _
                                              ByVal hWndInsertAfter As IntPtr, _
@@ -175,37 +146,15 @@ Public Class clsWACC
         End Function
 
         'Overloads
-        ''' <summary></summary>
-        '''
-        ''' <param name="hWnd">
-        ''' The h wnd.
-        ''' </param>
-        '''
-        ''' <param name="hWndInsertAfter">
-        ''' One of the enumeration values that specifies the h wnd insert after.
-        ''' </param>
-        '''
-        ''' <param name="x">
-        ''' The x.
-        ''' </param>
-        '''
-        ''' <param name="y">
-        ''' The y.
-        ''' </param>
-        '''
-        ''' <param name="cx">
-        ''' The cx.
-        ''' </param>
-        '''
-        ''' <param name="cy">
-        ''' The cy.
-        ''' </param>
-        '''
-        ''' <param name="uFlags">
-        ''' The u flags.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Updates the window bounds and stacking order.</summary>
+        ''' <param name="hWnd">Target window handle.</param>
+        ''' <param name="hWndInsertAfter">Window or predefined position in the stacking order.</param>
+        ''' <param name="x">Horizontal coordinate in pixels.</param>
+        ''' <param name="y">Vertical coordinate in pixels.</param>
+        ''' <param name="cx">Requested width in pixels.</param>
+        ''' <param name="cy">Requested height in pixels.</param>
+        ''' <param name="uFlags">Flags controlling which changes to apply.</param>
+        ''' <returns>True if the positioning request succeeded.</returns>
         Public Shared Function SetWindowPos(ByVal hWnd As IntPtr, _
                                             ByVal hWndInsertAfter As InsertAfter, _
                                             ByVal x As Integer, _
@@ -235,6 +184,12 @@ Public Class clsWACC
 
 #Region " Windows API imports (unmanaged code) "
 
+    ''' <summary>Queues a message for the target window.</summary>
+    ''' <param name="hWnd">Target window handle.</param>
+    ''' <param name="Msg">Message identifier.</param>
+    ''' <param name="wParam">First message argument.</param>
+    ''' <param name="lParam">Second message argument.</param>
+    ''' <returns>True if the message was queued.</returns>
     <DllImport("user32.dll", SetLastError:=True)> _
     Private Shared Function PostMessage(ByVal hWnd As IntPtr, _
                                 ByVal Msg As UInt32, _
@@ -243,6 +198,13 @@ Public Class clsWACC
     End Function
 
 
+    ''' <summary>Reads the requested process data into the supplied buffer.</summary>
+    ''' <param name="hProcess">Handle of the player process.</param>
+    ''' <param name="lpBaseAddress">Starting address in the player process.</param>
+    ''' <param name="lpBuffer">Local data buffer.</param>
+    ''' <param name="nSize">Number of bytes requested.</param>
+    ''' <param name="lpNumberOfBytesRead">Receives the number of bytes read.</param>
+    ''' <returns>True if the read succeeded.</returns>
     <DllImport("kernel32", CallingConvention:=CallingConvention.Winapi, _
         EntryPoint:="ReadProcessMemory", ExactSpelling:=True, SetLastError:=True)> _
     Private Shared Function ReadProcessMemory( _
@@ -253,6 +215,13 @@ Public Class clsWACC
             <OutAttribute()> ByRef lpNumberOfBytesRead As UInt32) As <MarshalAs(UnmanagedType.Bool)> Boolean
     End Function
 
+    ''' <summary>Copies the supplied buffer to the target process.</summary>
+    ''' <param name="hProcess">Handle of the player process.</param>
+    ''' <param name="lpBaseAddress">Starting address in the player process.</param>
+    ''' <param name="lpBuffer">Local data buffer.</param>
+    ''' <param name="nSize">Number of bytes requested.</param>
+    ''' <param name="lpNumberOfBytesWritten">Receives the number of bytes written.</param>
+    ''' <returns>True if the write succeeded.</returns>
     <DllImport("kernel32.dll", SetLastError:=True)> _
     Private Shared Function WriteProcessMemory( _
         ByVal hProcess As IntPtr, _
@@ -265,6 +234,13 @@ Public Class clsWACC
     Private Const MEM_COMMIT As Integer = &H1000
     Private Const PAGE_READWRITE As Integer = &H4
 
+    ''' <summary>Requests storage for an interprocess data buffer.</summary>
+    ''' <param name="hProcess">Handle of the player process.</param>
+    ''' <param name="lpAddress">Address of the requested region.</param>
+    ''' <param name="dwSize">Region size in bytes.</param>
+    ''' <param name="flAllocationType">Allocation flags.</param>
+    ''' <param name="flProtect">Memory protection flags.</param>
+    ''' <returns>The allocated address, or zero on failure.</returns>
     <DllImport("kernel32.dll", SetLastError:=True, ExactSpelling:=True)> _
     Private Shared Function VirtualAllocEx( _
         ByVal hProcess As IntPtr, _
@@ -276,6 +252,12 @@ Public Class clsWACC
 
     Private Const MEM_DECOMMIT As Integer = &H4000
     Private Const MEM_RELEASE As Integer = &H8000
+    ''' <summary>Releases storage used for interprocess data.</summary>
+    ''' <param name="hProcess">Handle of the player process.</param>
+    ''' <param name="lpAddress">Address of the requested region.</param>
+    ''' <param name="dwSize">Region size in bytes.</param>
+    ''' <param name="dwFreeType">Release flags.</param>
+    ''' <returns>True if the operation succeeded.</returns>
     <DllImport("kernel32.dll", SetLastError:=True, ExactSpelling:=True)> _
     Private Shared Function VirtualFreeEx( _
         ByVal hProcess As IntPtr, _
@@ -289,6 +271,11 @@ Public Class clsWACC
         PROCESS_ALL_ACCESS = &H1F0FFF
     End Enum
 
+    ''' <summary>Opens a process with the requested access rights.</summary>
+    ''' <param name="dwDesiredAccess">Requested process access rights.</param>
+    ''' <param name="bInheritHandle">Whether child processes can inherit the handle.</param>
+    ''' <param name="dwProcessId">Identifier of the process to open.</param>
+    ''' <returns>The process handle to close after use, or zero on failure.</returns>
     <DllImport("kernel32.dll", CallingConvention:=CallingConvention.Winapi, _
         EntryPoint:="OpenProcess", ExactSpelling:=True, SetLastError:=True)> _
     Private Shared Function OpenProcess( _
@@ -302,19 +289,18 @@ Public Class clsWACC
     '    ByVal hObject As Boolean) As Boolean
     'End Function
 
-    ''' <summary></summary>
-    '''
-    ''' <param name="Handle">
-    ''' The handle.
-    ''' </param>
-    '''
-    ''' <returns></returns>
+    ''' <summary>Releases a native object handle.</summary>
+    ''' <param name="Handle">Native handle to release.</param>
+    ''' <returns>True if the handle was closed.</returns>
     <DllImport("kernel32", CallingConvention:=CallingConvention.Winapi, _
         ExactSpelling:=True, SetLastError:=True)> _
     Public Shared Function CloseHandle( _
             <InAttribute()> ByVal Handle As IntPtr) As Boolean
     End Function
 
+    ''' <summary>Requests that Windows activate the specified window.</summary>
+    ''' <param name="hWnd">Target window handle.</param>
+    ''' <returns>True if the window became the foreground window.</returns>
     <DllImport("user32.dll", SetLastError:=True)> _
     Private Shared Function SetForegroundWindow( _
     ByVal hWnd As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
@@ -711,26 +697,43 @@ Public Class clsWACC
     Private WithEvents waProcess As Process
 
 
+    ''' <summary>Dispatches a command to the main Winamp window.</summary>
+    ''' <param name="CommandName">Winamp command identifier.</param>
     Private Shared Sub SendCOMMAND(ByVal CommandName As Command)
         WinAPI.SendMessage(hWnd_Winamp, WinAPI.Msg.WM_COMMAND, IntPtr.op_Explicit(CommandName), IntPtr.Zero)
     End Sub
 
+    ''' <summary>Dispatches a command to the playlist editor.</summary>
+    ''' <param name="CommandName">Winamp command identifier.</param>
     Private Shared Sub SendCOMMANDpl(ByVal CommandName As Command)
         WinAPI.SendMessage(hWnd_Playlist, WinAPI.Msg.WM_COMMAND, IntPtr.op_Explicit(CommandName), IntPtr.Zero)
     End Sub
 
+    ''' <summary>Dispatches a command to the equalizer.</summary>
+    ''' <param name="CommandName">Winamp command identifier.</param>
     Private Shared Sub SendCOMMANDeq(ByVal CommandName As Command)
         WinAPI.SendMessage(hWnd_Equalizer, WinAPI.Msg.WM_COMMAND, IntPtr.op_Explicit(CommandName), IntPtr.Zero)
     End Sub
 
+    ''' <summary>Sends a synchronous Winamp IPC request.</summary>
+    ''' <param name="param">Command-specific input value.</param>
+    ''' <param name="MessageName">Winamp IPC message identifier.</param>
+    ''' <returns>The message-specific result from Winamp.</returns>
     Private Shared Function SendWA_IPC(ByVal param As Int64, ByVal MessageName As Message) As IntPtr
         Return WinAPI.SendMessage(hWnd_Winamp, WinAPI.Msg.WM_USER, IntPtr.op_Explicit(param), IntPtr.op_Explicit(MessageName))
     End Function
 
+    ''' <summary>Sends a synchronous Winamp IPC request.</summary>
+    ''' <param name="param">Command-specific input value.</param>
+    ''' <param name="MessageName">Winamp IPC message identifier.</param>
+    ''' <returns>The message-specific result from Winamp.</returns>
     Private Shared Function SendWA_IPC(ByVal param As IntPtr, ByVal MessageName As Message) As IntPtr
         Return WinAPI.SendMessage(hWnd_Winamp, WinAPI.Msg.WM_USER, param, IntPtr.op_Explicit(MessageName))
     End Function
 
+    ''' <summary>Delivers a copy-data message to Winamp.</summary>
+    ''' <param name="cds">Descriptor of the data passed to the player.</param>
+    ''' <returns>The result returned by the player.</returns>
     Private Shared Function SendCDS(ByVal cds As COPYDATASTRUCT) As IntPtr
         Dim RetPtr As IntPtr
         Dim lpcds As IntPtr = Marshal.AllocHGlobal(Marshal.SizeOf(cds))
@@ -743,6 +746,10 @@ Public Class clsWACC
         Return RetPtr
     End Function
 
+    ''' <summary>Sends text using the specified Winamp copy-data command.</summary>
+    ''' <param name="msg">Message identifier.</param>
+    ''' <param name="str">Text to send to Winamp.</param>
+    ''' <exception cref="ArgumentNullException">The text is null.</exception>
     Private Shared Sub SendCOPYDATA(ByVal msg As Message, ByVal str As String)
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(str)
@@ -765,6 +772,10 @@ Public Class clsWACC
     End Sub
 
     'Makes value based on parameter and value to pass with IPC_SETEQDATA
+    ''' <summary>Packs a control index and value for the equalizer.</summary>
+    ''' <param name="param">Command-specific input value.</param>
+    ''' <param name="value">Setting to encode in the low word.</param>
+    ''' <returns>The encoded equalizer parameter.</returns>
     Private Shared Function MakeEqValue(ByVal param As Integer, ByVal value As Integer) As Integer
         Dim EqVal As Integer = &HDB000000   'Highest byte must always be 0xDB
         EqVal += value                      'low word contains value
@@ -772,29 +783,48 @@ Public Class clsWACC
         Return EqVal
     End Function
 
+    ''' <summary>Queries the visibility of a player window.</summary>
+    ''' <param name="Window">Player component to query.</param>
+    ''' <returns>True if the requested window is visible.</returns>
     Private Shared Function IsWndVisible(ByVal Window As WinampWindow) As Boolean
         Return Convert.ToBoolean(SendWA_IPC(Window, Message.IPC_ISWNDVISIBLE).ToInt32)
     End Function
 
+    ''' <summary>Queries the window shade state of a player window.</summary>
+    ''' <param name="Window">Player component to query.</param>
+    ''' <returns>True if window shade mode is active.</returns>
     Private Shared Function IsWindowshade(ByVal Window As WndShadeWindow) As Boolean
         Return Convert.ToBoolean(SendWA_IPC(Window, Message.IPC_IS_WNDSHADE).ToInt32)
     End Function
 
+    ''' <summary>Queries the handle of a Winamp component.</summary>
+    ''' <param name="Window">Player component to query.</param>
+    ''' <returns>The window handle returned by the player.</returns>
     Private Shared Function GetHWND(ByVal Window As WinampWindow) As IntPtr
         Return SendWA_IPC(Window, Message.IPC_GETWND)
     End Function
 
+    ''' <summary>Shifts the high word into the low position.</summary>
+    ''' <param name="value">Packed 32-bit input.</param>
+    ''' <returns>The sign-extended high word.</returns>
     Private Shared Function HiWord(ByVal value As Int32) As Integer
         'Return value \ &H10000 And &HFFFF
         Return value >> 16
     End Function
 
+    ''' <summary>Extracts the low word of the supplied value.</summary>
+    ''' <param name="value">Packed 32-bit input.</param>
+    ''' <returns>The low sixteen bits as a nonnegative integer.</returns>
     Private Shared Function LoWord(ByVal value As Int32) As Integer
         Return (value And &HFFFF)
     End Function
 
     '-------------------------------------------------------------------------
     '-------------------------------------------------------------------------
+    ''' <summary>Requests a buffer for Winamp IPC data.</summary>
+    ''' <param name="handle">Native handle associated with the operation.</param>
+    ''' <param name="bufsize">Buffer capacity in bytes.</param>
+    ''' <returns>The address of the allocated buffer.</returns>
     Private Shared Function AllocWinamp(ByVal handle As IntPtr, ByVal bufsize As UInt32) As IntPtr
         Dim RemoteBuf As IntPtr
         Dim hWinamp As IntPtr = handle
@@ -814,6 +844,10 @@ Public Class clsWACC
 
 
 
+    ''' <summary>Reads a bounded player string from the supplied address.</summary>
+    ''' <param name="remoteBuf">Address of the player buffer.</param>
+    ''' <param name="MaxStrLen">Maximum string buffer size in bytes.</param>
+    ''' <returns>The decoded player text.</returns>
     Private Shared Function ReadRemoteString(ByVal remoteBuf As IntPtr, ByVal MaxStrLen As Integer) As String
         If remoteBuf.Equals(IntPtr.Zero) Then
             Return Nothing
@@ -831,6 +865,11 @@ Public Class clsWACC
 
 
     'returns how many bytes were copied to local buffer
+    ''' <summary>Copies player data into an existing local buffer.</summary>
+    ''' <param name="remoteBuf">Address of the player buffer.</param>
+    ''' <param name="localBuf">Destination buffer in the calling process.</param>
+    ''' <param name="bufsize">Buffer capacity in bytes.</param>
+    ''' <returns>The requested size on success or zero on failure.</returns>
     Private Shared Function ReadWinampToLocal(ByVal remoteBuf As IntPtr, ByRef localBuf As IntPtr, ByVal bufsize As UInt32) As UInt32
         Dim isError As Boolean
         Dim hWinamp As IntPtr
@@ -892,6 +931,10 @@ Public Class clsWACC
             Marshal.FreeHGlobal(localBuf)
         End Sub
 
+        ''' <summary>Releases storage used for an IPC string.</summary>
+        ''' <param name="remoteBuf">Address of the player buffer.</param>
+        ''' <param name="bufsize">Buffer capacity in bytes.</param>
+        ''' <returns>The result of the release operation.</returns>
         Private Function FreeRemoteString(ByVal remoteBuf As IntPtr, ByVal bufsize As UIntPtr) As Boolean
             Dim err As Boolean
             'free the remote memory
@@ -908,11 +951,8 @@ Public Class clsWACC
             Return True
         End Function
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="str">
-        ''' The str.
-        ''' </param>
+        ''' <summary>Updates the text held by the IPC string buffer.</summary>
+        ''' <param name="str">Text to send to Winamp.</param>
         Public Sub Write(ByVal str As String)
             'remStr = str
             'remoteBuf = AllocWinamp(Convert.ToUInt32(str.Length + 1))
@@ -922,7 +962,7 @@ Public Class clsWACC
             'Marshal.FreeHGlobal(localBuf)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Releases the storage held by the IPC string.</summary>
         Public Sub Delete()
             FreeRemoteString(remoteBuf, UIntPtr.op_Explicit(Convert.ToUInt32(remStr.Length + 1)))
             CloseHandle(hWinamp)
@@ -1073,28 +1113,16 @@ Public Class clsWACC
         Private Ratings() As Integer = {Command.PL_SONG_NO_RATING, Command.PL_SONG_1_STAR_RATING, Command.PL_SONG_2_STAR_RATING, _
                                         Command.PL_SONG_3_STAR_RATING, Command.PL_SONG_4_STAR_RATING, Command.PL_SONG_5_STAR_RATING}
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="file">
-        ''' The file.
-        ''' </param>
+        ''' <summary>Appends a media source to the Winamp playlist.</summary>
+        ''' <param name="file">Media path or URL to append.</param>
         Public Sub Enqueue(ByVal file As String)
             SendCOPYDATA(Message.IPC_PLAYFILE, file)
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="file">
-        ''' The file.
-        ''' </param>
-        '''
-        ''' <param name="title">
-        ''' The title.
-        ''' </param>
-        '''
-        ''' <param name="length">
-        ''' The length.
-        ''' </param>
+        ''' <summary>Appends a media source to the Winamp playlist.</summary>
+        ''' <param name="file">Media path or URL to append.</param>
+        ''' <param name="title">Display title of the queued entry.</param>
+        ''' <param name="length">Duration supplied with the playlist entry.</param>
         Public Sub Enqueue(ByVal file As String, ByVal title As String, ByVal length As Integer)
             Dim fwms As enqueueFileWithMetaStruct
 
@@ -1126,7 +1154,7 @@ Public Class clsWACC
             ti.Delete()
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Clears the Winamp playlist.</summary>
         Public Sub Clear()
             SendWA_IPC(0, Message.IPC_DELETE)
         End Sub
@@ -1148,22 +1176,22 @@ Public Class clsWACC
             End Get
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Requests a refresh of the playlist metadata cache.</summary>
         Public Sub RefreshCache()
             SendWA_IPC(0, Message.IPC_REFRESHPLCACHE)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Bookmarks the selected playlist entries.</summary>
         Public Sub BookmarkSelected()
             SendCOMMANDpl(Command.ID_PE_BOOKMARK)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Bookmarks the current playlist entry.</summary>
         Public Sub BookmarkCurrent()
             SendCOMMAND(Command.WINAMP_MAKECURBOOKMARK)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Refreshes cached metadata for the selected entries.</summary>
         Public Sub RefreshSelectedCache()
             SendCOMMANDpl(Command.ID_PE_EXTINFO)
         End Sub
@@ -1180,7 +1208,7 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Shows or hides the playlist editor.</summary>
         Public Sub ToggleVisibility()
             SendCOMMAND(Command.WINAMP_OPTIONS_PLEDIT)
         End Sub
@@ -1192,7 +1220,7 @@ Public Class clsWACC
             End Get
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Toggles window shade mode for the playlist editor.</summary>
         Public Sub ToggleWindowshande()
             SendCOMMANDpl(Command.WINAMP_OPTIONS_WINDOWSHADE_PL)
         End Sub
@@ -1209,11 +1237,8 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="Order">
-        ''' One of the enumeration values that specifies the order.
-        ''' </param>
+        ''' <summary>Sorts the playlist using the requested ordering.</summary>
+        ''' <param name="Order">Requested playlist order.</param>
         Public Sub Sort(ByVal Order As PlaylistSort)
             Select Case Order
                 Case PlaylistSort.ByFilename
@@ -1229,11 +1254,8 @@ Public Class clsWACC
             End Select
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="Selection">
-        ''' One of the enumeration values that specifies the selection.
-        ''' </param>
+        ''' <summary>Applies a selection command to the playlist.</summary>
+        ''' <param name="Selection">Selection operation to perform.</param>
         Public Sub SelectItems(ByVal Selection As [Select])
             Select Case Selection
                 Case [Select].All
@@ -1246,107 +1268,107 @@ Public Class clsWACC
             End Select
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the Winamp jump-to-file dialog.</summary>
         Public Sub OpenJumpToFileWindow()
             SendCOMMANDpl(Command.WINAMP_PE_SEARCH)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Moves playback to the preceding playlist entry.</summary>
         Public Sub JumpToPreviousTrack()
             SendCOMMAND(Command.WINAMP_PREVSONG)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Moves playback to the following playlist entry.</summary>
         Public Sub JumpToNextTrack()
             SendCOMMAND(Command.WINAMP_BUTTON5)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Moves forward ten playlist positions.</summary>
         Public Sub Jump10TracksForward()
             SendCOMMAND(Command.WINAMP_JUMP10FWD)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Moves back ten playlist positions.</summary>
         Public Sub Jump10TracksBack()
             SendCOMMAND(Command.WINAMP_JUMP10BACK)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Selects the first playlist entry.</summary>
         Public Sub JumpToFirstTrack()
             SendCOMMAND(Command.WINAMP_BUTTON1_CTRL)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Selects the last playlist entry.</summary>
         Public Sub JumpToLastTrack()
             SendCOMMAND(Command.WINAMP_BUTTON5_CTRL)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the playlist selection dialog.</summary>
         Public Sub OpenOpenPlaylistWindow()
             SendCOMMANDpl(Command.ID_PE_OPEN)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for saving the current playlist.</summary>
         Public Sub OpenSavePlaylistWindow()
             SendCOMMANDpl(Command.ID_PE_SAVEAS)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the editor for the selected playlist entry.</summary>
         Public Sub OpenEditPlaylistEntryWindow()
             SendCOMMANDpl(Command.ID_PE_ENTRY)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Moves selected entries up in the playlist.</summary>
         Public Sub MoveSelectedUp()
             SendCOMMANDpl(Command.ID_PE_MOVEUP)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Moves selected entries down in the playlist.</summary>
         Public Sub MoveSelectedDown()
             SendCOMMANDpl(Command.ID_PE_MOVEDOWN)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Scrolls the playlist toward earlier entries.</summary>
         Public Sub ScrollUp()
             SendCOMMANDpl(Command.ID_PE_SCROLLUP)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Scrolls the playlist toward later entries.</summary>
         Public Sub ScrollDown()
             SendCOMMANDpl(Command.ID_PE_SCROLLDOWN)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Scrolls to the beginning of the playlist.</summary>
         Public Sub ScrollToTop()
             SendCOMMANDpl(Command.ID_PE_TOP)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Scrolls to the end of the playlist.</summary>
         Public Sub ScrollToBottom()
             SendCOMMANDpl(Command.ID_PE_BOTTOM)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Removes missing file references from the playlist.</summary>
         Public Sub RemoveMissingFiles()
             SendCOMMANDpl(Command.ID_PE_NONEXIST)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the player confirmation dialog for deleting selected files.</summary>
         Public Sub OpenRemovePhysicallyConfirmation()
             SendCOMMANDpl(Command.ID_PE_DELETEFROMDISK)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Requests an HTML representation of the playlist.</summary>
         Public Sub GenerateHTML()
             SendCOMMANDpl(Command.ID_PE_PRINT)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Increases the playlist text size.</summary>
         Public Sub IncreaseFontSize()
             SendCOMMANDpl(Command.ID_PE_FONTBIGGER)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Decreases the playlist text size.</summary>
         Public Sub DecreaseFontSize()
             SendCOMMANDpl(Command.ID_PE_FONTSMALLER)
         End Sub
@@ -1361,70 +1383,45 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Toggles manual advancement between tracks.</summary>
         Public Sub ToggleManualAdvance()
             SendCOMMAND(Command.ID_PE_MANUAL_ADVANCE)
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="Rate">
-        ''' The rate.
-        ''' </param>
+        ''' <summary>Applies a rating to the selected playlist entries.</summary>
+        ''' <param name="Rate">Rating to assign.</param>
         Public Sub RateSelectedTracks(ByVal Rate As Integer)
             If Rate >= 0 And Rate < 6 Then
                 SendCOMMAND(CType(Ratings(Rate), Command))
             End If
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="PlaylistItem">
-        ''' The playlist item.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Requests the source path of a playlist entry.</summary>
+        ''' <param name="PlaylistItem">Zero-based playlist index.</param>
+        ''' <returns>The path supplied by Winamp.</returns>
         Public Function GetItemPath(ByVal PlaylistItem As Integer) As String
             Return ReadRemoteString(SendWA_IPC(PlaylistItem, Message.IPC_GETPLAYLISTFILE), 260)
         End Function
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="PlaylistItem">
-        ''' The playlist item.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Requests the display title of a playlist entry.</summary>
+        ''' <param name="PlaylistItem">Zero-based playlist index.</param>
+        ''' <returns>The title supplied by Winamp.</returns>
         Public Function GetItemTitle(ByVal PlaylistItem As Integer) As String
             Return ReadRemoteString(SendWA_IPC(PlaylistItem, Message.IPC_GETPLAYLISTTITLE), 260)
         End Function
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="Item">
-        ''' The item.
-        ''' </param>
-        '''
-        ''' <param name="MetaData">
-        ''' The meta data.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Queries an extended media metadata field.</summary>
+        ''' <param name="Item">Zero-based playlist index.</param>
+        ''' <param name="MetaData">Name of the metadata field.</param>
+        ''' <returns>The text returned for the selected field.</returns>
         Public Function GetMetaData(ByVal Item As Integer, ByVal MetaData As String) As String
             Return GetMetaData(Me.GetItemPath(Item), MetaData)
         End Function
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="FilePath">
-        ''' The file path.
-        ''' </param>
-        '''
-        ''' <param name="MetaData">
-        ''' The meta data.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Queries an extended media metadata field.</summary>
+        ''' <param name="FilePath">Path of the media file to inspect.</param>
+        ''' <param name="MetaData">Name of the metadata field.</param>
+        ''' <returns>The text returned for the selected field.</returns>
         Public Function GetMetaData(ByVal FilePath As String, ByVal MetaData As String) As String
             Const SIZE As Int32 = 256
 
@@ -1470,24 +1467,16 @@ Public Class clsWACC
             Return ret
         End Function
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="item">
-        ''' The item.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Queries the duration through Winamp’s basic media information interface.</summary>
+        ''' <param name="item">Zero-based playlist index.</param>
+        ''' <returns>The length field reported by Winamp.</returns>
         Public Function GetFileLength(ByVal item As Integer) As Integer
             Return GetFileLength(Me.GetItemPath(item))
         End Function
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="FilePath">
-        ''' The file path.
-        ''' </param>
-        '''
-        ''' <returns></returns>
+        ''' <summary>Queries the duration through Winamp’s basic media information interface.</summary>
+        ''' <param name="FilePath">Path of the media file to inspect.</param>
+        ''' <returns>The length field reported by Winamp.</returns>
         Public Function GetFileLength(ByVal FilePath As String) As Integer
             Dim basFIS As basicFileInfoStruct
             Dim hWinamp As IntPtr = Me.Parent.waProcess.Handle
@@ -1551,22 +1540,16 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="BandNumber">
-        ''' The band number.
-        ''' </param>
+        ''' <summary>Raises the gain of one equalizer band.</summary>
+        ''' <param name="BandNumber">Equalizer band to adjust.</param>
         Public Sub IncreaseBand(ByVal BandNumber As Integer)
             If BandNumber >= 0 And BandNumber < 10 Then
                 SendCOMMANDeq(CType(IncBand(BandNumber), Command))
             End If
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="BandNumber">
-        ''' The band number.
-        ''' </param>
+        ''' <summary>Lowers the gain of one equalizer band.</summary>
+        ''' <param name="BandNumber">Equalizer band to adjust.</param>
         Public Sub DecreaseBand(ByVal BandNumber As Integer)
             If BandNumber >= 0 And BandNumber < 10 Then
                 SendCOMMANDeq(CType(DecBand(BandNumber), Command))
@@ -1584,12 +1567,12 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Raises the equalizer preamplifier gain.</summary>
         Public Sub IncreasePreamp()
             SendCOMMANDeq(Command.EQ_INCPRE)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Lowers the equalizer preamplifier gain.</summary>
         Public Sub DecreasePremap()
             SendCOMMANDeq(Command.EQ_DECPRE)
         End Sub
@@ -1634,7 +1617,7 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Shows or hides the equalizer.</summary>
         Public Sub ToggleVisibility()
             SendCOMMAND(Command.WINAMP_OPTIONS_EQ)
         End Sub
@@ -1646,7 +1629,7 @@ Public Class clsWACC
             End Get
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Toggles window shade mode for the equalizer.</summary>
         Public Sub ToggleWindowshade()
             SendCOMMAND(Command.WINAMP_OPTIONS_WINDOWSHADE_EQ)
         End Sub
@@ -1663,52 +1646,52 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Opens the equalizer preset selection dialog.</summary>
         Public Sub OpenLoadPresetWindow()
             SendCOMMAND(Command.IDM_EQ_LOADPRE)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for loading a track-specific equalizer preset.</summary>
         Public Sub OpenLoadAutoPresetWindow()
             SendCOMMAND(Command.IDM_EQ_LOADMP3)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Restores the default equalizer preset.</summary>
         Public Sub LoadDefaultPreset()
             SendCOMMAND(Command.IDM_EQ_LOADDEFAULT)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the file picker for importing an EQF preset.</summary>
         Public Sub OpenLoadFromEQFWindow()
             SendCOMMAND(Command.ID_LOAD_EQF)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for naming an equalizer preset.</summary>
         Public Sub OpenSavePresetWindow()
             SendCOMMAND(Command.IDM_EQ_SAVEPRE)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for saving a track-specific equalizer preset.</summary>
         Public Sub OpenSaveAutoPresetWindow()
             SendCOMMAND(Command.IDM_EQ_SAVEMP3)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Stores the current equalizer settings as the default preset.</summary>
         Public Sub SaveDefaultPreset()
             SendCOMMAND(Command.IDM_EQ_SAVEDEFAULT)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the file picker for exporting an EQF preset.</summary>
         Public Sub OpenSaveToEQFWindow()
             SendCOMMAND(Command.ID_SAVE_EQF)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the equalizer preset removal dialog.</summary>
         Public Sub OpenDeletePresetWindow()
             SendCOMMAND(Command.IDM_EQ_DELPRE)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for removing a track-specific preset.</summary>
         Public Sub OpenDeleteAutoPresetWindow()
             SendCOMMAND(Command.IDM_EQ_DELMP3)
         End Sub
@@ -1725,7 +1708,7 @@ Public Class clsWACC
             End Get
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Toggles window shade mode for the main player window.</summary>
         Public Sub ToggleWindowshade()
             SendCOMMAND(Command.WINAMP_OPTIONS_WINDOWSHADE)
         End Sub
@@ -1742,7 +1725,7 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Shows or hides the main player window.</summary>
         Public Sub ToggleVisibility()
             SendCOMMAND(Command.WINAMP_MAIN_WINDOW)
         End Sub
@@ -1759,7 +1742,7 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Invokes the lightning bolt command on the main player window.</summary>
         Public Sub ClickLightningBolt()
             SendCOMMAND(Command.WINAMP_LIGHTNING_CLICK)
         End Sub
@@ -1788,12 +1771,12 @@ Public Class clsWACC
             End Get
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Shows or hides the video window.</summary>
         Public Sub ToggleVisibility()
             SendCOMMAND(Command.WINAMP_OPTIONS_VIDEO)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Toggles full-screen mode for the video window.</summary>
         Public Sub ToggleFullscreen()
             SendCOMMAND(Command.WINAMP_VIDEO_TOGGLE_FS)
         End Sub
@@ -1817,9 +1800,8 @@ Public Class clsWACC
             ''' <summary></summary>
             Public Height As Integer
 
-            ''' <summary></summary>
-            '''
-            ''' <returns></returns>
+            ''' <summary>Formats the video dimensions.</summary>
+            ''' <returns>The width and height separated by an x.</returns>
             Public Overrides Function ToString() As String
                 Return Width.ToString & " x " & Height.ToString
             End Function
@@ -1975,52 +1957,49 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Starts or resumes playback.</summary>
         Public Sub Play()
             SendWA_IPC(0, Message.IPC_STARTPLAY)
             'SendCOMMAND(Command.WINAMP_BUTTON2)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Toggles playback between paused and playing.</summary>
         Public Sub PauseUnpause()
             SendCOMMAND(Command.WINAMP_BUTTON3)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Stops playback.</summary>
         Public Sub [Stop]() 'Stop is a reserved word so is is enclosed in []
             SendCOMMAND(Command.WINAMP_BUTTON4)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Requests a fade before playback stops.</summary>
         Public Sub StopWithFadeout()
             SendCOMMAND(Command.WINAMP_BUTTON4_SHIFT)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Schedules playback to stop after the current track.</summary>
         Public Sub StopAfterCurrent()
             SendCOMMAND(Command.WINAMP_BUTTON5_CTRL)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Seeks backward by five seconds.</summary>
         Public Sub Rewind5s()
             SendCOMMAND(Command.WINAMP_REW5S)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Seeks forward by five seconds.</summary>
         Public Sub Forward5s()
             SendCOMMAND(Command.WINAMP_FFWD5S)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for seeking to a playback time.</summary>
         Public Sub OpenJumpToTimeWindow()
             SendCOMMAND(Command.WINAMP_JUMP)
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="Drive">
-        ''' One of the enumeration values that specifies the drive.
-        ''' </param>
+        ''' <summary>Requests audio CD playback from the specified drive.</summary>
+        ''' <param name="Drive">CD drive to use.</param>
         Public Sub PlayCD(ByVal Drive As Drive)
             Select Case Drive
                 Case Drive.Drive1
@@ -2079,22 +2058,22 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Raises Winamp’s output volume by one step.</summary>
         Public Sub VolumeUp()
             SendCOMMAND(Command.WINAMP_VOLUMEUP)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Lowers Winamp’s output volume by one step.</summary>
         Public Sub VolumeDown()
             SendCOMMAND(Command.WINAMP_VOLUMEDOWN)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Adjusts the stereo balance toward the left channel.</summary>
         Public Sub PanLeft()
             SendCOMMANDeq(Command.EQ_PANLEFT)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Adjusts the stereo balance toward the right channel.</summary>
         Public Sub PanRigth()
             SendCOMMANDeq(Command.EQ_PANRIGHT)
         End Sub
@@ -2115,47 +2094,47 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Closes the media library window.</summary>
         Public Sub Close()
             SendCOMMAND(Command.ID_FILE_CLOSELIBRARY)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Shows the bookmarks page in the media library.</summary>
         Public Sub OpenBookmarksPage()
             SendCOMMAND(Command.WINAMP_EDIT_BOOKMARKS)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Shows the local media page in the media library.</summary>
         Public Sub OpenLocalMediaPage()
             SendCOMMAND(Command.ID_MLVIEW_MEDIA)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Shows the playlist page in the media library.</summary>
         Public Sub OpenPlaylistsPage()
             SendCOMMAND(Command.ID_MLVIEW_PLAYLISTS)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the media import dialog.</summary>
         Public Sub OpenAddToLibraryWindow()
             SendCOMMAND(Command.ID_FILE_ADDTOLIBRARY)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for creating a library playlist.</summary>
         Public Sub OpenNewPlaylistWindow()
             SendCOMMAND(Command.ID_MLFILE_NEWPLAYLIST)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for importing a playlist.</summary>
         Public Sub OpenImportPlaylistWindow()
             SendCOMMAND(Command.ID_MLFILE_LOADPLAYLIST)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the dialog for exporting a playlist.</summary>
         Public Sub OpenExportPlaylistWindow()
             SendCOMMAND(Command.ID_MLFILE_SAVEPLAYLIST)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Imports the current playlist into the media library.</summary>
         Public Sub ImportCurrentPlaylist()
             SendCOMMAND(Command.ID_MLFILE_IMPORTCURRENTPLAYLIST)
         End Sub
@@ -2172,12 +2151,12 @@ Public Class clsWACC
             Remaining = 1
         End Enum
 
-        ''' <summary></summary>
+        ''' <summary>Opens Winamp preferences.</summary>
         Public Sub OpenPreferences()
             SendCOMMAND(Command.WINAMP_OPTIONS_PREFS)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Shows visualization preferences.</summary>
         Public Sub OpenVisPreferences()
             SendCOMMAND(Command.WINAMP_PLGSETUP)
         End Sub
@@ -2194,12 +2173,12 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Toggles the player’s always-on-top setting.</summary>
         Public Sub ToggleAlwaysOnTop()
             SendCOMMAND(Command.WINAMP_OPTIONS_AOT)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Shows the Winamp Pro preferences page.</summary>
         Public Sub OpenWinampProPreferences()
             SendWA_IPC(0, Message.IPC_GETREGISTEREDVERSION)
         End Sub
@@ -2218,7 +2197,7 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Switches between elapsed and remaining time.</summary>
         Public Sub ToggleTimeDisplay()
             SendCOMMAND(Command.WINAMP_OPTIONS_TOGTIME)
         End Sub
@@ -2235,27 +2214,27 @@ Public Class clsWACC
             End Set
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Toggles double-size rendering of the player.</summary>
         Public Sub ToggleDoublesize()
             SendCOMMAND(Command.WINAMP_OPTIONS_DSIZE)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Toggles easy movement of the player window.</summary>
         Public Sub ToggleEasymove()
             SendCOMMAND(Command.WINAMP_OPTIONS_EASYMOVE)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Toggles automatic scrolling of the current title.</summary>
         Public Sub ToggleAutoscrollSongname()
             SendCOMMAND(Command.WINAMP_TOGGLE_AUTOSCROLL)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Shows the skin selection preferences.</summary>
         Public Sub OpenSkinPreferences()
             SendCOMMAND(Command.WINAMP_SELSKIN)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Shows preferences for the playlist editor.</summary>
         Public Sub OpenPlaylistPreferences()
             SendCOMMAND(Command.ID_PEPLAYLIST_PLAYLISTPREFERENCES)
         End Sub
@@ -2279,37 +2258,37 @@ Public Class clsWACC
 #Region " Visualization "
     ''' <summary></summary>
     Public Class cVisualization
-        ''' <summary></summary>
+        ''' <summary>Toggles the active visualization.</summary>
         Public Sub ToggleVisualization()
             SendCOMMAND(Command.WINAMP_VISPLUGIN)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Selects the next visualization.</summary>
         Public Sub [Next]()
             SendCOMMAND(Command.ID_VIS_NEXT)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Selects the previous visualization.</summary>
         Public Sub Previous()
             SendCOMMAND(Command.ID_VIS_PREV)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Sends the random visualization command.</summary>
         Public Sub RandomOff()
             SendCOMMAND(Command.ID_VIS_RANDOM)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Toggles full-screen mode for the visualization.</summary>
         Public Sub ToggleFullscreen()
             SendCOMMAND(Command.ID_VIS_FS)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Opens the properties of the active visualization plug-in.</summary>
         Public Sub OpenPluginProperties()
             SendCOMMAND(Command.ID_VIS_CFG)
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Displays the visualization shortcut menu.</summary>
         Public Sub OpenContextMenu()
             SendCOMMAND(Command.ID_VIS_MENU)
         End Sub
@@ -2328,14 +2307,14 @@ Public Class clsWACC
             End Get
         End Property
 
-        ''' <summary></summary>
+        ''' <summary>Starts the selected visualization.</summary>
         Public Sub Start()
             If Me.IsRunning = False Then
                 Me.ToggleVisualization()
             End If
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Stops visualization.</summary>
         Public Sub [Stop]()
             If Me.IsRunning = True Then
                 Me.ToggleVisualization()
@@ -2410,20 +2389,15 @@ Public Class clsWACC
     End Function
 
     'Binds to WinAmp (launching it if it is not running)
-    ''' <summary></summary>
-    '''
-    ''' <returns></returns>
+    ''' <summary>Connects to Winamp and attempts to launch it if no window is found.</summary>
+    ''' <returns>True if a connection was established.</returns>
     Public Function Bind() As Boolean
         Return Bind("")
     End Function
 
-    ''' <summary></summary>
-    '''
-    ''' <param name="PathToExecutable">
-    ''' The path to executable.
-    ''' </param>
-    '''
-    ''' <returns></returns>
+    ''' <summary>Connects to Winamp and attempts to launch it if no window is found.</summary>
+    ''' <param name="PathToExecutable">Optional path to the Winamp executable.</param>
+    ''' <returns>True if a connection was established.</returns>
     Public Function Bind(ByVal PathToExecutable As String) As Boolean
         hWnd_Winamp = WinAPI.FindWindow(lpClassName, Nothing)
 
@@ -2519,41 +2493,34 @@ Public Class clsWACC
         End Get
     End Property
 
-    ''' <summary></summary>
-    '''
-    ''' <param name="path">
-    ''' The path.
-    ''' </param>
+    ''' <summary>Changes the current directory used by Winamp.</summary>
+    ''' <param name="path">Directory to select in Winamp.</param>
     Public Sub SetCurrentDir(ByVal path As String)
         SendCOPYDATA(Message.IPC_CHDIR, path)
     End Sub
 
-    ''' <summary></summary>
-    '''
-    ''' <param name="bookmark">
-    ''' The bookmark.
-    ''' </param>
+    ''' <summary>Adds a media location to the Winamp bookmarks.</summary>
+    ''' <param name="bookmark">Media location to bookmark.</param>
     Public Sub AddBookmark(ByVal bookmark As String)
         SendCOPYDATA(Message.IPC_ADDBOOKMARK, bookmark)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Requests a restart of the player.</summary>
     Public Sub RestartWinamp()
         SendWA_IPC(0, Message.IPC_RESTARTWINAMP)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Requests that Winamp close.</summary>
     Public Sub CloseWinamp()
         SendCOMMAND(Command.WINAMP_FILE_QUIT)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Requests a new player instance.</summary>
     Public Sub OpenNewInstance()
         SendCOMMAND(Command.WINAMP_NEW_INSTANCE)
     End Sub
-    ''' <summary></summary>
-    '''
-    ''' <returns></returns>
+    ''' <summary>Queries Winamp’s connectivity status.</summary>
+    ''' <returns>True if the player reports Internet access.</returns>
     Public Function IsInternetAviable() As Boolean
         If SendWA_IPC(0, Message.IPC_INETAVAILABLE).ToInt32 = 1 Then
             Return True
@@ -2562,7 +2529,7 @@ Public Class clsWACC
         End If
     End Function
 
-    ''' <summary></summary>
+    ''' <summary>Requests a refresh of the current player title.</summary>
     Public Sub UpdateTitle()
         SendWA_IPC(0, Message.IPC_UPDTITLE)
     End Sub
@@ -2581,9 +2548,8 @@ Public Class clsWACC
     End Property
 
     '@TODO what does IPC_ISFULLSTOP actually return?
-    ''' <summary></summary>
-    '''
-    ''' <returns></returns>
+    ''' <summary>Queries whether playback has stopped completely.</summary>
+    ''' <returns>True if Winamp reports a full stop.</returns>
     Public Function IsFullStop() As Boolean
         If SendWA_IPC(0, Message.IPC_ISFULLSTOP).ToInt32 = 0 Then
             Return False
@@ -2592,57 +2558,57 @@ Public Class clsWACC
         End If
     End Function
 
-    ''' <summary></summary>
+    ''' <summary>Opens the media file selection dialog.</summary>
     Public Sub OpenOpenFilesWindow()
         SendCOMMAND(Command.WINAMP_FILE_PLAY)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Shows Winamp version and product information.</summary>
     Public Sub OpenAboutWindow()
         SendCOMMAND(Command.WINAMP_HELP_ABOUT)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Displays the main Winamp menu.</summary>
     Public Sub OpenMainMenu()
         SendCOMMAND(Command.WINAMP_MAINMENU)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Cycles focus to the next Winamp window.</summary>
     Public Sub FocusNextWindow()
         SendCOMMAND(Command.WINAMP_NEXT_WINDOW)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Opens the dialog for entering a media URL.</summary>
     Public Sub OpenOpenURLWindow()
         SendCOMMAND(Command.WINAMP_FILE_LOC)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Opens the folder selection dialog.</summary>
     Public Sub OpenOpenFolderWindow()
         SendCOMMAND(Command.WINAMP_FILE_DIR)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Shows information about the current media file.</summary>
     Public Sub OpenFileInfoWindow()
         SendCOMMAND(Command.WINAMP_EDIT_ID3)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Requests a reload of the active player skin.</summary>
     Public Sub RefreshSkin()
         SendCOMMAND(Command.WINAMP_REFRESHSKIN)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Requests the Winamp skins website.</summary>
     Public Sub OpenSkinsWebPage()
         SendCOMMAND(Command.WINAMP_GETMORESKINS)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Requests the Winamp help website.</summary>
     Public Sub OpenHelpWebPage()
         SendCOMMANDpl(Command.ID_HELP_HELPTOPICS)
     End Sub
 
-    ''' <summary></summary>
+    ''' <summary>Minimizes the main Winamp window.</summary>
     Public Sub Minimize()
         SendCOMMAND(Command.WINAMP_MINIMIZE)
     End Sub
@@ -2678,6 +2644,9 @@ Public Class clsWACC
 
 #End Region
 
+    ''' <summary>Notifies controller listeners that the monitored process exited.</summary>
+    ''' <param name="sender">Object that raised the event.</param>
+    ''' <param name="e">Event data supplied by the control.</param>
     Private Sub WaProcess_Exited(ByVal sender As Object, ByVal e As EventArgs) Handles waProcess.Exited
         RaiseEvent WinampExited()
     End Sub

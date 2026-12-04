@@ -14,7 +14,7 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' </summary>
     Public NotInheritable Class RecoveryStoreTests
 
-        ''' <summary></summary>
+        ''' <summary>Checks pending entries survive a save and reload.</summary>
         <Fact>
         Public Sub SaveThenLoad_RoundTripsEntries()
             Using tmp As New TemporaryDirectory()
@@ -36,7 +36,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks replacement of a previous recovery file.</summary>
         <Fact>
         Public Sub Save_OverwritesPreviousFile()
             Using tmp As New TemporaryDirectory()
@@ -47,7 +47,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects saving an empty queue.</summary>
         <Fact>
         Public Sub Save_NoEntries_ThrowsArgumentException()
             Using tmp As New TemporaryDirectory()
@@ -55,7 +55,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects null recovery entries.</summary>
         <Fact>
         Public Sub Save_NullEntry_ThrowsArgumentNullException()
             Using tmp As New TemporaryDirectory()
@@ -63,7 +63,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects legacy binary input without deserialization.</summary>
         <Fact>
         Public Sub Load_LegacyBinaryFile_ThrowsInvalidDataException()
             ' Files written by the old BinaryFormatter-based backup are rejected instead of being deserialized.
@@ -74,7 +74,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects malformed recovery lines.</summary>
         <Fact>
         Public Sub Load_MalformedLine_ThrowsInvalidDataException()
             Using tmp As New TemporaryDirectory()
@@ -83,7 +83,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Reports a missing recovery file.</summary>
         <Fact>
         Public Sub Load_MissingFile_ThrowsFileNotFound()
             Using tmp As New TemporaryDirectory()
@@ -91,7 +91,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks the deletion result distinguishes an absent file.</summary>
         <Fact>
         Public Sub Delete_ReportsWhetherTheFileExisted()
             Using tmp As New TemporaryDirectory()
@@ -101,15 +101,9 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="source">
-        ''' The source.
-        ''' </param>
-        '''
-        ''' <param name="destination">
-        ''' The destination.
-        ''' </param>
+        ''' <summary>Rejects invalid source and destination values.</summary>
+        ''' <param name="source">Original source path.</param>
+        ''' <param name="destination">Target directory under test.</param>
         <Theory>
         <InlineData("C:\a" & vbTab & "b.mp3", "Rock")>
         <InlineData("C:\a.mp3", "Ro" & vbLf & "ck")>
@@ -153,6 +147,27 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
+
+        ''' <summary>Rejects an invalid second entry without accepting a partial recovery or altering the file.</summary>
+        <Fact>
+        Public Sub EmptyDestinationPreservesRecoveryEvidence()
+            Using tmp As New TemporaryDirectory()
+                Dim data As String = $"{RecoveryStore.FileHeader}{vbLf}first.mp3{vbTab}Pop{vbLf}second.mp3{vbTab}  "
+                Dim path As String = tmp.CreateFile("queue.txt", data)
+                Dim failure As InvalidDataException = Assert.Throws(Of InvalidDataException)(Function() RecoveryStore.Load(path))
+                Assert.Contains("line 3", failure.Message)
+                Assert.IsType(Of ArgumentException)(failure.InnerException)
+                Assert.Equal(data, File.ReadAllText(path))
+            End Using
+        End Sub
+
+        ''' <summary>Checks validation before attempting to access the recovery directory.</summary>
+        <Fact>
+        Public Sub InvalidRecoveryInputsFailBeforeAccess()
+            Assert.Throws(Of ArgumentNullException)(Function() New RecoveryEntry(Nothing, "Rock"))
+            Assert.Throws(Of ArgumentNullException)(Function() New RecoveryEntry("song.mp3", Nothing))
+            Assert.Throws(Of ArgumentException)(Function() RecoveryStore.Load("  "))
+        End Sub
     End Class
 
 End Namespace

@@ -112,7 +112,7 @@ Public NotInheritable Class TripleClick
     ''' <param name="aClickPoint">Click point for definition of the valid double-click area.</param>
     ''' <remarks></remarks>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
+    ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
     Public Shared Sub ClickTimer_Click(ByVal aOwnerControl As String, _
                                  ByVal aMouseButton As MouseButtons, _
                                  ByVal aClickPoint As Point)

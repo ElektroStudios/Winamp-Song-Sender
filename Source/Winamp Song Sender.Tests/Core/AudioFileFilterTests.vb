@@ -12,11 +12,8 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' </summary>
     Public NotInheritable Class AudioFileFilterTests
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="path">
-        ''' The path.
-        ''' </param>
+        ''' <summary>Accepts supported audio extensions.</summary>
+        ''' <param name="path">Path of the application settings file.</param>
         <Theory>
         <InlineData("C:\Music\song.mp3")>
         <InlineData("C:\Music\SONG.MP3")>
@@ -27,11 +24,8 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.True(AudioFileFilter.IsSupportedAudioFile(path))
         End Sub
 
-        ''' <summary></summary>
-        '''
-        ''' <param name="path">
-        ''' The path.
-        ''' </param>
+        ''' <summary>Rejects unknown and missing extensions.</summary>
+        ''' <param name="path">Path of the application settings file.</param>
         <Theory>
         <InlineData("C:\Music\cover.jpg")>
         <InlineData("C:\Music\README")>
@@ -43,13 +37,13 @@ Namespace Global.WinampSongSender.Tests.Core
             Assert.False(AudioFileFilter.IsSupportedAudioFile(path))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Rejects a null file name.</summary>
         <Fact>
         Public Sub IsSupportedAudioFile_Nothing_Throws()
             Assert.Throws(Of ArgumentNullException)(Function() AudioFileFilter.IsSupportedAudioFile(Nothing))
         End Sub
 
-        ''' <summary></summary>
+        ''' <summary>Checks callers cannot mutate the supported extension set.</summary>
         <Fact>
         Public Sub GetSupportedExtensions_ReturnsDefensiveCopy()
             Dim first As String() = AudioFileFilter.GetSupportedExtensions()
