@@ -59,6 +59,18 @@ Namespace Core
 
         End Function
 
+        ''' <summary>Formats the source column without modifying the path used by the send queue.</summary>
+        ''' <param name="source">The full source text stored in the list item.</param>
+        ''' <param name="fileNamesOnly">Whether to show just the final path component.</param>
+        ''' <returns>The display text, including any literal ampersands.</returns>
+        ''' <exception cref="ArgumentNullException">The source is null.</exception>
+        Public Shared Function GetQueueSourceText(source As String, fileNamesOnly As Boolean) As String
+            If source Is Nothing Then Throw New ArgumentNullException(NameOf(source))
+            If Not fileNamesOnly Then Return source
+            Dim separator As Integer = Math.Max(source.LastIndexOf("\"c), source.LastIndexOf("/"c))
+            Return source.Substring(separator + 1)
+        End Function
+
         ''' <summary>
         ''' Calculates the percentage that <paramref name="currentValue"/> represents of <paramref name="total"/>.
         ''' </summary>

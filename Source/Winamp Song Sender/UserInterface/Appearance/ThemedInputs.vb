@@ -12,6 +12,13 @@ Namespace Appearance
     Public Class ThemedComboBox
         Inherits ComboBox
 
+        ''' <summary>Creates a combo with stable native styles across theme changes.</summary>
+        Public Sub New()
+            Me.DrawMode = DrawMode.OwnerDrawFixed
+            Me.FlatStyle = FlatStyle.Flat
+        End Sub
+
+        Private hovered As Boolean
         Private dark As Boolean
 
         ''' <summary>Updates the owner drawing mode without changing items and selection.</summary>
@@ -21,9 +28,7 @@ Namespace Appearance
         ''' </param>
         Friend Sub UseGrayTheme(value As Boolean)
             Me.dark = value
-            Me.DrawMode = If(value, DrawMode.OwnerDrawFixed, DrawMode.Normal)
-            Me.FlatStyle = If(value, FlatStyle.Flat, FlatStyle.Popup)
-            If value Then Me.ItemHeight = Me.Font.Height + 4
+            If Me.ItemHeight <> Me.Font.Height + 4 Then Me.ItemHeight = Me.Font.Height + 4
             If Me.IsHandleCreated Then Me.ApplyListTheme()
             Me.Invalidate()
         End Sub
@@ -31,25 +36,21 @@ Namespace Appearance
         ''' <inheritdoc/>
         Protected Overrides Sub OnFontChanged(e As EventArgs)
             MyBase.OnFontChanged(e)
-            If Me.dark Then Me.ItemHeight = Me.Font.Height + 4
+            If Me.ItemHeight <> Me.Font.Height + 4 Then Me.ItemHeight = Me.Font.Height + 4
         End Sub
 
         ''' <inheritdoc/>
         Protected Overrides Sub OnDrawItem(e As DrawItemEventArgs)
-            If Not Me.dark Then
-                MyBase.OnDrawItem(e)
-                Return
-            End If
             Dim edit As Boolean = (e.State And DrawItemState.ComboBoxEdit) <> 0
             Dim selected As Boolean = Not edit AndAlso (e.State And DrawItemState.Selected) <> 0
-            Dim fill As Color = If(selected, ThemePalette.Selection, ThemePalette.Field)
+            Dim fill As Color = If(selected, If(Me.dark, ThemePalette.Selection, SystemColors.Highlight), Me.BackColor)
             Using brush As New SolidBrush(fill)
                 e.Graphics.FillRectangle(brush, e.Bounds)
             End Using
             If e.Index >= 0 AndAlso e.Index < Me.Items.Count Then
                 Dim bounds As Rectangle = Rectangle.Inflate(e.Bounds, -2, 0)
                 TextRenderer.DrawText(e.Graphics, Me.GetItemText(Me.Items(e.Index)), Me.Font, bounds,
-                                      If(Me.Enabled, ThemePalette.Text, ThemePalette.DisabledText),
+                                      If(Me.Enabled, If(selected AndAlso Not Me.dark, SystemColors.HighlightText, Me.ForeColor), SystemColors.GrayText),
                                       TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix Or TextFormatFlags.EndEllipsis)
             End If
             If Not edit AndAlso (e.State And DrawItemState.Focus) <> 0 Then
@@ -83,6 +84,20 @@ Namespace Appearance
         End Sub
 
         ''' <inheritdoc/>
+        Protected Overrides Sub OnMouseEnter(e As EventArgs)
+            Me.hovered = True
+            MyBase.OnMouseEnter(e)
+            Me.Invalidate()
+        End Sub
+
+        ''' <inheritdoc/>
+        Protected Overrides Sub OnMouseLeave(e As EventArgs)
+            Me.hovered = False
+            MyBase.OnMouseLeave(e)
+            Me.Invalidate()
+        End Sub
+
+        ''' <inheritdoc/>
         Protected Overrides Sub OnGotFocus(e As EventArgs)
             MyBase.OnGotFocus(e)
             Me.Invalidate()
@@ -96,7 +111,7 @@ Namespace Appearance
 
         ''' <inheritdoc/>
         Protected Overrides Sub WndProc(ByRef message As Message)
-            If Me.dark AndAlso Me.DropDownStyle = ComboBoxStyle.DropDownList Then
+            If Me.DropDownStyle = ComboBoxStyle.DropDownList Then
                 Select Case message.Msg
                     Case NativePainting.PaintMessage
                         NativePainting.Paint(message.HWnd, AddressOf Me.DrawClosedList)
@@ -123,14 +138,14 @@ Namespace Appearance
             Dim client As Rectangle = Me.ClientRectangle
             Dim buttonWidth As Integer = Math.Min(client.Width, CInt(18.0F * graphics.DpiX / 96.0F))
             Dim button As New Rectangle(client.Right - buttonWidth, 1, buttonWidth, Math.Max(0, client.Height - 2))
-            Dim ink As Color = If(Me.Enabled, ThemePalette.Text, ThemePalette.DisabledText)
-            Using field As New SolidBrush(ThemePalette.Field),
-                  arrow As New SolidBrush(If(Me.DroppedDown, ThemePalette.Selection, ThemePalette.Raised))
+            Dim ink As Color = If(Me.Enabled, Me.ForeColor, If(Me.dark, ThemePalette.DisabledText, SystemColors.GrayText))
+            Using field As New SolidBrush(Me.BackColor),
+                  arrow As New SolidBrush(If(Me.dark, If(Me.DroppedDown OrElse Me.hovered, ThemePalette.Selection, ThemePalette.Raised), SystemColors.Control))
                 graphics.FillRectangle(field, client)
                 graphics.FillRectangle(arrow, button)
             End Using
             ThemePalette.Chevron(graphics, button, False, ink)
-            ThemePalette.Outline(graphics, client, If(Me.Focused, ThemePalette.Accent, ThemePalette.Border))
+            ThemePalette.Outline(graphics, client, If(Me.Enabled AndAlso (Me.Focused OrElse Me.hovered), If(Me.dark, ThemePalette.Accent, SystemColors.Highlight), If(Me.dark, ThemePalette.Border, SystemColors.WindowFrame)))
             Dim caption As Rectangle = Rectangle.FromLTRB(client.Left + 3, 0, button.Left - 2, client.Bottom)
             If caption.Width > 0 AndAlso Me.SelectedIndex >= 0 Then
                 TextRenderer.DrawText(graphics, Me.GetItemText(Me.SelectedItem), Me.Font, caption, ink,

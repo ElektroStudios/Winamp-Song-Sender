@@ -17,7 +17,7 @@ Namespace Appearance
         Public Sub New()
             MyBase.New()
             Me.SizeMode = TabSizeMode.Normal
-            Me.Padding = New Point(14, 3)
+            Me.Padding = New Point(14, 5)
         End Sub
 
         ''' <summary>Switches between the Gray renderer and the native Aero surface.</summary>
@@ -28,7 +28,7 @@ Namespace Appearance
         Friend Sub UseGrayTheme(value As Boolean)
             Me.dark = value
             For Each page As TabPage In Me.TabPages
-                page.UseVisualStyleBackColor = Not value
+                page.UseVisualStyleBackColor = False
             Next
             Me.Invalidate(True)
         End Sub
@@ -53,7 +53,7 @@ Namespace Appearance
 
         ''' <inheritdoc/>
         Protected Overrides Sub WndProc(ByRef message As Message)
-            If Me.dark Then
+            If Me.TabCount > 0 Then
                 Select Case message.Msg
                     Case NativePainting.PaintMessage
                         NativePainting.Paint(message.HWnd, AddressOf Me.DrawTabStrip)
@@ -79,10 +79,10 @@ Namespace Appearance
         Private Sub DrawTabStrip(graphics As Graphics)
             Dim pageBounds As Rectangle = Me.DisplayRectangle
             graphics.ExcludeClip(pageBounds)
-            Using surfaceBrush As New SolidBrush(ThemePalette.Surface)
+            Using surfaceBrush As New SolidBrush(If(Me.dark, ThemePalette.Surface, SystemColors.Control))
                 graphics.FillRectangle(surfaceBrush, Me.ClientRectangle)
             End Using
-            Using stripBrush As New SolidBrush(ThemePalette.Raised)
+            Using stripBrush As New SolidBrush(If(Me.dark, ThemePalette.Raised, SystemColors.ControlLight))
                 graphics.FillRectangle(stripBrush, 0, 0, Me.ClientSize.Width, Math.Max(0, pageBounds.Top))
             End Using
             ThemePalette.Outline(graphics, Rectangle.Inflate(pageBounds, 1, 1), ThemePalette.Border)
@@ -108,15 +108,20 @@ Namespace Appearance
         ''' </param>
         Private Sub DrawTab(graphics As Graphics, index As Integer, selected As Boolean)
             Dim bounds As Rectangle = Me.GetTabRect(index)
-            Using background As New SolidBrush(If(selected, ThemePalette.Surface, ThemePalette.Raised))
+            Using background As New SolidBrush(If(selected, Me.TabPages(index).BackColor, If(Me.dark, ThemePalette.Raised, SystemColors.ControlLight)))
                 graphics.FillRectangle(background, bounds)
             End Using
-            ThemePalette.Outline(graphics, bounds, ThemePalette.Border)
+            If selected Then
+                Dim thickness As Integer = Math.Max(2, CInt(3 * Me.DeviceDpi / 96.0R))
+                Using accent As New SolidBrush(If(Me.dark, ThemePalette.Accent, SystemColors.Highlight))
+                    graphics.FillRectangle(accent, bounds.X, bounds.Bottom - thickness, bounds.Width, thickness)
+                End Using
+            End If
             Dim flags As TextFormatFlags = TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or
                 TextFormatFlags.SingleLine Or TextFormatFlags.EndEllipsis
             If Not Me.ShowKeyboardCues Then flags = flags Or TextFormatFlags.HidePrefix
             TextRenderer.DrawText(graphics, Me.TabPages(index).Text, Me.Font, bounds,
-                                  If(selected, ThemePalette.Accent, ThemePalette.Text), flags)
+                                  If(Me.dark, If(selected, ThemePalette.Accent, ThemePalette.Text), SystemColors.ControlText), flags)
             If selected AndAlso Me.Focused AndAlso Me.ShowFocusCues AndAlso bounds.Width > 8 AndAlso bounds.Height > 6 Then
                 ThemePalette.Outline(graphics, Rectangle.Inflate(bounds, -3, -3), ThemePalette.Border)
             End If

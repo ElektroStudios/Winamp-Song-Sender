@@ -4,6 +4,7 @@ Option Infer Off
 
 Imports System.Drawing
 Imports System.Linq
+Imports System.Reflection
 Imports System.Runtime.ExceptionServices
 Imports System.Threading
 Imports System.Windows.Forms
@@ -57,7 +58,8 @@ Namespace UserControls
                         Assert.Equal(1, combo.SelectedIndex)
 
                         ThemeApplicator.Apply(tabs, gray:=False)
-                        Assert.Equal(DrawMode.Normal, combo.DrawMode)
+                        Assert.Equal(DrawMode.OwnerDrawFixed, combo.DrawMode)
+                        Assert.False(page.UseVisualStyleBackColor)
                         Assert.Equal(SystemColors.Control, page.BackColor)
 
                         ThemeApplicator.Apply(tabs, gray:=True)
@@ -139,6 +141,165 @@ Namespace UserControls
                         Next
                     End Using
                 End Sub)
+        End Sub
+
+        ''' <summary>Checks that dark and gray paint different surfaces and restore the light native field.</summary>
+        <Fact>
+        Public Sub SwitchingCustomPalettesRetainsEditableText()
+            RunOnSta(
+                Sub()
+                    Using panel As New Panel(), edit As New ThemedTextBox()
+                        panel.Controls.Add(edit)
+                        edit.Text = "A & B"
+                        ThemePalette.Graphite = False
+                        ThemeApplicator.Apply(panel, True)
+                        Dim graySurface As Color = panel.BackColor
+                        ThemePalette.Graphite = True
+                        ThemeApplicator.Apply(panel, True)
+                        Assert.NotEqual(graySurface, panel.BackColor)
+                        Assert.Equal(ThemePalette.Field, edit.BackColor)
+                        ThemeApplicator.Apply(panel, False)
+                        Assert.Equal(SystemColors.Window, edit.BackColor)
+                        ThemePalette.Graphite = False
+                        ThemeApplicator.Apply(panel, True)
+                        Assert.Equal(graySurface, panel.BackColor)
+                        Assert.Equal("A & B", edit.Text)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Switches presets repeatedly with live sliders at non-default values.</summary>
+        <Theory>
+        <InlineData(96)>
+        <InlineData(120)>
+        <InlineData(144)>
+        <InlineData(192)>
+        Public Sub PlaybackLayoutsKeepSlidersApartAndPreserveValues(dpi As Integer)
+            RunOnSta(
+                Sub()
+                    Using group As New GroupBox(), seek As New TrackBar(), volume As New TrackBar(),
+                          elapsed As New Label(), percent As New Label()
+                        seek.AutoSize = False
+                        volume.AutoSize = False
+                        group.Controls.AddRange({DirectCast(seek, Control), volume, elapsed, percent})
+                        seek.Value = 3
+                        volume.Value = 8
+                        For Each wide As Boolean In {False, True, False}
+                            Winamp_Song_Sender.UserInterface.Main.PositionPlaybackControls(group, seek, volume, elapsed, percent, wide, dpi)
+                            Assert.False(seek.Bounds.IntersectsWith(volume.Bounds))
+                            Assert.True(percent.Left < group.Width)
+                            If wide Then
+                                Assert.Equal(seek.Top, volume.Top)
+                                Assert.True(volume.Left > seek.Right)
+                            Else
+                                Assert.Equal(seek.Left, volume.Left)
+                                Assert.InRange(seek.Top - volume.Bottom, 0, 1)
+                            End If
+                            Assert.Equal(3, seek.Value)
+                            Assert.Equal(8, volume.Value)
+                        Next
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Verifies the filename projection cannot be lost when grid or progress settings change.</summary>
+        <Fact>
+        Public Sub FileNameProjectionPreservesSourcesAndOwnerDrawing()
+            RunOnSta(
+                Sub()
+                    Using list As New ListView_Elektro()
+                        Dim first As ListViewItem = list.Items.Add("1")
+                        Dim second As ListViewItem = list.Items.Add("2")
+                        first.SubItems.Add("C:\Live\Echo.flac")
+                        second.SubItems.Add("D:\Studio\Echo.flac")
+                        list.FileNamesOnly = True
+                        list.UseDefaultGridLines = True
+                        list.Enable_ProgressBar = True
+                        list.Enable_ProgressBar = False
+                        Assert.True(list.OwnerDraw)
+                        Assert.Equal("C:\Live\Echo.flac", first.SubItems(1).Text)
+                        Assert.Equal("D:\Studio\Echo.flac", second.SubItems(1).Text)
+                        list.FileNamesOnly = False
+                        Assert.False(list.OwnerDraw)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Alternating appearances retains the combo HWND and the selected value.</summary>
+        <Fact>
+        Public Sub RapidThemeSwitchesKeepTheNativeComboHandle()
+            RunOnSta(
+                Sub()
+                    Using combo As New ThemedComboBox()
+                        combo.DropDownStyle = ComboBoxStyle.DropDownList
+                        combo.Items.AddRange({"Light", "Gray", "Dark", "System"})
+                        Dim original As IntPtr = combo.Handle
+                        For index As Integer = 0 To 79
+                            combo.SelectedIndex = index Mod 4
+                            combo.UseGrayTheme(index Mod 2 = 0)
+                            Assert.Equal(original, combo.Handle)
+                            Assert.Equal(index Mod 4, combo.SelectedIndex)
+                        Next
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Exercises title gestures through the native message path used by WinForms.</summary>
+        <Fact>
+        Public Sub ScrollingTitleHandlesClicksDragAndWindowModeReset()
+            RunOnSta(
+                Sub()
+                    Using form As New Form(), title As New ScrollingTitleLabel()
+                        title.SetBounds(0, 0, 100, 25)
+                        form.Controls.Add(title)
+                        title.SetTrack("C:\Music\Track.flac", New String("W"c, 160))
+                        form.Show()
+                        Dim handle As IntPtr = title.Handle
+                        Dim flags As BindingFlags = BindingFlags.Instance Or BindingFlags.NonPublic
+                        Dim animation As System.Windows.Forms.Timer = DirectCast(GetType(ScrollingTitleLabel).GetField("clock", flags).GetValue(title),
+                                                                                  System.Windows.Forms.Timer)
+                        Dim position As FieldInfo = GetType(ScrollingTitleLabel).GetField("offset", flags)
+                        Assert.True(animation.Enabled)
+
+                        SendTitleMouse(handle, &H201, 60, True)
+                        SendTitleMouse(handle, &H202, 60, False)
+                        Assert.False(animation.Enabled)
+
+                        SendTitleMouse(handle, &H201, 60, True)
+                        SendTitleMouse(handle, &H202, 60, False)
+                        Assert.True(animation.Enabled)
+
+                        SendTitleMouse(handle, &H201, 60, True)
+                        SendTitleMouse(handle, &H200, 15, True)
+                        Assert.Equal(45, CInt(position.GetValue(title)))
+                        SendTitleMouse(handle, &H200, 40, True)
+                        Assert.Equal(20, CInt(position.GetValue(title)))
+                        SendTitleMouse(handle, &H202, 40, False)
+                        Assert.True(animation.Enabled)
+
+                        SendTitleMouse(handle, &H201, 40, True)
+                        SendTitleMouse(handle, &H202, 40, False)
+                        SendTitleMouse(handle, &H203, 40, True)
+                        SendTitleMouse(handle, &H202, 40, False)
+                        Assert.Equal(0, CInt(position.GetValue(title)))
+                        Assert.True(animation.Enabled)
+
+                        SendTitleMouse(handle, &H201, 40, True)
+                        SendTitleMouse(handle, &H202, 40, False)
+                        Assert.False(animation.Enabled)
+                        title.ResetForWindowMode()
+                        Assert.True(animation.Enabled)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Sends a mouse message inside the title's client area.</summary>
+        ''' <param name="handle">The title's window handle.</param>
+        ''' <param name="message">The Win32 mouse message.</param>
+        ''' <param name="x">The horizontal coordinate in client pixels.</param>
+        ''' <param name="leftDown">Whether the left button is pressed.</param>
+        Private Shared Sub SendTitleMouse(handle As IntPtr, message As Integer, x As Integer, leftDown As Boolean)
+            NativePainting.SendMessage(handle, message, New IntPtr(If(leftDown, 1, 0)), New IntPtr((10 << 16) Or x))
         End Sub
 
         ''' <summary>Runs a control regression on an STA and reports exceptions on the test thread.</summary>

@@ -114,6 +114,19 @@ Namespace Appearance
                         button.FlatAppearance.MouseDownBackColor = ThemePalette.Selection
                     End If
 
+                ElseIf TypeOf current Is gTrackBar.gTrackBar Then
+                    Dim slider As gTrackBar.gTrackBar = DirectCast(current, gTrackBar.gTrackBar)
+                    Dim accent As Color = If(gray, ThemePalette.Accent, SystemColors.Highlight)
+                    Dim rail As Color = If(gray, ThemePalette.Border, SystemColors.ControlDark)
+                    slider.SliderColorLow = New gTrackBar.ColorLinearGradient() With {.ColorA = accent, .ColorB = accent}
+                    slider.SliderColorHigh = New gTrackBar.ColorLinearGradient() With {.ColorA = rail, .ColorB = rail}
+                    slider.ColorUp = New gTrackBar.ColorPack() With {.Face = fieldInk, .Border = rail, .Highlight = fieldInk}
+                    slider.ColorHover = New gTrackBar.ColorPack() With {.Face = accent, .Border = fieldInk, .Highlight = accent}
+                    slider.ColorDown = slider.ColorHover
+                    slider.ShowFocus = False
+                    slider.Invalidate()
+                    Continue While
+
                 ElseIf TypeOf current Is ThemedComboBox Then
                     Dim combo As ThemedComboBox = DirectCast(current, ThemedComboBox)
                     combo.BackColor = field

@@ -8,16 +8,80 @@ Namespace Appearance
 
     ''' <summary>Defines the colors for the existing Gray theme.</summary>
     Friend Module ThemePalette
-        Friend ReadOnly Surface As Color = Color.FromArgb(55, 62, 66)
-        Friend ReadOnly Field As Color = Color.FromArgb(24, 24, 26)
-        Friend ReadOnly Raised As Color = Color.FromArgb(43, 51, 55)
-        Friend ReadOnly Border As Color = Color.FromArgb(109, 123, 126)
-        Friend ReadOnly Text As Color = Color.FromArgb(222, 229, 230)
-        Friend ReadOnly DisabledText As Color = Color.FromArgb(166, 177, 180)
-        Friend ReadOnly Selection As Color = Color.FromArgb(54, 82, 73)
-        Friend ReadOnly InactiveSelection As Color = Color.FromArgb(52, 65, 64)
-        Friend ReadOnly Accent As Color = Color.FromArgb(164, 202, 176)
-        Friend ReadOnly ErrorText As Color = Color.FromArgb(245, 155, 146)
+        ''' <summary>Selects the graphite palette for controls painted on this UI thread.</summary>
+        <ThreadStatic>
+        Friend Graphite As Boolean
+
+        ''' <summary>Gets the Surface color for the active custom theme.</summary>
+        Friend ReadOnly Property Surface As Color
+            Get
+                Return If(Graphite, Color.FromArgb(32, 40, 48), Color.FromArgb(55, 62, 66))
+            End Get
+        End Property
+
+        ''' <summary>Gets the Field color for the active custom theme.</summary>
+        Friend ReadOnly Property Field As Color
+            Get
+                Return If(Graphite, Color.FromArgb(22, 28, 35), Color.FromArgb(24, 24, 26))
+            End Get
+        End Property
+
+        ''' <summary>Gets the Raised color for the active custom theme.</summary>
+        Friend ReadOnly Property Raised As Color
+            Get
+                Return If(Graphite, Color.FromArgb(39, 49, 59), Color.FromArgb(43, 51, 55))
+            End Get
+        End Property
+
+        ''' <summary>Gets the Border color for the active custom theme.</summary>
+        Friend ReadOnly Property Border As Color
+            Get
+                Return If(Graphite, Color.FromArgb(78, 94, 103), Color.FromArgb(109, 123, 126))
+            End Get
+        End Property
+
+        ''' <summary>Gets the Text color for the active custom theme.</summary>
+        Friend ReadOnly Property Text As Color
+            Get
+                Return If(Graphite, Color.FromArgb(229, 234, 237), Color.FromArgb(222, 229, 230))
+            End Get
+        End Property
+
+        ''' <summary>Gets the DisabledText color for the active custom theme.</summary>
+        Friend ReadOnly Property DisabledText As Color
+            Get
+                Return If(Graphite, Color.FromArgb(156, 169, 178), Color.FromArgb(166, 177, 180))
+            End Get
+        End Property
+
+        ''' <summary>Gets the Selection color for the active custom theme.</summary>
+        Friend ReadOnly Property Selection As Color
+            Get
+                Return If(Graphite, Color.FromArgb(42, 84, 70), Color.FromArgb(54, 82, 73))
+            End Get
+        End Property
+
+        ''' <summary>Gets the InactiveSelection color for the active custom theme.</summary>
+        Friend ReadOnly Property InactiveSelection As Color
+            Get
+                Return If(Graphite, Color.FromArgb(47, 64, 65), Color.FromArgb(52, 65, 64))
+            End Get
+        End Property
+
+        ''' <summary>Gets the Accent color for the active custom theme.</summary>
+        Friend ReadOnly Property Accent As Color
+            Get
+                Return If(Graphite, Color.FromArgb(147, 222, 181), Color.FromArgb(164, 202, 176))
+            End Get
+        End Property
+
+        ''' <summary>Gets the ErrorText color for the active custom theme.</summary>
+        Friend ReadOnly Property ErrorText As Color
+            Get
+                Return If(Graphite, Color.FromArgb(245, 155, 146), Color.FromArgb(245, 155, 146))
+            End Get
+        End Property
+
 
         ''' <summary>Draws a one-pixel border inside the supplied rectangle.</summary>
         '''

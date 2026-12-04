@@ -12,6 +12,17 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' </summary>
     Public NotInheritable Class DisplayFormatterTests
 
+        ''' <summary>Switching the source display preserves the exact path used for copying.</summary>
+        <Theory>
+        <InlineData("D:\Live\A & B.flac", "A & B.flac")>
+        <InlineData("\\server\archive\A & B.flac", "A & B.flac")>
+        <InlineData("E:/Music/Track.mp3", "Track.mp3")>
+        <InlineData("Track.mp3", "Track.mp3")>
+        Public Sub SourceDisplayRoundTrip(source As String, expectedName As String)
+            Assert.Equal(expectedName, DisplayFormatter.GetQueueSourceText(source, True))
+            Assert.Equal(source, DisplayFormatter.GetQueueSourceText(source, False))
+        End Sub
+
         ''' <summary></summary>
         '''
         ''' <param name="milliseconds">

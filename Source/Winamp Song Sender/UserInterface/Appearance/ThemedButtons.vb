@@ -89,13 +89,13 @@ Namespace Appearance
             If glyph IsNot Nothing Then
                 Dim width As Integer = glyph.Width
                 Dim height As Integer = glyph.Height
-                If Me.BackgroundImageLayout = ImageLayout.Zoom Then
+                If Me.BackgroundImage IsNot Nothing AndAlso Me.BackgroundImageLayout = ImageLayout.Zoom Then
                     Dim scale As Double = Math.Min(CDbl(Me.Width - 4) / width, CDbl(Me.Height - 4) / height)
                     width = CInt(width * scale)
                     height = CInt(height * scale)
                 End If
                 If width > 0 AndAlso height > 0 Then
-                    Dim imageBounds As New Rectangle((Me.Width - width) \ 2, (Me.Height - height) \ 2, width, height)
+                    Dim imageBounds As New Rectangle((Me.ClientSize.Width - width + 1) \ 2, (Me.ClientSize.Height - height + 1) \ 2, width, height)
                     e.Graphics.DrawImage(glyph, imageBounds)
                     If Not Me.Enabled Then
                         Using veil As New SolidBrush(Color.FromArgb(135, fill))

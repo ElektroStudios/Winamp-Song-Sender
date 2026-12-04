@@ -102,6 +102,21 @@ Public Class ListView_Elektro : Inherits ListView
     Private _progressBar_fillcolor1 As Color = Color.YellowGreen
     Private _progressBar_fillcolor2 As Color = Color.Gainsboro
 
+    ''' <summary>Tracks the source-column display preference independently of queue data.</summary>
+    Private displayFileNamesOnly As Boolean
+
+    ''' <summary>Gets or sets whether to draw only the filename in the source column.</summary>
+    Friend Property FileNamesOnly As Boolean
+        Get
+            Return Me.displayFileNamesOnly
+        End Get
+        Set(value As Boolean)
+            Me.displayFileNamesOnly = value
+            Me.OwnerDraw = value OrElse Me.Enable_ProgressBar OrElse Not Me.UseDefaultGridLines
+            Me.Invalidate()
+        End Set
+    End Property
+
     Private grayTheme As Boolean
     Private headerPainter As Appearance.PaintedChild
     Private headerWindow As IntPtr
@@ -340,7 +355,7 @@ Public Class ListView_Elektro : Inherits ListView
                 _useDefaultGridLines = value
             End If
             MyBase.GridLines = value AndAlso _gridLines
-            MyBase.OwnerDraw = Not value OrElse _enable_progressbar
+            MyBase.OwnerDraw = Not value OrElse _enable_progressbar OrElse Me.FileNamesOnly
         End Set
     End Property
 #End Region
@@ -627,7 +642,15 @@ Public Class ListView_Elektro : Inherits ListView
             End If
         End If
 
-        e.DrawText()
+        If Me.FileNamesOnly AndAlso e.ColumnIndex = 1 Then
+            Dim bounds As Rectangle = Rectangle.Inflate(e.Bounds, -3, 0)
+            Dim ink As Color = If(e.Item.UseItemStyleForSubItems, e.Item.ForeColor, e.SubItem.ForeColor)
+            TextRenderer.DrawText(e.Graphics, Core.DisplayFormatter.GetQueueSourceText(e.SubItem.Text, True), e.SubItem.Font, bounds, ink,
+                                  TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or
+                                  TextFormatFlags.NoPrefix Or TextFormatFlags.EndEllipsis)
+        Else
+            e.DrawText()
+        End If
 
         If Me.DrawCustomGridLines Then
             Using gridPen As New Pen(_gridLineColor)
@@ -673,7 +696,7 @@ Public Class ListView_Elektro : Inherits ListView
         End Get
         Set(ByVal value As Boolean)
             _enable_progressbar = value
-            Me.OwnerDraw = value OrElse Not _useDefaultGridLines
+            Me.OwnerDraw = value OrElse Not _useDefaultGridLines OrElse Me.FileNamesOnly
         End Set
     End Property
 
