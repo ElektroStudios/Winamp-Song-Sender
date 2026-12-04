@@ -75,7 +75,7 @@ Originally developed around year 2013, this project remained a private, closed-s
 
 
 <div align="center">
-  <img src="Images/screenshot_05.png" alt="Main Interface (without details section)" title="Main Interface (without details section)" width="48%" />
+  <img src="Images/screenshot_05.png" alt="Main Interface (without details section)" title="Main Interface (without details section)" width="98%" />
   <br/><br/>
   <br/><br/>
   <img src="Images/screenshot_01.png" alt="Main Interface (Midnight)" title="Main Interface (Midnight)" width="48%" />
