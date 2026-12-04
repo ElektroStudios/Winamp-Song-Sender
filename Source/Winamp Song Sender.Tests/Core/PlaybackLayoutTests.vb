@@ -11,6 +11,46 @@ Imports WinampSongSender.Tests.Infrastructure
 Namespace Global.WinampSongSender.Tests.Core
     ''' <summary>Exercises the same geometry and input mapping used by the live controls.</summary>
     Public NotInheritable Class PlaybackLayoutTests
+        ''' <summary>Checks that toggling details at different scales preserves user sizing and cannot accumulate drift.</summary>
+        ''' <param name="dpi">DPI used to scale the original rows.</param>
+        <Theory>
+        <InlineData(96)>
+        <InlineData(106)>
+        <InlineData(120)>
+        <InlineData(144)>
+        <InlineData(192)>
+        Public Sub MainDetailsRestoreScaledRowsAndHeight(dpi As Integer)
+            Dim scale As Double = dpi / 96.0R
+            Dim top As Integer = CInt(135 * scale)
+            Dim first As Integer = CInt(52 * scale)
+            Dim minimum As Integer = CInt(587 * scale)
+            Dim hidden As New MainDetailsPlan(True, top, first, minimum, 0, minimum)
+            Assert.Equal(first, hidden.PlaybackTop)
+            Assert.Equal(minimum - (top - first), hidden.Height)
+            Assert.Equal(hidden.MinimumHeight, hidden.Height)
+            Dim repeated As New MainDetailsPlan(True, top, first, hidden.Height, hidden.Offset, minimum)
+            Assert.Equal(hidden.Height, repeated.Height)
+            Dim restored As New MainDetailsPlan(False, top, first, repeated.Height + 37, repeated.Offset, minimum)
+            Assert.Equal(minimum + 37, restored.Height)
+            Assert.Equal(minimum, restored.MinimumHeight)
+            Assert.Equal(top, restored.PlaybackTop)
+        End Sub
+
+        ''' <summary>Missing preferences show details while invalid values are diagnosed separately.</summary>
+        <Fact>
+        Public Sub DetailsPreferenceDistinguishesMissingFalseAndInvalid()
+            Using tmp As New TemporaryDirectory()
+                Dim path As String = tmp.Combine("details.ini")
+                Assert.True(PlaybackPreferences.ReadShowDetails(path))
+                For Each enabled As Boolean In {False, True}
+                    INI_Manager.Set_Value(path, "ShowDetails", enabled.ToString())
+                    Assert.Equal(enabled, PlaybackPreferences.ReadShowDetails(path))
+                Next
+                INI_Manager.Set_Value(path, "ShowDetails", "invalid")
+                Assert.Throws(Of System.IO.InvalidDataException)(Function() PlaybackPreferences.ReadShowDetails(path))
+            End Using
+        End Sub
+
         ''' <summary>Reordering or renaming menu entries must not reinterpret existing INI files.</summary>
         <Fact>
         Public Sub MenuPreservesPreviousIds()

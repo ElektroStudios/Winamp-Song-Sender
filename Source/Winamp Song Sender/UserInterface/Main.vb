@@ -279,6 +279,11 @@ Namespace UserInterface
 
         ' The compact view moves the original controls; their state is never copied or duplicated.
         Private compactMode As Boolean
+        Private expandedPlaybackTop As Integer
+        Private expandedMinimumHeight As Integer
+        Private removedHeight As Integer
+        Private changingMode As Boolean
+        Private sizingDetails As Boolean
         Private ReadOnly normalMonitorLayout As New List(Of MonitorControlLayout)()
         Private normalWindowBounds As Rectangle
         Private normalWindowState As FormWindowState
@@ -325,6 +330,12 @@ Namespace UserInterface
             Finally
                 Me.restoringPreferences = False
             End Try
+            Me.expandedPlaybackTop = Me.GroupBox_WACC.Top
+            Me.expandedMinimumHeight = Me.MinimumSize.Height
+            AddHandler Me.CheckBox_ShowDetails.CheckedChanged, AddressOf Me.ShowDetailsChanged
+            AddHandler Me.TabControl1.SelectedIndexChanged, AddressOf Me.DetailsPageChanged
+            AddHandler Me.Resize, AddressOf Me.DetailsWindowResized
+            Me.ApplyMainDetails()
             Me.Load_Directories()
             Me.Recover()
 
@@ -425,6 +436,7 @@ Namespace UserInterface
 
             Dim wasSnappingSuspended As Boolean = Me.windowSticker.SuspendSnapping
             Me.windowSticker.SuspendSnapping = True
+            Me.changingMode = True
             Try
                 If enableCompactMode Then
                     Me.EnterCompactMode()
@@ -433,7 +445,9 @@ Namespace UserInterface
                 End If
             Finally
                 Me.windowSticker.SuspendSnapping = wasSnappingSuspended
+                Me.changingMode = False
             End Try
+            If Not Me.compactMode Then Me.ApplyMainDetails()
 
         End Sub
 
@@ -609,6 +623,60 @@ Namespace UserInterface
             Me.SaveSettingsIfEnabled()
         End Sub
 
+        ''' <summary>Applies the user's Main view preference and saves it when requested.</summary>
+        ''' <param name="sender">The details check box.</param>
+        ''' <param name="e">Check state notification.</param>
+        Private Sub ShowDetailsChanged(sender As Object, e As EventArgs)
+            Me.ApplyMainDetails()
+            Me.SaveSettingsIfEnabled()
+        End Sub
+
+        ''' <summary>Restores full height for pages that require the original working area.</summary>
+        ''' <param name="sender">The main tab control.</param>
+        ''' <param name="e">Selection notification.</param>
+        Private Sub DetailsPageChanged(sender As Object, e As EventArgs)
+            Me.ApplyMainDetails()
+        End Sub
+
+        ''' <summary>Reconciles a preference changed while maximized after Windows restores the frame.</summary>
+        ''' <param name="sender">The application window.</param>
+        ''' <param name="e">Resize notification.</param>
+        Private Sub DetailsWindowResized(sender As Object, e As EventArgs)
+            If Me.sizingDetails OrElse Me.changingMode OrElse Me.compactMode OrElse
+               Me.WindowState <> FormWindowState.Normal OrElse Not Me.IsHandleCreated Then Return
+            Dim collapse As Boolean = Me.TabControl1.SelectedTab Is Me.TabPage_Monitor AndAlso Not Me.CheckBox_ShowDetails.Checked
+            If collapse <> (Me.removedHeight > 0) Then Me.BeginInvoke(New MethodInvoker(AddressOf Me.ApplyMainDetails))
+        End Sub
+
+        ''' <summary>Moves playback to the first detail row and preserves the queue and user resizing.</summary>
+        Private Sub ApplyMainDetails()
+            If Me.compactMode OrElse Me.changingMode OrElse Me.sizingDetails OrElse Me.IsDisposed OrElse Me.Disposing Then Return
+            Dim onMain As Boolean = Me.TabControl1.SelectedTab Is Me.TabPage_Monitor
+            Dim show As Boolean = Me.CheckBox_ShowDetails.Checked
+            Dim plan As New MainDetailsPlan(onMain AndAlso Not show, Me.expandedPlaybackTop, Me.TextBox_File.Top,
+                                            Me.Height, Me.removedHeight, Me.expandedMinimumHeight)
+            Me.sizingDetails = True
+            Try
+                Me.CheckBox_ShowDetails.Visible = onMain
+                For Each item As Control In {DirectCast(Me.Label_File, Control), Me.TextBox_File, Me.Label_Dir,
+                                             Me.TextBox_Dir, Me.Label1, Me.Label_Info_Value}
+                    item.Visible = show
+                Next
+                If Me.WindowState = FormWindowState.Normal AndAlso plan.Offset <> Me.removedHeight Then
+                    Dim fullHeight As Integer = Me.Height + Me.removedHeight
+                    Me.MinimumSize = New Size(Me.MinimumSize.Width, plan.MinimumHeight)
+                    Me.Height = plan.Height
+                    Me.removedHeight = fullHeight - Me.Height
+                End If
+                If onMain Then
+                    Me.GroupBox_WACC.Top = plan.PlaybackTop
+                    Me.ArrangeMonitorRows(Me.SelectedPlaybackLayout)
+                End If
+            Finally
+                Me.sizingDetails = False
+            End Try
+        End Sub
+
         ''' <summary>Changes only the text drawn in the queue's source column.</summary>
         ''' <param name="sender">Object that raised the event.</param>
         ''' <param name="e">Event data supplied by the control.</param>
@@ -683,7 +751,7 @@ Namespace UserInterface
                 Me.SongTitleLabel.TabIndex = 0
                 y = Me.SongTitleLabel.Bottom + gap
 
-                Me.Label_Info_Value.SetBounds(margin, y, contentWidth, Me.Label_Info_Value.Height)
+                Main.PositionCompactAudio(Me.Label_Info_Value, margin, y, contentWidth)
                 y = Me.Label_Info_Value.Bottom + gap
                 Me.GroupBox_WACC.Location = New Point(margin, y)
                 Me.GroupBox_WACC.TabIndex = 1
@@ -693,6 +761,7 @@ Namespace UserInterface
 
                 Me.Panel_WindowOptions.Dock = DockStyle.Top
                 Me.Button_CompactMode.Visible = False
+                Me.CheckBox_ShowDetails.Visible = False
                 Me.Label_Theme.Visible = False
                 Me.ComboBox_Theme.Visible = False
                 Dim spacing As Integer = CInt(4 * Me.DeviceDpi / 96.0R)
@@ -729,6 +798,16 @@ Namespace UserInterface
             Me.SongTitleLabel.ResetForWindowMode()
             Me.Button_DisableCompactMode.Select()
 
+        End Sub
+
+        ''' <summary>Shows the shared audio readout below the compact title even when Main hid it.</summary>
+        ''' <param name="audio">The live Info value label moved from Main.</param>
+        ''' <param name="left">Compact content margin in device pixels.</param>
+        ''' <param name="top">First row below the title and its gap.</param>
+        ''' <param name="width">Width shared with the compact title.</param>
+        Friend Shared Sub PositionCompactAudio(audio As Label, left As Integer, top As Integer, width As Integer)
+            audio.SetBounds(left, top, width, audio.Height)
+            audio.Visible = True
         End Sub
 
         ''' <summary>Changes the active controls in place without changing the compact window width.</summary>
@@ -786,6 +865,7 @@ Namespace UserInterface
                 For Each item As MonitorControlLayout In Me.normalMonitorLayout
                     Me.TabPage_Monitor.Controls.SetChildIndex(item.Control, item.ChildIndex)
                 Next
+                Me.Label_Info_Value.Visible = Me.CheckBox_ShowDetails.Checked
                 Me.Label_Status.TextAlign = Me.normalStatusAlignment
                 Me.normalMonitorLayout.Clear()
                 Me.compactMode = False
@@ -2611,6 +2691,7 @@ Namespace UserInterface
                 INI_Manager.Set_Value(Me.iniFile, "HideGridLines", Me.hideGridLines.ToString())
                 PlaybackPreferences.SaveLayout(Me.iniFile, Me.SelectedPlaybackLayout)
                 INI_Manager.Set_Value(Me.iniFile, "AdvanceOnSeekEnd", Me.CheckBox_AdvanceOnSeekEnd.Checked.ToString())
+                INI_Manager.Set_Value(Me.iniFile, "ShowDetails", Me.CheckBox_ShowDetails.Checked.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "FileNamesOnly", Me.CheckBox_FileNamesOnly.Checked.ToString())
                 PlaybackPreferences.SaveTheme(Me.iniFile, Me.theme)
                 INI_Manager.Set_Value(Me.iniFile, "GridlineColor", Main.ToInvariantString(Me.gridlineColor.ToArgb()))
@@ -2684,6 +2765,7 @@ Namespace UserInterface
                 If INI_Manager.TryGet_Value(Me.iniFile, "FileNamesOnly", raw) Then
                     Me.CheckBox_FileNamesOnly.Checked = SettingValueParser.ParseBoolean("FileNamesOnly", raw)
                 End If
+                Me.CheckBox_ShowDetails.Checked = PlaybackPreferences.ReadShowDetails(Me.iniFile)
                 Me.ComboBox_Theme.SelectedIndex = PlaybackPreferences.ReadTheme(Me.iniFile)
                 If INI_Manager.TryGet_Value(Me.iniFile, "GridlineColor", raw) Then
                     Me.ApplyGridlineColor(Color.FromArgb(SettingValueParser.ParseInt32("GridlineColor", raw, Integer.MinValue, Integer.MaxValue)))

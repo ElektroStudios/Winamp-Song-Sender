@@ -8,7 +8,8 @@
  -  Added “Skip to the next song when seeking to the end” under Options > Playback. It is off by default. Enable it to advance once when dragging, clicking or scrolling to the right endpoint. Seeking to the beginning still restarts the current track. “Remember current settings” saves this preference.
  -  Grouped both sound alerts and their volume slider under Notification sounds. Aligned Playback, Hotkeys, Files and Personalization, and made unassigned hotkeys display NONE.
  -  Added Midnight (default), Light, Evergreen, Dark, Amethyst, Ember, Linen and Glacier. Existing Dark and Gray selections retain their original palettes as Midnight and Evergreen. Retired System selections now use Midnight.
- -  Changed the Dark accent from #B8D4F2 to a more subdued blue (#8FB9E2).
+ -  Added Show details to the Main footer. Hide or restore File, Dir and Info together, resizing the window while preserving the queue. Details are shown by default and saved with Remember current settings. Compact mode always displays the audio readout.
+ -  Adjusted the Dark accent to a less luminous blue (#76A7D6).
  -  Set the default playback update interval to 100 ms and the recovery backup interval to 300 seconds. Saved intervals still take precedence.
  -  Softened Light, separated list and form surfaces, and refreshed native captions when switching themes. Applied Segoe UI and consistent tab, button and combo box styling.
  -  Added Backspace, F13–F15, OEM plus and minus, and four numeric keypad operators to all hotkey selectors. Renamed Monitor interval to Update interval and aligned the notification volume slider.
@@ -17,6 +18,7 @@
  -  Expanded the directory fields in Directory Manager and reorganized About and its links.
 
 #### 🛠️ Fixes:
+ -  Read error text directly from the active palette instead of using identical conditional branches. Gave Evergreen a warmer error color distinct from Midnight.
  -  Reduced flicker by buffering custom controls, tab pages, panels, combo boxes, list headers and spinners. Limited focus repaints to the selected tab and avoided painting plain borders twice.
  -  Avoided redundant slider range updates during playback and started both timers after restoring preferences.
  -  Matched panel and control dimensions within each layout pair. Moved the Layout 3 volume percentage to the right of its slider and kept the Destination arrow visible in Layouts 6 and 8.
@@ -28,6 +30,7 @@
  -  Corrected title dragging after mouse capture changes and prevented partially completed send operations from reporting full success.
 
 #### 🌟 Development infrastructure:
+ -  Updated the README and synchronized project instructions for layouts, rendering, settings, Winamp integration and regression testing. Added coverage for Main sizing, saved visibility and palette-specific errors.
  -  Added Windows regression tests for double buffering and tab focus invalidation.
  -  Expanded English XML documentation and xUnit v3 regression coverage for layout dimensions and DPI scaling, compact mode, destination bounds, saved preferences, seek endpoints, queue display and theme changes.
 

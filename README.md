@@ -95,10 +95,20 @@ Originally developed around year 2013, this project remained a private, closed-s
 - **Duplicate protection:** prevent the same song from being queued twice for the same destination; the same song can be assigned to different destinations.
 - **Queue management:** change destinations, remove entries, clear the list and undo/redo supported list operations before sending.
 - **Compact mode:** keep the current song, playback controls, destination selector and send actions within a smaller window.
-- **Appearance:** Gray and Aero themes, configurable gridlines and an always-on-top option.
+- **Appearance:** Midnight (default), Light, Evergreen, Dark, Amethyst, Ember, Linen and Glacier, with configurable gridlines and an always-on-top option.
 - **Configuration:** customizable keyboard shortcuts, monitoring/recovery intervals, notification sounds and volume, folder creation and file overwriting.
 - **Session recovery:** periodic snapshots of pending entries, with an option to recover them after an interrupted session.
 - **Persistent settings:** an INI file stored alongside the executable.
+
+### Customize playback
+
+Choose one of 14 layouts from the footer. Layout 1 is selected on first launch. The seven pairs let you compare alternative positions for the playback controls. In compact mode, the layout selector sits between **Top most window** and **Expand**.
+
+**Show details** is checked by default on Main. Clear it to hide File, Dir and Info and shorten the window. Compact mode always displays audio information under the title. **Show filenames only** changes how queue entries are displayed while keeping the full source paths.
+
+Click a scrolling title to pause or resume, double-click to restart or drag to read a specific part. Enable **Skip to the next song when seeking to the end** in Options to advance once at the right endpoint with the mouse or wheel. Seeking to the beginning stays on the current track.
+
+Playback updates every 100 ms by default. A recovery snapshot of pending entries is scheduled every 300 seconds. Use **Remember current settings** to retain your preferences between sessions.
 
 ## ⚠️ Limitations
 
@@ -123,7 +133,7 @@ The .NET 10 SDK is only required for development and running the complete test s
 2. If you have obtained a binary ZIP archive, extract the complete archive to a writable folder. Keep the executable and its supporting libraries together.
 3. Launch `Winamp Song Sender.exe` and open Winamp.
 4. Open **Directory Manager** and add the destination folders you want to use.
-5. Play a local audio file in Winamp, select a destination in **Winamp Monitor**, and click **Add song**. Repeat as needed, or drag supported audio files into the monitor list.
+5. Play a local audio file in Winamp, select a destination in **Main**, and click **Add song**. Repeat as needed, or drag supported audio files into the monitor list.
 6. Click **Send** to copy the queued songs. Review the file creation and overwrite options before sending.
 
 ### Building from source

@@ -155,6 +155,7 @@ Namespace UserInterface
             Me.TabControl1 = New Winamp_Song_Sender.Appearance.ThemedTabControl()
             Me.Panel_Compact = New Global.Winamp_Song_Sender.Appearance.BufferedPanel()
             Me.Panel_WindowOptions = New Global.Winamp_Song_Sender.Appearance.BufferedPanel()
+            Me.CheckBox_ShowDetails = New Global.Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_TopMost = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.Button_CompactMode = New Winamp_Song_Sender.Appearance.ThemedButton()
             Me.Button_DisableCompactMode = New Winamp_Song_Sender.Appearance.ThemedButton()
@@ -1726,6 +1727,16 @@ Namespace UserInterface
             Me.Panel_WindowOptions.Controls.Add(Me.ComboBox_ControllerLayout)
             Me.Panel_WindowOptions.Controls.Add(Me.Label_Theme)
             Me.Panel_WindowOptions.Controls.Add(Me.ComboBox_Theme)
+            Me.Panel_WindowOptions.Controls.Add(Me.CheckBox_ShowDetails)
+            Me.CheckBox_ShowDetails.Name = "CheckBox_ShowDetails"
+            Me.CheckBox_ShowDetails.AccessibleDescription = "Show the file name, directory and audio information on Main."
+            Me.CheckBox_ShowDetails.Checked = True
+            Me.CheckBox_ShowDetails.Cursor = System.Windows.Forms.Cursors.Hand
+            Me.CheckBox_ShowDetails.Location = New System.Drawing.Point(830, 5)
+            Me.CheckBox_ShowDetails.Size = New System.Drawing.Size(125, 24)
+            Me.CheckBox_ShowDetails.TabIndex = 6
+            Me.CheckBox_ShowDetails.Text = "Show details"
+            Me.CheckBox_ShowDetails.UseVisualStyleBackColor = True
             Me.Panel_WindowOptions.Dock = System.Windows.Forms.DockStyle.Bottom
             Me.Panel_WindowOptions.Location = New System.Drawing.Point(0, 582)
             Me.Panel_WindowOptions.Name = "Panel_WindowOptions"
@@ -1925,6 +1936,7 @@ Namespace UserInterface
         Friend WithEvents TabControl1 As Global.Winamp_Song_Sender.Appearance.ThemedTabControl
         Friend WithEvents Panel_Compact As System.Windows.Forms.Panel
         Friend WithEvents Panel_WindowOptions As System.Windows.Forms.Panel
+        Friend WithEvents CheckBox_ShowDetails As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents CheckBox_TopMost As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents Button_CompactMode As Global.Winamp_Song_Sender.Appearance.ThemedButton
         Friend WithEvents Button_DisableCompactMode As Global.Winamp_Song_Sender.Appearance.ThemedButton

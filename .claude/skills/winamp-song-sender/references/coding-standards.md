@@ -126,7 +126,7 @@ Option Infer Off
 ### Dark title bar
 
 - Apply `DwmSetWindowAttribute` (attribute 20 on supported Windows builds, with attribute 19 for older supported Windows 10 builds) in `OnHandleCreated`, never rely on `Load` for initial application. Reapply on handle recreation and handle native failure/unsupported versions appropriately.
-- Enable it only when the effective Windows theme or the app's chosen theme is dark, according to the project's theme policy. When switching to light, clear the dark attribute and refresh the non-client area as necessary. Keep native title-bar state synchronized at runtime; do not force premature handle creation or introduce arbitrary startup delays/cloaking to hide defects.
+- Use ThemePalette.IsDark for the selected application palette. Do not read the Windows app color preference. When switching to light, clear the dark attribute and refresh the non-client area as necessary. Keep native title-bar state synchronized at runtime; do not force premature handle creation or introduce arbitrary startup delays/cloaking to hide defects.
 
 ### Progress bars
 
@@ -191,3 +191,7 @@ End Function
 
 - An exception thrown inside `IMessageFilter.PreFilterMessage` or a window procedure can close the app with no dialog, depending on the host and exception handling. In a test it may show up as "expected X, actual default", because the work after it never ran.
 - Look for an exception before blaming anything else. Inspect debugger first-chance exceptions, actual message handling and test runner logs. Do not silently catch exceptions to mask the symptom; preserve valid error reporting, the native callback contract and cleanup.
+
+### Project XML documentation checks
+
+Document every new or changed Public, Friend and Private method in English. Keep one summary adjacent to its declaration, all parameter names in signature order, returns for functions and accurate exceptions. Describe units, threading, ownership and observable side effects where relevant. Use inheritdoc for genuine overrides with inherited contracts. Cover event handlers, native declarations, tests and test helpers. Keep generated resources under designer control.

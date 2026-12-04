@@ -18,6 +18,46 @@ Namespace UserControls
     ''' <summary>Exercises theme changes and native handle lifecycle on Windows.</summary>
     Public NotInheritable Class ThemeRegressionTests
 
+        ''' <summary>Reparenting a hidden Main readout must preserve its text and show it in compact mode.</summary>
+        ''' <param name="details">Main view preference before entering compact mode.</param>
+        <Theory>
+        <InlineData(True)>
+        <InlineData(False)>
+        Public Sub CompactAudioIsIndependentOfMainDetails(details As Boolean)
+            RunOnSta(
+                Sub()
+                    Using mainPage As New Panel(), compact As New BufferedPanel(), audio As New Label()
+                        mainPage.Controls.Add(audio)
+                        audio.Text = "320 kbps | 44.1 kHz | 2 channels"
+                        audio.Visible = details
+                        audio.Height = 22
+                        compact.Visible = False
+                        compact.Controls.Add(audio)
+                        Winamp_Song_Sender.UserInterface.Main.PositionCompactAudio(audio, 11, 54, 422)
+                        compact.Visible = True
+                        Assert.True(audio.Visible)
+                        Assert.Equal(New Rectangle(11, 54, 422, 22), audio.Bounds)
+                        Assert.Equal("320 kbps | 44.1 kHz | 2 channels", audio.Text)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Checks error colors follow the selected palette on the rendering thread.</summary>
+        <Fact>
+        Public Sub ErrorTextUsesTheActivePalette()
+            RunOnSta(
+                Sub()
+                    ThemePalette.Index = 0
+                    Dim midnight As Color = ThemePalette.ErrorText
+                    ThemePalette.Index = 2
+                    Assert.NotEqual(midnight, ThemePalette.ErrorText)
+                    ThemePalette.Index = 1
+                    Assert.True(ThemePalette.ErrorText.GetBrightness() < midnight.GetBrightness())
+                    ThemePalette.Index = 0
+                    Assert.Equal(midnight, ThemePalette.ErrorText)
+                End Sub)
+        End Sub
+
         ''' <summary>Checks managed double buffering independently from the native tab and combo paint paths.</summary>
         <Fact>
         Public Sub ManagedSurfacesBufferTheirOwnPainting()

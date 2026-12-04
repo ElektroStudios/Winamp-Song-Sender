@@ -107,6 +107,15 @@ Namespace Core
                    SettingValueParser.ParseBoolean("AdvanceOnSeekEnd", raw)
         End Function
 
+        ''' <summary>Preserves the expanded Main view for profiles created before the details toggle.</summary>
+        ''' <param name="path">Settings file to read.</param>
+        ''' <returns>True when the key is absent or the user enabled details.</returns>
+        Friend Function ReadShowDetails(path As String) As Boolean
+            Dim raw As String = Nothing
+            Return Not INI_Manager.TryGet_Value(path, "ShowDetails", raw) OrElse
+                   SettingValueParser.ParseBoolean("ShowDetails", raw)
+        End Function
+
         ''' <summary>Reads the application theme from the settings file.</summary>
         ''' <param name="path">Path of the application settings file.</param>
         ''' <returns>The persisted theme index or Midnight by default.</returns>
@@ -451,6 +460,29 @@ Namespace Core
             Return New Rectangle(bounds.Right + gap, bounds.Top + (bounds.Height - size.Height) \ 2, size.Width, size.Height)
         End Function
     End Class
+    ''' <summary>Calculates reversible Main geometry from the scaled designer rows.</summary>
+    Friend Structure MainDetailsPlan
+        Friend ReadOnly PlaybackTop As Integer
+        Friend ReadOnly Height As Integer
+        Friend ReadOnly MinimumHeight As Integer
+        Friend ReadOnly Offset As Integer
+
+        ''' <summary>Preserves any independent resizing done with the details hidden.</summary>
+        ''' <param name="collapse">Whether Main is selected with details turned off.</param>
+        ''' <param name="expandedTop">Original top of the playback group.</param>
+        ''' <param name="firstRow">Top of the first detail input.</param>
+        ''' <param name="currentHeight">Current outer window height.</param>
+        ''' <param name="previousOffset">Height actually removed on the last transition.</param>
+        ''' <param name="minimum">Minimum height with details visible.</param>
+        Friend Sub New(collapse As Boolean, expandedTop As Integer, firstRow As Integer,
+                       currentHeight As Integer, previousOffset As Integer, minimum As Integer)
+            Offset = If(collapse, Math.Max(0, expandedTop - firstRow), 0)
+            PlaybackTop = expandedTop - Offset
+            MinimumHeight = minimum - Offset
+            Height = currentHeight + previousOffset - Offset
+        End Sub
+    End Structure
+
     ''' <summary>Centers the compact layout picker between the pinned controls.</summary>
     Friend Structure CompactLayoutHeader
         ''' <summary>Left edge of the layout caption.</summary>
