@@ -1,6 +1,11 @@
 ﻿# Winamp Song Sender Change Log 📋
 
-## v2.5.2 *(current)* 🆕
+## v2.5.3 *(current)* 🆕
+
+#### 🚀 Features:
+ -  Show “Ready to queue” when the current song is available for the selected destination. A count in parentheses shows how many distinct destinations the song is already queued for.
+
+## v2.5.2
 
 #### 🛠️ Fixes:
  -  Preserve Unicode file names when reading the current Winamp track so queued songs can be copied with their original names.

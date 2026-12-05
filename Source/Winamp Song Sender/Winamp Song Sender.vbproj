@@ -110,6 +110,7 @@
     <Compile Include="Core\PlaybackLayout.vb" />
     <Compile Include="Core\FileSender.vb" />
     <Compile Include="Core\HotkeySerializer.vb" />
+    <Compile Include="Core\QueueStatus.vb" />
     <Compile Include="Core\RecoveryEntry.vb" />
     <Compile Include="Core\RecoveryStore.vb" />
     <Compile Include="Core\SendToDirectoryCollection.vb" />

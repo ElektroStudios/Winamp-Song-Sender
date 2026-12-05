@@ -946,6 +946,7 @@ Namespace UserInterface
         Private Sub ComboBox_Sendto_SelectedIndexChanged(sender As Object, e As EventArgs) _
         Handles ComboBox_Sendto.SelectedIndexChanged
 
+            Me.RefreshQueueStatus()
             Me.UpdateAddSongButtonState()
 
         End Sub
@@ -1154,6 +1155,7 @@ Namespace UserInterface
             End If
 
             Me.ListView_Monitor.EnsureVisible(Me.ListView_Monitor.Items.Count - 1)
+            Me.RefreshQueueStatus()
 
         End Sub
 
@@ -1174,6 +1176,8 @@ Namespace UserInterface
             Else
                 Me.Enable_Controls({Me.Button_Send})
             End If
+
+            Me.RefreshQueueStatus()
 
         End Sub
 
@@ -2132,6 +2136,7 @@ Namespace UserInterface
             If Me.AskYesNo("Really want to clear the list?") Then
                 ' The Undo/Redo history is cleared too: it referenced the removed items.
                 Me.ListView_Monitor.ClearItems()
+                Me.RefreshQueueStatus()
                 Me.Disable_Controls({Me.Button_Send})
                 Me.Backup()
             End If
@@ -2352,6 +2357,7 @@ Namespace UserInterface
                 End Try
             End If
 
+            Me.RefreshQueueStatus()
             Me.UpdateAddSongButtonState()
 
         End Sub
@@ -2396,24 +2402,6 @@ Namespace UserInterface
             Else
                 Me.TextBox_Dir.Text = "  " & WindowsPathValidator.GetDirectoryName(currentFile)
                 Me.TextBox_File.Text = "  " & WindowsPathValidator.GetFileName(currentFile)
-
-                If Me.IsSongQueued(currentFile, Nothing) Then
-                    Dim destination As String = Me.ComboBox_Sendto.Text
-                    Me.Label_Status.Text = If(destination.Length > 0 AndAlso Me.IsSongQueued(currentFile, destination),
-                                              $"Already queued for {destination.Trim()}", "Queued for another destination")
-                    Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9))
-                    If Not Me.isSendingFiles Then
-                        TaskbarHelper.CurrentValue = TaskbarHelper.MaximumValue
-                        TaskbarHelper.Status = TaskbarProgressBarState.Normal
-                    End If
-                Else
-                    Me.Label_Status.Text = "Song is ready to add"
-                    Me.Label_Status.ForeColor = Appearance.ThemePalette.Accent
-                    If Not Me.isSendingFiles Then
-                        TaskbarHelper.CurrentValue = 0
-                        TaskbarHelper.Status = TaskbarProgressBarState.NoProgress
-                    End If
-                End If
             End If
 
             Me.SynchronizeTrackPosition()
@@ -2476,6 +2464,31 @@ Namespace UserInterface
 
         End Sub
 
+        ''' <summary>Updates the status for the current local track and selected destination.</summary>
+        Private Sub RefreshQueueStatus()
+            If Not Me.winampFileIsLocal Then Return
+
+            Dim destination As String = Me.ComboBox_Sendto.Text
+            Dim queuedDestinations As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            For Each item As ListViewItem In Me.ListView_Monitor.Items
+                If String.Equals(item.SubItems(1).Text, Me.winampFile, StringComparison.OrdinalIgnoreCase) Then
+                    queuedDestinations.Add(item.SubItems(2).Text)
+                End If
+            Next
+
+            Dim queuedHere As Boolean = queuedDestinations.Contains(destination)
+            Me.Label_Status.Text = QueueStatus.GetText(destination, queuedDestinations)
+            Me.Label_Status.ForeColor = If(queuedHere,
+                                           If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9)),
+                                           Appearance.ThemePalette.Accent)
+
+            If Not Me.isSendingFiles Then
+                Dim queuedAnywhere As Boolean = queuedDestinations.Count > 0
+                TaskbarHelper.CurrentValue = If(queuedAnywhere, TaskbarHelper.MaximumValue, 0)
+                TaskbarHelper.Status = If(queuedAnywhere, TaskbarProgressBarState.Normal, TaskbarProgressBarState.NoProgress)
+            End If
+        End Sub
+
         ''' <summary>
         ''' Enables or disables the "Add song" button depending on the current state.
         ''' </summary>
@@ -2492,7 +2505,7 @@ Namespace UserInterface
         ''' Determines whether a song is already in the monitor list.
         ''' </summary>
         ''' <param name="songFile">The full path of the song (exact, case-insensitive match).</param>
-        ''' <param name="destination">The destination to match; <see langword="Nothing"/> to match any destination.</param>
+        ''' <param name="destination">The exact destination to match, using a case-insensitive comparison.</param>
         ''' <returns><see langword="True"/> if the song is queued; otherwise, <see langword="False"/>.</returns>
         '''
         ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
@@ -2509,7 +2522,7 @@ Namespace UserInterface
             ' Exact comparison: ListView.FindItemWithText performed a PREFIX search over all the columns.
             For Each item As ListViewItem In Me.ListView_Monitor.Items
                 If String.Equals(item.SubItems(1).Text, songFile, StringComparison.OrdinalIgnoreCase) AndAlso
-                   (destination Is Nothing OrElse String.Equals(item.SubItems(2).Text, destination, StringComparison.OrdinalIgnoreCase)) Then
+                   String.Equals(item.SubItems(2).Text, destination, StringComparison.OrdinalIgnoreCase) Then
                     Return True
                 End If
             Next
@@ -2697,6 +2710,7 @@ Namespace UserInterface
             If Me.ListView_Monitor.Items.Count <> 0 Then
                 Me.Enable_Controls({Me.Button_Send})
             End If
+            Me.RefreshQueueStatus()
             Me.UpdateAddSongButtonState()
 
             Me.ListView_Monitor.Enable_UndoRedo_Manager = True
@@ -2913,6 +2927,7 @@ Namespace UserInterface
             End If
 
             Me.RemapMonitorDestinations()
+            Me.RefreshQueueStatus()
             Me.UpdateAddSongButtonState()
 
         End Sub
@@ -3171,10 +3186,9 @@ Namespace UserInterface
                     Select Case Me.Label_Status.Text
                         Case "Not running", "  Current track is not a local file"
                             Me.Label_Status.ForeColor = Appearance.ThemePalette.ErrorText
-                        Case "Song is ready to add"
-                            Me.Label_Status.ForeColor = Appearance.ThemePalette.Accent
                         Case Else
-                            Me.Label_Status.ForeColor = Appearance.ThemePalette.Text
+                            Me.Label_Status.ForeColor = If(Me.Label_Status.Text.StartsWith(QueueStatus.ReadyText, StringComparison.Ordinal),
+                                                           Appearance.ThemePalette.Accent, Appearance.ThemePalette.Text)
                     End Select
                 Case Else
                     Throw New ArgumentOutOfRangeException(NameOf(themeIndex), themeIndex, "Unknown theme.")
