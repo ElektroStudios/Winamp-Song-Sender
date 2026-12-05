@@ -106,9 +106,9 @@ Originally developed around year 2013, this project remained a private, closed-s
 
 ### Customize playback
 
-Choose one of 14 layouts from the footer. Layout 1 is selected on first launch. The seven pairs let you compare alternative positions for the playback controls. In compact mode, the layout selector sits between **Top most window** and **Expand**.
+Choose one of 16 layouts from the footer. Layout 1 is selected on first launch. The eight pairs let you compare alternative positions for the playback controls. In compact mode, the layout selector sits between **Top most window** and **Expand**. Undo and Redo sit beside Send in compact mode.
 
-**Show details** is checked by default on Main. Clear it to hide File, Dir and Info and shorten the window. Compact mode always displays audio information under the title. **Show filenames only** changes how queue entries are displayed while keeping the full source paths.
+**Show details** is checked by default on Main. Clear it to hide File, Dir and Info and shorten the window across all tabs. Compact mode always displays audio information under the title. **Show filenames only** changes how queue entries are displayed while keeping the full source paths.
 
 Click a scrolling title to pause or resume, double-click to restart or drag to read a specific part. Enable **Skip to the next song when seeking to the end** in Options to advance once at the right endpoint with the mouse or wheel. Seeking to the beginning stays on the current track.
 

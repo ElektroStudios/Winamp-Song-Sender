@@ -1,6 +1,6 @@
 ---
 name: winamp-song-sender
-description: Maintain Winamp Song Sender (VB.NET net48 WinForms), including Winamp IPC and playback monitoring, destination collections, queued song copying, recovery and INI persistence, 14 playback layouts, compact audio, gTrackBar input, eight themes, buffered native painting, undo/redo, and the xUnit v3 net48/net10 test suite. Use for implementation, debugging, review, tests and release preparation.
+description: Maintain Winamp Song Sender (VB.NET net48 WinForms), including Winamp IPC and playback monitoring, destination collections, queued song copying, recovery and INI persistence, 16 playback layouts, compact audio, gTrackBar input, eight themes, buffered native painting, undo/redo, and the xUnit v3 net48/net10 test suite. Use for implementation, debugging, review, tests and release preparation.
 ---
 
 # Winamp Song Sender

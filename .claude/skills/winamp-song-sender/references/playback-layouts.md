@@ -8,11 +8,12 @@ Use PlaybackChoice.Menu for display order and PlaybackLayout for permanent Contr
 | --- | --- | --- |
 | 1 / 2 | 8 / 4 | Swap the seek row and transport row. Align painted endpoints. |
 | 3 / 4 | 1 / 6 | Wide row with the percentage beside volume. Destination spans a separate row. |
-| 5 / 6 | 2 / 3 | Swap fader sides around a fixed transport and seek group. Seek caps align with the outer buttons. |
-| 7 / 8 | 0 / 7 | Transport on opposite sides of two equal visible rails. |
-| 9 / 10 | 5 / 12 | Center transport below or above two equal visible rails. |
-| 11 / 12 | 9 / 13 | Move the long seek row above or below the other controls. Match right rail ends. |
-| 13 / 14 | 10 / 11 | Full-width variants of the mirrored rows with Destination below. |
+| 5 / 6 | 10 / 11 | Full-width variants of the mirrored rows with Destination below. |
+| 7 / 8 | 2 / 14 | Right volume fader. Seek and elapsed time above or below transport. |
+| 9 / 10 | 3 / 15 | Left volume fader. Seek and elapsed time above or below transport. |
+| 11 / 12 | 0 / 7 | Transport on opposite sides of two equal visible rails. |
+| 13 / 14 | 5 / 12 | Center transport below or above two equal visible rails. |
+| 15 / 16 | 9 / 13 | Move the long seek row above or below the other controls. Match right rail ends. |
 
 - PlaybackPlan uses real button sizes, TextRenderer measurements, available width and DPI. PositionPlaybackControls applies the plan. Assign orientation before SliderSize. gTrackBar 1.0.8 swaps dimensions internally. Seek uses 29 × 10, volume 7 × 13 horizontally and 13 × 7 vertically. Notification volume is horizontal.
 - Match visible strokes rather than outer control rectangles. PlaybackRail.Indent uses CInt(length / 2.0R) + 5, including midpoint-to-even rounding. Account for round caps and the final pixel in travel. Do not stretch thumbs to fix spacing. Keep the Next button clear of the vertical fader.

@@ -266,7 +266,7 @@ Namespace UserInterface
             '
             'Label_About_Version
             '
-            Me.Label_About_Version.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.Label_About_Version.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.Label_About_Version.Font = New System.Drawing.Font("Segoe UI", 20.0!)
             Me.Label_About_Version.Location = New System.Drawing.Point(403, 178)
             Me.Label_About_Version.Name = "Label_About_Version"
@@ -277,7 +277,7 @@ Namespace UserInterface
             '
             'Label_About_Copyrigth
             '
-            Me.Label_About_Copyrigth.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.Label_About_Copyrigth.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.Label_About_Copyrigth.Location = New System.Drawing.Point(405, 274)
             Me.Label_About_Copyrigth.Name = "Label_About_Copyrigth"
             Me.Label_About_Copyrigth.Size = New System.Drawing.Size(390, 26)
@@ -286,7 +286,7 @@ Namespace UserInterface
             '
             'Label_About_Autor
             '
-            Me.Label_About_Autor.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.Label_About_Autor.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.Label_About_Autor.Font = New System.Drawing.Font("Segoe UI", 12.0!)
             Me.Label_About_Autor.Location = New System.Drawing.Point(405, 237)
             Me.Label_About_Autor.Name = "Label_About_Autor"
@@ -297,7 +297,7 @@ Namespace UserInterface
             'LinkLabel_WinAmp
             '
             Me.LinkLabel_WinAmp.ActiveLinkColor = System.Drawing.Color.FromArgb(CType(CType(209, Byte), Integer), CType(CType(147, Byte), Integer), CType(CType(58, Byte), Integer))
-            Me.LinkLabel_WinAmp.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.LinkLabel_WinAmp.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.LinkLabel_WinAmp.Font = New System.Drawing.Font("Segoe UI", 10.0!)
             Me.LinkLabel_WinAmp.LinkColor = System.Drawing.Color.DarkSeaGreen
             Me.LinkLabel_WinAmp.Location = New System.Drawing.Point(562, 323)
@@ -312,7 +312,7 @@ Namespace UserInterface
             'LinkLabel_GitHub
             '
             Me.LinkLabel_GitHub.ActiveLinkColor = System.Drawing.Color.FromArgb(CType(CType(209, Byte), Integer), CType(CType(147, Byte), Integer), CType(CType(58, Byte), Integer))
-            Me.LinkLabel_GitHub.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.LinkLabel_GitHub.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.LinkLabel_GitHub.Font = New System.Drawing.Font("Segoe UI", 10.0!)
             Me.LinkLabel_GitHub.LinkColor = System.Drawing.Color.DarkSeaGreen
             Me.LinkLabel_GitHub.Location = New System.Drawing.Point(405, 323)
@@ -326,7 +326,7 @@ Namespace UserInterface
             '
             'PictureBox_About
             '
-            Me.PictureBox_About.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.PictureBox_About.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.PictureBox_About.BackgroundImage = Global.Winamp_Song_Sender.My.Resources.Resources.Electro
             Me.PictureBox_About.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom
             Me.PictureBox_About.Location = New System.Drawing.Point(178, 172)
@@ -355,7 +355,7 @@ Namespace UserInterface
             '
             'GroupBox_NotificationSounds
             '
-            Me.GroupBox_NotificationSounds.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.GroupBox_NotificationSounds.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.GroupBox_NotificationSounds.Controls.Add(Me.CheckBox_Play_Sound_Error)
             Me.GroupBox_NotificationSounds.Controls.Add(Me.CheckBox_Play_Sound_Success)
             Me.GroupBox_NotificationSounds.Controls.Add(Me.Label_Options_Volume)
@@ -471,7 +471,7 @@ Namespace UserInterface
             '
             'GroupBox_OptionsFile
             '
-            Me.GroupBox_OptionsFile.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.GroupBox_OptionsFile.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.GroupBox_OptionsFile.Controls.Add(Me.CheckBox_Make_Dirs)
             Me.GroupBox_OptionsFile.Controls.Add(Me.CheckBox_Overwrite_Files)
             Me.GroupBox_OptionsFile.Font = New System.Drawing.Font("Segoe UI", 10.125!)
@@ -511,7 +511,7 @@ Namespace UserInterface
             '
             'GroupBox_Hotkeys
             '
-            Me.GroupBox_Hotkeys.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.GroupBox_Hotkeys.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.GroupBox_Hotkeys.Controls.Add(Me.ComboBox_Hotkey_AddSong)
             Me.GroupBox_Hotkeys.Controls.Add(Me.Label_Hotkey_AddSong)
             Me.GroupBox_Hotkeys.Controls.Add(Me.Label_Hotkey_Next)
@@ -685,7 +685,7 @@ Namespace UserInterface
             '
             'GroupBox_OptionsOther
             '
-            Me.GroupBox_OptionsOther.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.GroupBox_OptionsOther.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.GroupBox_OptionsOther.Controls.Add(Me.PictureBox_GridlineColor)
             Me.GroupBox_OptionsOther.Controls.Add(Me.Label_GridlineColor)
             Me.GroupBox_OptionsOther.Controls.Add(Me.CheckBox_HideGridLines)
@@ -733,7 +733,7 @@ Namespace UserInterface
             '
             'CheckBox_Save_Options
             '
-            Me.CheckBox_Save_Options.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.CheckBox_Save_Options.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.CheckBox_Save_Options.AutoSize = True
             Me.CheckBox_Save_Options.Cursor = System.Windows.Forms.Cursors.Hand
             Me.CheckBox_Save_Options.ForeColor = System.Drawing.Color.LightGray
@@ -746,7 +746,7 @@ Namespace UserInterface
             '
             'GroupBox_OptionsMonitor
             '
-            Me.GroupBox_OptionsMonitor.Anchor = System.Windows.Forms.AnchorStyles.None
+            Me.GroupBox_OptionsMonitor.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.CheckBox_AdvanceOnSeekEnd)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.Label_MonitorInterval_Value)
             Me.GroupBox_OptionsMonitor.Controls.Add(Me.NumericUpDown_MonitorInterval)

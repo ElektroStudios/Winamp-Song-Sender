@@ -44,7 +44,7 @@ On a non-Windows host with the required SDK, run the last command only as the po
 
 ## Required checks for affected features
 
-1. Run portable geometry tests at 96, 106, 120, 144, 168 and 192 DPI where applicable. Check the seven pairs, full-width and narrow cases, thumb travel, reversed vertical mapping, overlap and clipping. Repeated toggles must preserve height after manual resizing.
+1. Run portable geometry tests at 96, 106, 120, 144, 168 and 192 DPI where applicable. Check the eight pairs, full-width and narrow cases, thumb travel, reversed vertical mapping, overlap and clipping. Repeated toggles must preserve height after manual resizing.
 2. On Windows, run STA controls with real handles. Toggle Show details in Main, change layouts, switch tabs and enter compact with both states. Audio stays visible under the compact title. Expand and verify the previous state, queue bounds, minimum size and maximized restoration. Restart with saved settings on and off.
 3. Exercise all palettes with rapid selector wheel input, focus leaving the tab strip and handle recreation. Check title bar updates without minimizing, combo arrows, text selection, enabled and disabled icons, text contrast and paint artifacts on Windows 10 and 11. Inspect GUI resource counts across repeated transitions.
 4. Test wheel detents, overshoot, release outside the control, a delayed sample and a subsequent song. Confirm no Next on left, polling, disabled preference or simple layout changes. Test the capture-loss path and title click, double-click and drag independently.

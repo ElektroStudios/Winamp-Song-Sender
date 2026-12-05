@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- Winamp Song Sender 2.5.0 uses AssemblyVersion and AssemblyFileVersion 2.5.0.0. Main and About use the first three components. Confirm these values against the working tree before any release.
+- Winamp Song Sender 2.5.1 uses AssemblyVersion and AssemblyFileVersion 2.5.1.0. Main and About use the first three components. Confirm these values against the working tree before any release.
 - `Source/Winamp Song Sender.sln` contains a classic application and SDK-style tests. Core is part of the application. The source, project files and active resource references define runtime behavior. Reconcile the README, changelog and CI with that baseline without assuming an archive represents a complete Git checkout.
 - Respect existing line endings, BOM and .gitattributes. Preserve user changes, local gTrackBar references and the designer/resx relationship. Do not package local notes, temporary build overrides, bin/obj or user data.
 

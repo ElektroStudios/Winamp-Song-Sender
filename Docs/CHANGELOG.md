@@ -1,6 +1,17 @@
 ﻿# Winamp Song Sender Change Log 📋
 
-## v2.5.0 *(current)* 🆕
+## v2.5.1 *(current)* 🆕
+
+#### 🚀 Features:
+ -  Added Undo and Redo immediately to the left of Send in compact mode.
+ -  Added Layouts 8 and 10 with playback buttons above the seek bar and time readout. They mirror Layouts 7 and 9, respectively, with volume on the right or left.
+ -  Grouped the four full-width layouts at positions 3–6. Previous Layouts 13 and 14 are now 5 and 6. Saved layouts retain their original arrangement.
+ -  Show the application name, three-part version and process architecture in the title bar, including during file transfers.
+
+#### 🛠️ Fixes:
+ -  Keep the window height consistent across tabs when Show details is off. Directory Manager shrinks its list from the bottom, Options moves its panels up and About centers its content.
+
+## v2.5.0
 
 #### 🚀 Features:
  -  Choose from 14 playback layouts in seven pairs. Layout 1 is the default. Switch layouts in Main or compact mode without widening the compact window. Saved preferences continue to select the same arrangement after renumbering.

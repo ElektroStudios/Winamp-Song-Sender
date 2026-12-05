@@ -133,7 +133,11 @@ Namespace UserInterface
         ''' <summary>
         ''' The application title shown in the window caption when no operation is in progress.
         ''' </summary>
-        Private Const ApplicationTitle As String = "Winamp Song Sender"
+        Private Shared ReadOnly Property ApplicationTitle As String
+            Get
+                Return $"{My.Application.Info.Title} {My.Application.Info.Version.ToString(3)} ({IntPtr.Size * 8}-bit)"
+            End Get
+        End Property
 
         ''' <summary>
         ''' The name of the recovery file (stored next to the executable).
@@ -312,8 +316,8 @@ Namespace UserInterface
         Private Sub Main_Load(sender As Object, e As EventArgs) _
         Handles MyBase.Load
 
-            Me.Text = $"{My.Application.Info.Title} {My.Application.Info.Version.ToString(3)}"
-            Me.Label_About_Version.Text = Me.Text
+            Me.Text = ApplicationTitle
+            Me.Label_About_Version.Text = $"{My.Application.Info.Title} {My.Application.Info.Version.ToString(3)}"
 
             AddHandler Me.GroupBox_Destination.ClientSizeChanged, AddressOf Me.DestinationSizeChanged
             Me.restoringPreferences = True
@@ -334,6 +338,8 @@ Namespace UserInterface
             Me.expandedMinimumHeight = Me.MinimumSize.Height
             AddHandler Me.CheckBox_ShowDetails.CheckedChanged, AddressOf Me.ShowDetailsChanged
             AddHandler Me.TabControl1.SelectedIndexChanged, AddressOf Me.DetailsPageChanged
+            AddHandler Me.TabPage_Options.SizeChanged, AddressOf Me.CenterPageContent
+            AddHandler Me.TabPage_About.SizeChanged, AddressOf Me.CenterPageContent
             AddHandler Me.Resize, AddressOf Me.DetailsWindowResized
             Me.ApplyMainDetails()
             Me.Load_Directories()
@@ -606,7 +612,7 @@ Namespace UserInterface
                 Next
                 seek.Bounds = plan.Seek
                 volume.Bounds = plan.Volume
-                timeLabel.TextAlign = If(layout = PlaybackLayout.Winamp, ContentAlignment.MiddleRight, ContentAlignment.MiddleLeft)
+                timeLabel.TextAlign = If(layout = PlaybackLayout.Winamp OrElse layout = PlaybackLayout.WinampSeekBelow, ContentAlignment.MiddleRight, ContentAlignment.MiddleLeft)
                 timeLabel.Bounds = plan.Elapsed
                 volumeLabel.TextAlign = ContentAlignment.MiddleLeft
                 volumeLabel.Bounds = plan.Percent
@@ -631,11 +637,40 @@ Namespace UserInterface
             Me.SaveSettingsIfEnabled()
         End Sub
 
-        ''' <summary>Restores full height for pages that require the original working area.</summary>
+        ''' <summary>Updates the footer and selected page within the current frame.</summary>
         ''' <param name="sender">The main tab control.</param>
         ''' <param name="e">Selection notification.</param>
         Private Sub DetailsPageChanged(sender As Object, e As EventArgs)
-            Me.ApplyMainDetails()
+            If Me.changingMode OrElse Me.compactMode Then Return
+            Me.CheckBox_ShowDetails.Visible = Me.TabControl1.SelectedTab Is Me.TabPage_Monitor
+            If Me.TabControl1.SelectedTab Is Me.TabPage_Monitor Then
+                Me.ArrangeMonitorRows(Me.SelectedPlaybackLayout)
+            ElseIf Me.TabControl1.SelectedTab Is Me.TabPage_Options OrElse Me.TabControl1.SelectedTab Is Me.TabPage_About Then
+                Me.CenterPageContent(Me.TabControl1.SelectedTab, EventArgs.Empty)
+            End If
+        End Sub
+
+        ''' <summary>Centers the existing page controls as one block, preserving their relative positions.</summary>
+        ''' <param name="sender">Options or About page.</param>
+        ''' <param name="e">Page size notification.</param>
+        Private Sub CenterPageContent(sender As Object, e As EventArgs)
+            Dim page As TabPage = DirectCast(sender, TabPage)
+            If page.Controls.Count = 0 OrElse page.ClientSize.IsEmpty Then Return
+            Dim area As Rectangle = page.Controls(0).Bounds
+            For Each item As Control In page.Controls
+                area = Rectangle.Union(area, item.Bounds)
+            Next
+            Dim dx As Integer = (page.ClientSize.Width - area.Width) \ 2 - area.Left
+            Dim dy As Integer = (page.ClientSize.Height - area.Height) \ 2 - area.Top
+            If dx = 0 AndAlso dy = 0 Then Return
+            page.SuspendLayout()
+            Try
+                For Each item As Control In page.Controls
+                    item.Location = New Point(item.Left + dx, item.Top + dy)
+                Next
+            Finally
+                page.ResumeLayout(False)
+            End Try
         End Sub
 
         ''' <summary>Reconciles a preference changed while maximized after Windows restores the frame.</summary>
@@ -644,7 +679,7 @@ Namespace UserInterface
         Private Sub DetailsWindowResized(sender As Object, e As EventArgs)
             If Me.sizingDetails OrElse Me.changingMode OrElse Me.compactMode OrElse
                Me.WindowState <> FormWindowState.Normal OrElse Not Me.IsHandleCreated Then Return
-            Dim collapse As Boolean = Me.TabControl1.SelectedTab Is Me.TabPage_Monitor AndAlso Not Me.CheckBox_ShowDetails.Checked
+            Dim collapse As Boolean = Not Me.CheckBox_ShowDetails.Checked
             If collapse <> (Me.removedHeight > 0) Then Me.BeginInvoke(New MethodInvoker(AddressOf Me.ApplyMainDetails))
         End Sub
 
@@ -653,7 +688,7 @@ Namespace UserInterface
             If Me.compactMode OrElse Me.changingMode OrElse Me.sizingDetails OrElse Me.IsDisposed OrElse Me.Disposing Then Return
             Dim onMain As Boolean = Me.TabControl1.SelectedTab Is Me.TabPage_Monitor
             Dim show As Boolean = Me.CheckBox_ShowDetails.Checked
-            Dim plan As New MainDetailsPlan(onMain AndAlso Not show, Me.expandedPlaybackTop, Me.TextBox_File.Top,
+            Dim plan As New MainDetailsPlan(Not show, Me.expandedPlaybackTop, Me.TextBox_File.Top,
                                             Me.Height, Me.removedHeight, Me.expandedMinimumHeight)
             Me.sizingDetails = True
             Try
@@ -662,14 +697,17 @@ Namespace UserInterface
                                              Me.TextBox_Dir, Me.Label1, Me.Label_Info_Value}
                     item.Visible = show
                 Next
-                If Me.WindowState = FormWindowState.Normal AndAlso plan.Offset <> Me.removedHeight Then
+                If Me.WindowState = FormWindowState.Normal AndAlso (plan.Offset > 0) <> (Me.removedHeight > 0) Then
                     Dim fullHeight As Integer = Me.Height + Me.removedHeight
-                    Me.MinimumSize = New Size(Me.MinimumSize.Width, plan.MinimumHeight)
+                    Dim chrome As Integer = Me.Height - Me.TabControl1.DisplayRectangle.Height
+                    Dim optionsHeight As Integer = Me.CheckBox_Save_Options.Bottom - Me.GroupBox_OptionsMonitor.Top
+                    Dim minimum As Integer = Math.Max(plan.MinimumHeight, chrome + optionsHeight + CInt(16 * Me.DeviceDpi / 96.0R))
+                    Me.MinimumSize = New Size(Me.MinimumSize.Width, minimum)
                     Me.Height = plan.Height
                     Me.removedHeight = fullHeight - Me.Height
                 End If
+                Me.GroupBox_WACC.Top = plan.PlaybackTop
                 If onMain Then
-                    Me.GroupBox_WACC.Top = plan.PlaybackTop
                     Me.ArrangeMonitorRows(Me.SelectedPlaybackLayout)
                 End If
             Finally
@@ -706,7 +744,8 @@ Namespace UserInterface
             Me.TabPage_Monitor.PerformLayout()
 
             Dim controls As Control() = {Me.SongTitleLabel, Me.Label_Info_Value, Me.GroupBox_WACC,
-                                         Me.Label_Status, Me.Button_Send, Me.GroupBox_Destination}
+                                         Me.Label_Status, Me.Button_Undo_Monitor, Me.Button_Redo_Monitor,
+                                         Me.Button_Send, Me.GroupBox_Destination}
             Me.normalMonitorLayout.Clear()
             For Each item As Control In controls
                 Me.normalMonitorLayout.Add(New MonitorControlLayout(item))
@@ -756,7 +795,9 @@ Namespace UserInterface
                 Me.GroupBox_WACC.Location = New Point(margin, y)
                 Me.GroupBox_WACC.TabIndex = 1
                 Me.GroupBox_Destination.TabIndex = 2
-                Me.Button_Send.TabIndex = 4
+                Me.Button_Undo_Monitor.TabIndex = 3
+                Me.Button_Redo_Monitor.TabIndex = 4
+                Me.Button_Send.TabIndex = 5
                 Me.Label_Status.TextAlign = ContentAlignment.MiddleLeft
 
                 Me.Panel_WindowOptions.Dock = DockStyle.Top
@@ -824,7 +865,11 @@ Namespace UserInterface
                 Dim buttonLeft As Integer = Me.GroupBox_Destination.Left + Me.Button_Add_Song.Left
                 Dim y As Integer = Me.GroupBox_Destination.Bottom + gap
                 Dim statusHeight As Integer = Math.Max(Me.Button_Send.Height, Me.Label_Status.Font.Height * 2 + gap)
-                Me.Label_Status.SetBounds(margin, y, buttonLeft - margin - gap, statusHeight)
+                Dim redoLeft As Integer = buttonLeft - gap - Me.Button_Redo_Monitor.Width
+                Dim undoLeft As Integer = redoLeft - gap - Me.Button_Undo_Monitor.Width
+                Me.Button_Undo_Monitor.Location = New Point(undoLeft, y + (Me.Button_Send.Height - Me.Button_Undo_Monitor.Height) \ 2)
+                Me.Button_Redo_Monitor.Location = New Point(redoLeft, y + (Me.Button_Send.Height - Me.Button_Redo_Monitor.Height) \ 2)
+                Me.Label_Status.SetBounds(margin, y, undoLeft - margin - gap, statusHeight)
                 Me.Button_Send.SetBounds(buttonLeft, y, Me.Button_Add_Song.Width, Me.Button_Send.Height)
                 Me.ClientSize = New Size(contentWidth + 2 * margin, Me.Panel_WindowOptions.Height + y + statusHeight + margin)
             Finally
@@ -2625,7 +2670,7 @@ Namespace UserInterface
             TaskbarHelper.CurrentValue += 1
 
             Dim percentage As Double = DisplayFormatter.CalculatePercentage(TaskbarHelper.CurrentValue, TaskbarHelper.MaximumValue, keepDecimals:=False)
-            Me.Text = $"{TaskbarHelper.CurrentValue}/{TaskbarHelper.MaximumValue} files. {percentage}%"
+            Me.Text = $"{ApplicationTitle} - {TaskbarHelper.CurrentValue}/{TaskbarHelper.MaximumValue} files. {percentage}%"
 
         End Sub
 

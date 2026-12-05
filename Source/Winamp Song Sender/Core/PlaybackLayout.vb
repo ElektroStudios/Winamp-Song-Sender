@@ -24,6 +24,8 @@ Namespace Core
         TransportAboveStack = 12
         ''' <summary>Places the long seek rail beneath the transport row.</summary>
         LongSeekBelow = 13
+        WinampSeekBelow = 14
+        LeftFaderSeekBelow = 15
     End Enum
 
     ''' <summary>Associates one editable menu caption with its permanent layout identifier.</summary>
@@ -47,16 +49,18 @@ Namespace Core
                 New PlaybackChoice(PlaybackLayout.SeekBelow, "Layout 2"),
                 New PlaybackChoice(PlaybackLayout.WideStrip, "Layout 3"),
                 New PlaybackChoice(PlaybackLayout.CenterTransport, "Layout 4"),
-                New PlaybackChoice(PlaybackLayout.Winamp, "Layout 5"),
-                New PlaybackChoice(PlaybackLayout.LeftFader, "Layout 6"),
-                New PlaybackChoice(PlaybackLayout.CloseControls, "Layout 7"),
-                New PlaybackChoice(PlaybackLayout.RightTransport, "Layout 8"),
-                New PlaybackChoice(PlaybackLayout.Stacked, "Layout 9"),
-                New PlaybackChoice(PlaybackLayout.TransportAboveStack, "Layout 10"),
-                New PlaybackChoice(PlaybackLayout.LongSeek, "Layout 11"),
-                New PlaybackChoice(PlaybackLayout.LongSeekBelow, "Layout 12"),
-                New PlaybackChoice(PlaybackLayout.WideSeekAbove, "Layout 13"),
-                New PlaybackChoice(PlaybackLayout.WideSeekBelow, "Layout 14")
+                New PlaybackChoice(PlaybackLayout.WideSeekAbove, "Layout 5"),
+                New PlaybackChoice(PlaybackLayout.WideSeekBelow, "Layout 6"),
+                New PlaybackChoice(PlaybackLayout.Winamp, "Layout 7"),
+                New PlaybackChoice(PlaybackLayout.WinampSeekBelow, "Layout 8"),
+                New PlaybackChoice(PlaybackLayout.LeftFader, "Layout 9"),
+                New PlaybackChoice(PlaybackLayout.LeftFaderSeekBelow, "Layout 10"),
+                New PlaybackChoice(PlaybackLayout.CloseControls, "Layout 11"),
+                New PlaybackChoice(PlaybackLayout.RightTransport, "Layout 12"),
+                New PlaybackChoice(PlaybackLayout.Stacked, "Layout 13"),
+                New PlaybackChoice(PlaybackLayout.TransportAboveStack, "Layout 14"),
+                New PlaybackChoice(PlaybackLayout.LongSeek, "Layout 15"),
+                New PlaybackChoice(PlaybackLayout.LongSeekBelow, "Layout 16")
             }
         End Function
 
@@ -95,7 +99,7 @@ Namespace Core
         Friend Function ReadLayout(path As String) As PlaybackLayout
             Dim raw As String = Nothing
             If Not INI_Manager.TryGet_Value(path, "ControllerLayout", raw) Then Return DefaultLayout
-            Return CType(SettingValueParser.ParseInt32("ControllerLayout", raw, 0, CInt(PlaybackLayout.LongSeekBelow)), PlaybackLayout)
+            Return CType(SettingValueParser.ParseInt32("ControllerLayout", raw, 0, CInt(PlaybackLayout.LeftFaderSeekBelow)), PlaybackLayout)
         End Function
 
         ''' <summary>Reads the opt-in end-of-track action from a saved profile.</summary>
@@ -312,7 +316,9 @@ Namespace Core
             Dim tw As Integer = time.Width
             Dim pw As Integer = level.Width
             Dim readout As Integer = Math.Max(tw, pw)
-            Vertical = id = PlaybackLayout.Winamp OrElse id = PlaybackLayout.LeftFader
+            Dim lowerSeek As Boolean = id = PlaybackLayout.WinampSeekBelow OrElse id = PlaybackLayout.LeftFaderSeekBelow
+            Dim leftFader As Boolean = id = PlaybackLayout.LeftFader OrElse id = PlaybackLayout.LeftFaderSeekBelow
+            Vertical = lowerSeek OrElse leftFader OrElse id = PlaybackLayout.Winamp
             Select Case id
                 Case PlaybackLayout.WideStrip, PlaybackLayout.CenterTransport
                     by = CInt(27 * scale)
@@ -329,17 +335,18 @@ Namespace Core
                         Seek = New Rectangle(bx + bw + pad, by, seekWidth, rail)
                         Elapsed = Beside(Seek, time, gap)
                     End If
-                Case PlaybackLayout.Winamp, PlaybackLayout.LeftFader
+                Case PlaybackLayout.Winamp, PlaybackLayout.LeftFader, PlaybackLayout.WinampSeekBelow, PlaybackLayout.LeftFaderSeekBelow
                     ' Match the painted four-pixel rail, including its round caps, to the buttons.
                     Dim inset As Integer = railInset
                     Dim vh As Integer = by + bh - top + PlaybackRail.Indent(PlaybackRail.VerticalVolumeThumb.Height) - 2 + 1
                     Dim seekWidth As Integer = bw + 2 * inset + 1
                     Dim space As Integer = Math.Max(gap, CInt(20 * scale) - inset - 1)
-                    Dim leftFader As Boolean = id = PlaybackLayout.LeftFader
+                    Dim seekY As Integer = If(lowerSeek, top + bh + pad, top)
+                    If lowerSeek Then by = top
                     Dim side As Integer = Math.Max(tw + 1, rail + gap + pw + space)
                     Dim narrow As Boolean = compact AndAlso 2 * (pad + side) + seekWidth > fullWidth
                     Dim seekX As Integer = If(compact, (fullWidth - seekWidth) \ 2, pad + side)
-                    Seek = New Rectangle(seekX, top, seekWidth, rail)
+                    Seek = New Rectangle(seekX, seekY, seekWidth, rail)
                     bx = seekX + inset
                     Volume = New Rectangle(If(leftFader, Seek.Left - space - rail, Seek.Right + space), top, rail, vh)
                     If narrow Then
@@ -349,7 +356,7 @@ Namespace Core
                         Percent = New Rectangle(bx + bw - pw, labelY, pw, level.Height)
                     Else
                         Elapsed = New Rectangle(If(leftFader, Seek.Right + 1, Seek.Left - tw - 1),
-                                                top + (rail - time.Height) \ 2, tw, time.Height)
+                                                seekY + (rail - time.Height) \ 2, tw, time.Height)
                         Percent = New Rectangle(If(leftFader, Volume.Left - gap - pw, Volume.Right + gap),
                                                 top + (vh - level.Height) \ 2, pw, level.Height)
                     End If
@@ -468,7 +475,7 @@ Namespace Core
         Friend ReadOnly Offset As Integer
 
         ''' <summary>Preserves any independent resizing done with the details hidden.</summary>
-        ''' <param name="collapse">Whether Main is selected with details turned off.</param>
+        ''' <param name="collapse">Whether details are turned off for the normal window.</param>
         ''' <param name="expandedTop">Original top of the playback group.</param>
         ''' <param name="firstRow">Top of the first detail input.</param>
         ''' <param name="currentHeight">Current outer window height.</param>

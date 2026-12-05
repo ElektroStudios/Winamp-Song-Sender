@@ -55,7 +55,7 @@ Namespace Global.WinampSongSender.Tests.Core
         <Fact>
         Public Sub MenuPreservesPreviousIds()
             Dim choices As PlaybackChoice() = PlaybackChoice.Menu()
-            Dim ids As Integer() = {8, 4, 1, 6, 2, 3, 0, 7, 5, 12, 9, 13, 10, 11}
+            Dim ids As Integer() = {8, 4, 1, 6, 10, 11, 2, 14, 3, 15, 0, 7, 5, 12, 9, 13}
             Assert.Equal(ids.Length, choices.Length)
             For index As Integer = 0 To ids.Length - 1
                 Assert.Equal(ids(index), CInt(choices(index).Id))
@@ -177,7 +177,7 @@ Namespace Global.WinampSongSender.Tests.Core
             End Using
         End Sub
 
-        ''' <summary>Checks all seven preset pairs at normal, enlarged and constrained compact widths.</summary>
+        ''' <summary>Checks all eight preset pairs at normal, enlarged and constrained compact widths.</summary>
         ''' <param name="dpi">Monitor resolution in dots per inch.</param>
         <Theory>
         <InlineData(96)>
@@ -205,18 +205,21 @@ Namespace Global.WinampSongSender.Tests.Core
                     Assert.Equal(a.Volume.Size, b.Volume.Size)
                     Assert.Equal(a.Percent.Size, b.Percent.Size)
                     Assert.Equal(a.Elapsed.Size, b.Elapsed.Size)
-                    If index = 4 Then
-                        Assert.Equal(a.Buttons, b.Buttons)
-                        Assert.Equal(a.Seek, b.Seek)
-                        Assert.Equal(a.Volume.Left - a.Seek.Right, b.Seek.Left - b.Volume.Right)
-                    Else
-                        Assert.NotEqual(a.Buttons.Location, b.Buttons.Location)
+                    If a.Vertical Then
+                        Assert.Equal(a.Volume, b.Volume)
+                        Assert.Equal(a.Percent, b.Percent)
+                        Assert.Equal(a.Buttons.Left, b.Buttons.Left)
+                        Assert.Equal(a.Seek.Left, b.Seek.Left)
+                        Assert.True(a.Seek.Bottom <= a.Buttons.Top)
+                        Assert.True(b.Buttons.Bottom <= b.Seek.Top)
+                        Assert.True(b.Elapsed.Top >= b.Buttons.Bottom)
                     End If
+                    Assert.NotEqual(a.Buttons.Location, b.Buttons.Location)
                     For Each plan As PlaybackPlan In {a, b}
-                        If index = 6 OrElse index = 8 Then Assert.Equal(plan.Seek.Left + 17, plan.Volume.Left + 7)
-                        If index >= 6 AndAlso index <= 10 Then Assert.Equal(plan.Seek.Right - 18, plan.Volume.Right - 8)
+                        If index = 10 OrElse index = 12 Then Assert.Equal(plan.Seek.Left + 17, plan.Volume.Left + 7)
+                        If index >= 10 AndAlso index <= 14 Then Assert.Equal(plan.Seek.Right - 18, plan.Volume.Right - 8)
                     Next
-                    If index = 8 OrElse index = 10 Then
+                    If index = 12 OrElse index = 14 Then
                         Assert.True(a.Buttons.Top >= a.Seek.Bottom)
                         Assert.True(b.Buttons.Bottom <= b.Seek.Top)
                     End If
@@ -425,7 +428,7 @@ Namespace Global.WinampSongSender.Tests.Core
         ''' <param name="raw">Untrusted text from the layout setting.</param>
         <Theory>
         <InlineData("-1")>
-        <InlineData("14")>
+        <InlineData("16")>
         <InlineData("Layout 1")>
         Public Sub RejectInvalidSavedLayout(raw As String)
             Using tmp As New TemporaryDirectory()

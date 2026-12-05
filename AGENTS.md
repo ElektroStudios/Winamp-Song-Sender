@@ -17,12 +17,12 @@ If the preferred copy is unavailable, use the identical alternative. Never load 
 - Use synthetic audio/files and fake IPC in ordinary tests; no real media library, running player, user settings or real taskbar/process effects. Respect static-only requests and report actual build/test counts and limitations.
 - Preserve uncommitted changes. Never commit, push, publish or release without explicit authorization. Keep technical copies byte-identical. Private NOTES.md is local only; never use its links as technical instructions, stage it, or copy it to shared files. Do not edit .gitignore for it.
 
-## Working on 2.5.0
+## Working on 2.5.1
 
 - Build the classic VB WinExe in `Source/Winamp Song Sender`. Use the solution and the separate `Winamp Song Sender.Tests` project. Keep Strict and Explicit On, Infer Off, English identifiers and UI, and English XML documentation for public, friend and private methods. Preserve designer resources and explicit Compile entries.
 - Read the project references before editing. Main owns events and mode transitions. Core/PlaybackLayout.vb owns persisted IDs, playback geometry, hit testing, seek policy and MainDetailsPlan. UI painting belongs to UserInterface/Appearance and UserControls/ListView_Elektro.vb.
 - Main starts on Layout 1 with Midnight and Show details enabled. The details toggle hides File, Dir and Info only on Main. Compact always shows the audio value below the title. Preserve the window width, existing control instances and saved normal geometry.
-- Check all seven layout pairs, scaled geometry and both thumb orientations. Preserve the middle of each rail as a usable mouse target. Playback polling, resets and layout changes must never issue Next or seek commands.
+- Check all eight layout pairs, scaled geometry and both thumb orientations. Preserve the middle of each rail as a usable mouse target. Playback polling, resets and layout changes must never issue Next or seek commands.
 - Keep theme selection deferred, the caption synchronized and rendering buffered. Preserve stable INI IDs and the previous settings when changing display order. New defaults are 100 ms for updates and 300 seconds for backups.
 - Run the relevant xUnit v3 targets and report actual counts per target. Perform a separate Windows visual check when possible. Record unverified risks, especially native paint, focus, rapid wheel input and live Winamp timing.
-- Keep cumulative work under `Docs/CHANGELOG.md` v2.5.0 until a version change is requested. Maintain both technical instruction trees byte-for-byte, including every new reference. Exclude private notes.
+- Keep cumulative work under `Docs/CHANGELOG.md` v2.5.1 until a version change is requested. Maintain both technical instruction trees byte-for-byte, including every new reference. Exclude private notes.
