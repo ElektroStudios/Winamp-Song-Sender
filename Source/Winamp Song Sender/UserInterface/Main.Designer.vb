@@ -791,7 +791,7 @@ Namespace UserInterface
             '
             Me.NumericUpDown_MonitorInterval.BackColor = System.Drawing.Color.FromArgb(CType(CType(20, Byte), Integer), CType(CType(20, Byte), Integer), CType(CType(20, Byte), Integer))
             Me.NumericUpDown_MonitorInterval.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
-            Me.NumericUpDown_MonitorInterval.Font = New System.Drawing.Font("Segoe UI", 10.125!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+            Me.NumericUpDown_MonitorInterval.Font = New System.Drawing.Font("Segoe UI", 10.125!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
             Me.NumericUpDown_MonitorInterval.ForeColor = System.Drawing.Color.LightGray
             Me.NumericUpDown_MonitorInterval.Location = New System.Drawing.Point(158, 171)
             Me.NumericUpDown_MonitorInterval.Maximum = New Decimal(New Integer() {9999, 0, 0, 0})
@@ -825,7 +825,7 @@ Namespace UserInterface
             '
             Me.NumericUpDown_RecoverInterval.BackColor = System.Drawing.Color.FromArgb(CType(CType(20, Byte), Integer), CType(CType(20, Byte), Integer), CType(CType(20, Byte), Integer))
             Me.NumericUpDown_RecoverInterval.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
-            Me.NumericUpDown_RecoverInterval.Font = New System.Drawing.Font("Segoe UI", 10.125!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+            Me.NumericUpDown_RecoverInterval.Font = New System.Drawing.Font("Segoe UI", 10.125!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
             Me.NumericUpDown_RecoverInterval.ForeColor = System.Drawing.Color.LightGray
             Me.NumericUpDown_RecoverInterval.Location = New System.Drawing.Point(158, 207)
             Me.NumericUpDown_RecoverInterval.Maximum = New Decimal(New Integer() {9999, 0, 0, 0})

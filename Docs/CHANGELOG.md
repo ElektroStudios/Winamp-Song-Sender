@@ -10,6 +10,7 @@
 
 #### 🛠️ Fixes:
  -  Keep the window height consistent across tabs when Show details is off. Directory Manager shrinks its list from the bottom, Options moves its panels up and About centers its content.
+ -  Replaced the Dark theme’s blue accent with a soft silver gray for better contrast.
 
 ## v2.5.0
 
