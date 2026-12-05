@@ -1,6 +1,11 @@
 ﻿# Winamp Song Sender Change Log 📋
 
-## v2.5.1 *(current)* 🆕
+## v2.5.2 *(current)* 🆕
+
+#### 🛠️ Fixes:
+ -  Preserve Unicode file names when reading the current Winamp track so queued songs can be copied with their original names.
+
+## v2.5.1
 
 #### 🚀 Features:
  -  Added Undo and Redo immediately to the left of Send in compact mode.
@@ -10,7 +15,6 @@
 
 #### 🛠️ Fixes:
  -  Keep the window height consistent across tabs when Show details is off. Directory Manager shrinks its list from the bottom, Options moves its panels up and About centers its content.
- -  Replaced the Dark theme’s blue accent with a soft silver gray for better contrast.
 
 ## v2.5.0
 

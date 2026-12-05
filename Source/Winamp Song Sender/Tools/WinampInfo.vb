@@ -58,15 +58,21 @@ Public NotInheritable Class WinampInfo
     ''' </summary>
     Private Const IPC_GETPLAYLISTFILE As Integer = 211
 
+    ''' <summary>Gets the UTF-16 file name pointer for a playlist entry.</summary>
+    Private Const IPC_GETPLAYLISTFILEW As Integer = 214
+
+    ''' <summary>Default Winamp result for an unrecognized IPC request.</summary>
+    Private Const UnsupportedIpcResult As Integer = 1
+
     ''' <summary>
     ''' <c>PROCESS_VM_READ</c> access right.
     ''' </summary>
     Private Const PROCESS_VM_READ As Integer = &H10
 
     ''' <summary>
-    ''' The maximum length, in bytes, of a file name returned by Winamp (<c>MAX_PATH</c>).
+    ''' The maximum path length to read, in encoding units, before the terminator.
     ''' </summary>
-    Private Const MaxPathBytes As Integer = 260
+    Private Const MaxPathUnits As Integer = 260
 
     ''' <summary>
     ''' <c>ERROR_PARTIAL_COPY</c> Win32 error code.
@@ -208,9 +214,13 @@ Public NotInheritable Class WinampInfo
         Dim hWnd As IntPtr = WinampInfo.GetWinampWindow()
 
         Dim index As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, IntPtr.Zero, New IntPtr(IPC_GETLISTPOS))
-        Dim remoteAddress As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILE))
-        If remoteAddress.Equals(IntPtr.Zero) Then
-            Return False
+        Dim remoteAddress As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILEW))
+        Dim isUnicode As Boolean = remoteAddress.ToInt64() <> 0 AndAlso remoteAddress.ToInt64() <> UnsupportedIpcResult
+        If Not isUnicode Then
+            remoteAddress = WinampInfo.SendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILE))
+            If remoteAddress.ToInt64() = 0 OrElse remoteAddress.ToInt64() = UnsupportedIpcResult Then
+                Return False
+            End If
         End If
 
         Dim processId As Integer
@@ -225,34 +235,56 @@ Public NotInheritable Class WinampInfo
         End If
 
         ' A NEW buffer is used on each call, so a failed read can never return the file name of a previous song.
-        Dim buffer(MaxPathBytes) As Byte
-        Dim validBytes As Integer
+        Dim buffer((MaxPathUnits + 1) * If(isUnicode, 2, 1) - 1) As Byte
+        Dim bytesRead As IntPtr = IntPtr.Zero
         Try
-            Dim bytesRead As IntPtr = IntPtr.Zero
-            If WinampInfo.ReadProcessMemory(hProcess, remoteAddress, buffer, New IntPtr(buffer.Length), bytesRead) Then
-                validBytes = buffer.Length
-            Else
+            If Not WinampInfo.ReadProcessMemory(hProcess, remoteAddress, buffer, New IntPtr(buffer.Length), bytesRead) Then
                 Dim errorCode As Integer = Marshal.GetLastWin32Error()
                 ' A partial copy is legitimate when the string lies near the end of a memory page.
                 If errorCode <> ERROR_PARTIAL_COPY OrElse bytesRead.ToInt64() <= 0 Then
                     Throw New Win32Exception(errorCode, "Cannot read the file name from the Winamp process memory.")
                 End If
-                validBytes = CInt(bytesRead.ToInt64())
             End If
         Finally
             WinampInfo.CloseHandle(hProcess)
         End Try
 
-        ' The length is measured in BYTES (until the null terminator), not in decoded characters,
-        ' so multi-byte (DBCS) code pages are decoded correctly.
-        Dim byteCount As Integer = Array.IndexOf(buffer, CByte(0), 0, validBytes)
-        If byteCount < 0 Then
-            Throw New InvalidOperationException("The file name read from the Winamp process memory is not null-terminated.")
+        result = WinampInfo.DecodePlaylistPath(buffer, bytesRead.ToInt64(), isUnicode)
+        If result.Length = 0 Then
+            result = Nothing
+            Return False
         End If
-
-        result = Encoding.Default.GetString(buffer, 0, byteCount)
         Return True
 
+    End Function
+
+    ''' <summary>Decodes a terminated playlist path from the bytes actually read.</summary>
+    ''' <param name="buffer">The bytes copied from the playlist entry.</param>
+    ''' <param name="validBytes">The number of bytes returned by the native read.</param>
+    ''' <param name="isUnicode">True for UTF-16; false for the legacy ANSI code page.</param>
+    ''' <returns>The decoded path, excluding its terminator.</returns>
+    ''' <exception cref="InvalidOperationException">The byte count is invalid or the path is unterminated.</exception>
+    Friend Shared Function DecodePlaylistPath(buffer As Byte(), validBytes As Long, isUnicode As Boolean) As String
+        If validBytes <= 0 OrElse validBytes > buffer.Length Then
+            Throw New InvalidOperationException("The file name read from Winamp has an invalid byte count.")
+        End If
+
+        Dim length As Integer = CInt(validBytes)
+        If isUnicode Then
+            ' A UTF-16 NUL can only start on a code-unit boundary.
+            For offset As Integer = 0 To length - 2 Step 2
+                If buffer(offset) = 0 AndAlso buffer(offset + 1) = 0 Then
+                    Return Encoding.Unicode.GetString(buffer, 0, offset)
+                End If
+            Next
+        Else
+            Dim terminator As Integer = Array.IndexOf(buffer, CByte(0), 0, length)
+            If terminator >= 0 Then
+                Return Encoding.Default.GetString(buffer, 0, terminator)
+            End If
+        End If
+
+        Throw New InvalidOperationException("The file name read from the Winamp process memory is not null-terminated.")
     End Function
 
     ''' <summary>

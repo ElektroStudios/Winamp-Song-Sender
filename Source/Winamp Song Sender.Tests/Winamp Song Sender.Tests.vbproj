@@ -16,8 +16,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="xunit.v3" Version="4.0.4" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
   </ItemGroup>
 
@@ -34,7 +34,8 @@
     </Reference>
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
-    <ProjectReference Include="..\Winamp Song Sender\Winamp Song Sender.vbproj" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks" />
+    <ProjectReference Include="..\Winamp Song Sender\Winamp Song Sender.vbproj"
+                      SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
@@ -45,5 +46,6 @@
     <Compile Remove="Core\HotkeySerializerTests.vb;UserControls\**;Tools\InteropAndTaskbarTests.vb;Tools\SortListViewTests.vb;Tools\TripleClickTests.vb" />
     <Compile Include="..\Winamp Song Sender\Core\*.vb" Exclude="..\Winamp Song Sender\Core\HotkeySerializer.vb" Link="Production\%(Filename)%(Extension)" />
     <Compile Include="..\Winamp Song Sender\Tools\INI_Manager.vb" Link="Production\INI_Manager.vb" />
+    <Compile Include="..\Winamp Song Sender\Tools\WinampInfo.vb" Link="Production\WinampInfo.vb" />
   </ItemGroup>
 </Project>
