@@ -110,6 +110,8 @@ Choose one of 16 layouts from the footer. Layout 1 is selected on first launch. 
 
 **Show details** is checked by default on Main. Clear it to hide File, Dir and Info and shorten the window across all tabs. Compact mode always displays audio information under the title. **Show filenames only** changes how queue entries are displayed while keeping the full source paths.
 
+**Show cover art** in Options > Personalization is enabled by default and independent of **Show details**. Embedded artwork is preferred; otherwise a matching image or a conventional cover file in the song's directory is used. Click the artwork to enlarge it. The same artwork is displayed in compact mode. No tags are modified and no network request or persistent artwork cache is used.
+
 Click a scrolling title to pause or resume, double-click to restart or drag to read a specific part. Enable **Skip to the next song when seeking to the end** in Options to advance once at the right endpoint with the mouse or wheel. Seeking to the beginning stays on the current track.
 
 Playback updates every 100 ms by default. A recovery snapshot of pending entries is scheduled every 300 seconds. Use **Remember current settings** to retain your preferences between sessions.
@@ -181,6 +183,7 @@ This work relies on the following technologies, libraries or resources:
  - [gTrackBar](https://www.codeproject.com/Articles/35104/gTrackBar-A-Custom-TrackBar-UserControl-VB-NET) by SSDiver2112 (the referenced control library is included under `Source/Winamp Song Sender/References/`)
  - [Microsoft Windows API Code Pack - Shell](https://www.nuget.org/packages/Microsoft-WindowsAPICodePack-Shell)
  - [NAudio](https://www.nuget.org/packages/NAudio)
+ - [TagLib#](https://www.nuget.org/packages/TagLibSharp) (LGPL-2.1-only; reads embedded artwork)
  - [Ookii.Dialogs.WinForms](https://www.nuget.org/packages/Ookii.Dialogs.WinForms)
  - [xUnit.net v3](https://xunit.net/) (development and testing)
 

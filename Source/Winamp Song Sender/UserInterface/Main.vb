@@ -336,6 +336,7 @@ Namespace UserInterface
             End Try
             Me.expandedPlaybackTop = Me.GroupBox_WACC.Top
             Me.expandedMinimumHeight = Me.MinimumSize.Height
+            Me.InitializeCoverArt()
             AddHandler Me.CheckBox_ShowDetails.CheckedChanged, AddressOf Me.ShowDetailsChanged
             AddHandler Me.TabControl1.SelectedIndexChanged, AddressOf Me.DetailsPageChanged
             AddHandler Me.TabPage_Options.SizeChanged, AddressOf Me.CenterPageContent
@@ -399,6 +400,7 @@ Namespace UserInterface
 
             Me.MonitorTimer.Stop()
             Me.RecoveryTimer.Stop()
+            Me.CloseCoverArt()
             Me.DisposeCurrentSound()
             Me.wave.Dispose()
 
@@ -500,7 +502,7 @@ Namespace UserInterface
             Try
                 Main.PositionPlaybackControls(Me.GroupBox_WACC, Me.GTrackBar_TrackPosition, Me.GTrackBar_Volume,
                                               Me.Label_TrackPosition, Me.Label_Volume, layout, Me.DeviceDpi,
-                                              If(Me.compactMode, Me.SongTitleLabel.Width, Me.ListView_Monitor.Width), Me.compactMode)
+                                              If(Me.compactMode, Me.compactContentWidth, Me.ListView_Monitor.Width), Me.compactMode)
             Finally
                 Me.trackBarBusy = wasBusy
             End Try
@@ -511,6 +513,7 @@ Namespace UserInterface
         ''' <param name="e">Event data supplied by the control.</param>
         Private Sub MonitorWidthChanged(sender As Object, e As EventArgs) Handles ListView_Monitor.SizeChanged
             If Me.compactMode OrElse Me.ComboBox_ControllerLayout.SelectedIndex < 0 Then Return
+            Me.ArrangeMainCoverHeader()
             If PlaybackPlan.UsesFullWidth(Me.SelectedPlaybackLayout) AndAlso
                Me.ListView_Monitor.Width <> Me.GroupBox_WACC.Width Then Me.ArrangeController(Me.SelectedPlaybackLayout)
         End Sub
@@ -678,9 +681,10 @@ Namespace UserInterface
         ''' <param name="e">Resize notification.</param>
         Private Sub DetailsWindowResized(sender As Object, e As EventArgs)
             If Me.sizingDetails OrElse Me.changingMode OrElse Me.compactMode OrElse
-               Me.WindowState <> FormWindowState.Normal OrElse Not Me.IsHandleCreated Then Return
-            Dim collapse As Boolean = Not Me.CheckBox_ShowDetails.Checked
-            If collapse <> (Me.removedHeight > 0) Then Me.BeginInvoke(New MethodInvoker(AddressOf Me.ApplyMainDetails))
+               Me.WindowState <> FormWindowState.Normal OrElse Not Me.IsHandleCreated OrElse Not Me.coverLayoutReady Then Return
+            Dim offset As Integer = If(Me.CheckBox_ShowDetails.Checked, 0,
+                                       Math.Max(0, Me.expandedPlaybackTop - Me.CoverDetailsFirstRow()))
+            If offset <> Me.appliedDetailsOffset Then Me.BeginInvoke(New MethodInvoker(AddressOf Me.ApplyMainDetails))
         End Sub
 
         ''' <summary>Moves playback to the first detail row and preserves the queue and user resizing.</summary>
@@ -688,7 +692,7 @@ Namespace UserInterface
             If Me.compactMode OrElse Me.changingMode OrElse Me.sizingDetails OrElse Me.IsDisposed OrElse Me.Disposing Then Return
             Dim onMain As Boolean = Me.TabControl1.SelectedTab Is Me.TabPage_Monitor
             Dim show As Boolean = Me.CheckBox_ShowDetails.Checked
-            Dim plan As New MainDetailsPlan(Not show, Me.expandedPlaybackTop, Me.TextBox_File.Top,
+            Dim plan As New MainDetailsPlan(Not show, Me.expandedPlaybackTop, Me.CoverDetailsFirstRow(),
                                             Me.Height, Me.removedHeight, Me.expandedMinimumHeight)
             Me.sizingDetails = True
             Try
@@ -697,15 +701,17 @@ Namespace UserInterface
                                              Me.TextBox_Dir, Me.Label1, Me.Label_Info_Value}
                     item.Visible = show
                 Next
-                If Me.WindowState = FormWindowState.Normal AndAlso (plan.Offset > 0) <> (Me.removedHeight > 0) Then
+                If Me.WindowState = FormWindowState.Normal AndAlso plan.Offset <> Me.appliedDetailsOffset Then
                     Dim fullHeight As Integer = Me.Height + Me.removedHeight
                     Dim chrome As Integer = Me.Height - Me.TabControl1.DisplayRectangle.Height
                     Dim optionsHeight As Integer = Me.CheckBox_Save_Options.Bottom - Me.GroupBox_OptionsMonitor.Top
                     Dim minimum As Integer = Math.Max(plan.MinimumHeight, chrome + optionsHeight + CInt(16 * Me.DeviceDpi / 96.0R))
                     Me.MinimumSize = New Size(Me.MinimumSize.Width, minimum)
-                    Me.Height = plan.Height
+                    Me.Height = Math.Max(minimum, plan.Height)
                     Me.removedHeight = fullHeight - Me.Height
+                    Me.appliedDetailsOffset = plan.Offset
                 End If
+                Me.ArrangeMainCoverHeader()
                 Me.GroupBox_WACC.Top = plan.PlaybackTop
                 If onMain Then
                     Me.ArrangeMonitorRows(Me.SelectedPlaybackLayout)
@@ -743,7 +749,7 @@ Namespace UserInterface
             Me.PerformLayout()
             Me.TabPage_Monitor.PerformLayout()
 
-            Dim controls As Control() = {Me.SongTitleLabel, Me.Label_Info_Value, Me.GroupBox_WACC,
+            Dim controls As Control() = {Me.SongTitleLabel, Me.Label_Info_Value, Me.PictureBox_CoverArt, Me.GroupBox_WACC,
                                          Me.Label_Status, Me.Button_Undo_Monitor, Me.Button_Redo_Monitor,
                                          Me.Button_Send, Me.GroupBox_Destination}
             Me.normalMonitorLayout.Clear()
@@ -763,9 +769,9 @@ Namespace UserInterface
             End Select
             Me.ArrangeController(selectedLayout)
             Dim normalTabsBounds As Rectangle = Me.TabControl1.Bounds
-            Dim gap As Integer = Math.Max(4, CInt(8.0R * Me.DeviceDpi / 96.0R))
             Dim margin As Integer = Math.Max(6, CInt(10.0R * Me.DeviceDpi / 96.0R))
             Dim contentWidth As Integer = Me.GroupBox_WACC.Width
+            Me.compactContentWidth = contentWidth
             Dim clientWidth As Integer = contentWidth + margin * 2
             Me.SuspendLayout()
             Me.TabPage_Monitor.SuspendLayout()
@@ -785,14 +791,8 @@ Namespace UserInterface
                     Me.Panel_Compact.Controls.Add(item.Control)
                 Next
 
-                Dim y As Integer = margin
-                Me.SongTitleLabel.SetBounds(margin, y, contentWidth, Me.SongTitleLabel.Height)
                 Me.SongTitleLabel.TabIndex = 0
-                y = Me.SongTitleLabel.Bottom + gap
-
-                Main.PositionCompactAudio(Me.Label_Info_Value, margin, y, contentWidth)
-                y = Me.Label_Info_Value.Bottom + gap
-                Me.GroupBox_WACC.Location = New Point(margin, y)
+                Me.ArrangeCompactCoverHeader(margin, contentWidth)
                 Me.GroupBox_WACC.TabIndex = 1
                 Me.GroupBox_Destination.TabIndex = 2
                 Me.Button_Undo_Monitor.TabIndex = 3
@@ -854,10 +854,11 @@ Namespace UserInterface
         ''' <summary>Changes the active controls in place without changing the compact window width.</summary>
         Private Sub ArrangeCompactPlayback()
             Dim gap As Integer = CInt(8 * Me.DeviceDpi / 96.0R)
-            Dim margin As Integer = Me.SongTitleLabel.Left
-            Dim contentWidth As Integer = Me.SongTitleLabel.Width
+            Dim margin As Integer = Math.Max(6, Me.CoverScale(10))
+            Dim contentWidth As Integer = Me.compactContentWidth
             Me.Panel_Compact.SuspendLayout()
             Try
+                Me.ArrangeCompactCoverHeader(margin, contentWidth)
                 Me.ArrangeController(Me.SelectedPlaybackLayout)
                 Dim rowHeight As Integer = Math.Max(Me.ComboBox_Sendto.Height, Me.Button_Add_Song.Height)
                 Dim groupHeight As Integer = Me.GroupBox_Destination.Font.Height + rowHeight + 3 * gap
@@ -1324,6 +1325,7 @@ Namespace UserInterface
 
             Try
                 Me.RefreshWinampState()
+                Me.PollCoverArt()
 
             Catch ex As InvalidOperationException When Not WinampInfo.IsRunning()
                 ' Winamp was closed while its state was being read.
@@ -2302,6 +2304,7 @@ Namespace UserInterface
         Private Sub ShowWinampNotRunning()
 
             Me.winampFileIsLocal = False
+            Me.UpdateCoverArt(String.Empty)
             Me.Disable_Controls({Me.Button_Add_Song, Me.SongTitleLabel, Me.TextBox_File, Me.ComboBox_Sendto, Me.GroupBox_WACC})
 
             Me.SongTitleLabel.SetTrack(String.Empty, String.Empty)
@@ -2371,6 +2374,7 @@ Namespace UserInterface
             If Not WinampInfo.TryGetFileName(currentFile) Then
                 ' Empty playlist.
                 Me.winampFileIsLocal = False
+                Me.UpdateCoverArt(String.Empty)
                 Me.SongTitleLabel.SetTrack(String.Empty, String.Empty)
                 Me.TextBox_File.Text = String.Empty
                 Me.TextBox_Dir.Text = String.Empty
@@ -2383,6 +2387,7 @@ Namespace UserInterface
             Me.winampTitle = WinampInfo.Title()
             Me.winampFile = currentFile
             Me.winampFileIsLocal = WindowsPathValidator.IsAbsoluteFilePath(currentFile)
+            Me.UpdateCoverArt(If(Me.winampFileIsLocal, currentFile, String.Empty))
 
             Me.SongTitleLabel.SetTrack(currentFile, Me.winampTitle)
             Me.Enable_Controls({Me.SongTitleLabel, Me.TextBox_File, Me.ComboBox_Sendto})
@@ -2751,6 +2756,7 @@ Namespace UserInterface
                 PlaybackPreferences.SaveLayout(Me.iniFile, Me.SelectedPlaybackLayout)
                 INI_Manager.Set_Value(Me.iniFile, "AdvanceOnSeekEnd", Me.CheckBox_AdvanceOnSeekEnd.Checked.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "ShowDetails", Me.CheckBox_ShowDetails.Checked.ToString())
+                INI_Manager.Set_Value(Me.iniFile, "ShowCoverArt", Me.CheckBox_ShowCoverArt.Checked.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "FileNamesOnly", Me.CheckBox_FileNamesOnly.Checked.ToString())
                 PlaybackPreferences.SaveTheme(Me.iniFile, Me.theme)
                 INI_Manager.Set_Value(Me.iniFile, "GridlineColor", Main.ToInvariantString(Me.gridlineColor.ToArgb()))
@@ -2825,6 +2831,9 @@ Namespace UserInterface
                     Me.CheckBox_FileNamesOnly.Checked = SettingValueParser.ParseBoolean("FileNamesOnly", raw)
                 End If
                 Me.CheckBox_ShowDetails.Checked = PlaybackPreferences.ReadShowDetails(Me.iniFile)
+                If INI_Manager.TryGet_Value(Me.iniFile, "ShowCoverArt", raw) Then
+                    Me.CheckBox_ShowCoverArt.Checked = SettingValueParser.ParseBoolean("ShowCoverArt", raw)
+                End If
                 Me.ComboBox_Theme.SelectedIndex = PlaybackPreferences.ReadTheme(Me.iniFile)
                 If INI_Manager.TryGet_Value(Me.iniFile, "GridlineColor", raw) Then
                     Me.ApplyGridlineColor(Color.FromArgb(SettingValueParser.ParseInt32("GridlineColor", raw, Integer.MinValue, Integer.MaxValue)))

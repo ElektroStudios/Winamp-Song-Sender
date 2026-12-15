@@ -12,8 +12,9 @@ Namespace UserInterface
         <System.Diagnostics.DebuggerNonUserCode()> _
         Protected Overrides Sub Dispose(ByVal disposing As Boolean)
             Try
-                If disposing AndAlso components IsNot Nothing Then
-                    components.Dispose()
+                If disposing Then
+                    Me.CloseCoverArt()
+                    If components IsNot Nothing Then components.Dispose()
                 End If
             Finally
                 MyBase.Dispose(disposing)
@@ -88,6 +89,7 @@ Namespace UserInterface
             Me.PictureBox_GridlineColor = New Winamp_Song_Sender.Appearance.ThemedPictureBox()
             Me.Label_GridlineColor = New System.Windows.Forms.Label()
             Me.CheckBox_HideGridLines = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
+            Me.CheckBox_ShowCoverArt = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_Save_Options = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.GroupBox_OptionsMonitor = New Winamp_Song_Sender.Appearance.ThemedGroupBox()
             Me.CheckBox_AdvanceOnSeekEnd = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
@@ -144,6 +146,7 @@ Namespace UserInterface
             Me.Label_Volume = New Winamp_Song_Sender.Appearance.ThemedPlaybackLabel()
             Me.Label_Title = New System.Windows.Forms.Label()
             Me.SongTitleLabel = New Winamp_Song_Sender.Appearance.ScrollingTitleLabel()
+            Me.PictureBox_CoverArt = New Winamp_Song_Sender.Appearance.ThemedPictureBox()
             Me.TextBox_File = New Winamp_Song_Sender.Appearance.ThemedTextBox()
             Me.Label_Status = New System.Windows.Forms.Label()
             Me.Label_File = New System.Windows.Forms.Label()
@@ -175,6 +178,7 @@ Namespace UserInterface
             Me.GroupBox_Destination.SuspendLayout()
             Me.TabPage_Sendto.SuspendLayout()
             Me.TabPage_Monitor.SuspendLayout()
+            CType(Me.PictureBox_CoverArt, System.ComponentModel.ISupportInitialize).BeginInit()
             Me.GroupBox_WACC.SuspendLayout()
             Me.TabControl1.SuspendLayout()
             Me.Panel_WindowOptions.SuspendLayout()
@@ -689,6 +693,7 @@ Namespace UserInterface
             Me.GroupBox_OptionsOther.Controls.Add(Me.PictureBox_GridlineColor)
             Me.GroupBox_OptionsOther.Controls.Add(Me.Label_GridlineColor)
             Me.GroupBox_OptionsOther.Controls.Add(Me.CheckBox_HideGridLines)
+            Me.GroupBox_OptionsOther.Controls.Add(Me.CheckBox_ShowCoverArt)
             Me.GroupBox_OptionsOther.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.GroupBox_OptionsOther.ForeColor = System.Drawing.Color.LightGray
             Me.GroupBox_OptionsOther.Location = New System.Drawing.Point(341, 324)
@@ -730,6 +735,21 @@ Namespace UserInterface
             Me.CheckBox_HideGridLines.TabIndex = 3
             Me.CheckBox_HideGridLines.Text = "Hide gridlines"
             Me.CheckBox_HideGridLines.UseVisualStyleBackColor = True
+            '
+            'CheckBox_ShowCoverArt
+            '
+            Me.CheckBox_ShowCoverArt.AutoSize = True
+            Me.CheckBox_ShowCoverArt.Checked = True
+            Me.CheckBox_ShowCoverArt.CheckState = System.Windows.Forms.CheckState.Checked
+            Me.CheckBox_ShowCoverArt.Cursor = System.Windows.Forms.Cursors.Hand
+            Me.CheckBox_ShowCoverArt.AccessibleDescription = "Show the current song's cover art in Main and compact mode."
+            Me.CheckBox_ShowCoverArt.ForeColor = System.Drawing.Color.DarkSeaGreen
+            Me.CheckBox_ShowCoverArt.Location = New System.Drawing.Point(16, 86)
+            Me.CheckBox_ShowCoverArt.Name = "CheckBox_ShowCoverArt"
+            Me.CheckBox_ShowCoverArt.Size = New System.Drawing.Size(125, 23)
+            Me.CheckBox_ShowCoverArt.TabIndex = 5
+            Me.CheckBox_ShowCoverArt.Text = "Show cover art"
+            Me.CheckBox_ShowCoverArt.UseVisualStyleBackColor = True
             '
             'CheckBox_Save_Options
             '
@@ -1255,6 +1275,7 @@ Namespace UserInterface
             Me.TabPage_Monitor.Controls.Add(Me.GroupBox_WACC)
             Me.TabPage_Monitor.Controls.Add(Me.Label_Title)
             Me.TabPage_Monitor.Controls.Add(Me.SongTitleLabel)
+            Me.TabPage_Monitor.Controls.Add(Me.PictureBox_CoverArt)
             Me.TabPage_Monitor.Controls.Add(Me.TextBox_File)
             Me.TabPage_Monitor.Controls.Add(Me.Label_Status)
             Me.TabPage_Monitor.Controls.Add(Me.Label_File)
@@ -1599,6 +1620,19 @@ Namespace UserInterface
             Me.Label_Title.TextAlign = System.Drawing.ContentAlignment.MiddleRight
             Me.Label_Title.Visible = False
             '
+            'PictureBox_CoverArt
+            '
+            Me.PictureBox_CoverArt.AccessibleName = "Current song cover art"
+            Me.PictureBox_CoverArt.AccessibleDescription = "Click to enlarge the current cover art."
+            Me.PictureBox_CoverArt.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+            Me.PictureBox_CoverArt.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+            Me.PictureBox_CoverArt.Location = New System.Drawing.Point(16, 10)
+            Me.PictureBox_CoverArt.Name = "PictureBox_CoverArt"
+            Me.PictureBox_CoverArt.Size = New System.Drawing.Size(112, 112)
+            Me.PictureBox_CoverArt.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom
+            Me.PictureBox_CoverArt.TabStop = False
+            Me.PictureBox_CoverArt.Visible = False
+            '
             'SongTitleLabel
             '
             Me.SongTitleLabel.AccessibleName = "Current song title"
@@ -1860,6 +1894,7 @@ Namespace UserInterface
             Me.GroupBox_Destination.ResumeLayout(False)
             Me.TabPage_Sendto.ResumeLayout(False)
             Me.TabPage_Sendto.PerformLayout()
+            CType(Me.PictureBox_CoverArt, System.ComponentModel.ISupportInitialize).EndInit()
             Me.TabPage_Monitor.ResumeLayout(False)
             Me.TabPage_Monitor.PerformLayout()
             Me.GroupBox_WACC.ResumeLayout(False)
@@ -1912,6 +1947,7 @@ Namespace UserInterface
         Friend WithEvents CheckBox_FileNamesOnly As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents ComboBox_Theme As Global.Winamp_Song_Sender.Appearance.ThemedComboBox
         Friend WithEvents CheckBox_HideGridLines As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
+        Friend WithEvents CheckBox_ShowCoverArt As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents CheckBox_Save_Options As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents GroupBox_NotificationSounds As Global.Winamp_Song_Sender.Appearance.ThemedGroupBox
         Friend WithEvents CheckBox_AdvanceOnSeekEnd As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
@@ -1956,6 +1992,7 @@ Namespace UserInterface
         Friend WithEvents GTrackBar_TrackPosition As Global.Winamp_Song_Sender.Appearance.PlaybackTrackBar
         Friend WithEvents Label_Title As System.Windows.Forms.Label
         Friend WithEvents SongTitleLabel As Global.Winamp_Song_Sender.Appearance.ScrollingTitleLabel
+        Friend WithEvents PictureBox_CoverArt As Global.Winamp_Song_Sender.Appearance.ThemedPictureBox
         Friend WithEvents TextBox_File As Global.Winamp_Song_Sender.Appearance.ThemedTextBox
         Friend WithEvents Label_Status As System.Windows.Forms.Label
         Friend WithEvents Label_File As System.Windows.Forms.Label

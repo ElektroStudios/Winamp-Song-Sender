@@ -131,6 +131,10 @@
     <Compile Include="UserInterface\Main.vb">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="UserInterface\Main.CoverArt.vb">
+      <DependentUpon>Main.vb</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="UserInterface\Main.Designer.vb">
       <DependentUpon>Main.vb</DependentUpon>
       <SubType>Form</SubType>
@@ -155,6 +159,7 @@
     <Compile Include="Tools\UndoManager.vb" />
     <Compile Include="Tools\Winampcontrol.vb" />
     <Compile Include="Tools\WinampInfo.vb" />
+    <Compile Include="Tools\CoverArtReader.vb" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="UserInterface\Main.resx">
@@ -222,6 +227,9 @@
     </PackageReference>
     <PackageReference Include="NAudio">
       <Version>2.4.0</Version>
+    </PackageReference>
+    <PackageReference Include="TagLibSharp">
+      <Version>2.3.0</Version>
     </PackageReference>
     <PackageReference Include="Ookii.Dialogs.WinForms">
       <Version>4.0.0</Version>

@@ -1,6 +1,13 @@
 ﻿# Winamp Song Sender Change Log 📋
 
-## v2.5.3 *(current)* 🆕
+## v2.5.4 *(current)* 🆕
+
+#### 🚀 Features:
+ -  Display the current song’s cover art in Main and compact mode, even when Show details is disabled.
+ -  Load embedded artwork or matching cover images from the song’s folder. Click the cover to view it at a larger size.
+ -  Added Show cover art under Options > Personalization. Enabled by default and saved with Remember current settings.
+
+## v2.5.3
 
 #### 🚀 Features:
  -  Show “Ready to queue” when the current song is available for the selected destination. A count in parentheses shows how many distinct destinations the song is already queued for.
