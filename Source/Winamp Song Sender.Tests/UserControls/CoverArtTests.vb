@@ -27,6 +27,9 @@ Namespace Global.WinampSongSender.Tests.UserControls
     ''' <summary>Exercises the local artwork fallback and reversible Main header geometry.</summary>
     Public NotInheritable Class CoverArtTests
 
+        ''' <summary>Silent MP3 fixture with a small embedded ID3v2.3 front cover.</summary>
+        Private Const EmbeddedMp3 As String = "SUQzAwAAAAABB1RTU0UAAAAOAAAATGF2ZjYxLjcuMTAzAEFQSUMAAABbAAAAaW1hZ2UvcG5nAAMAiVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAFUlEQVR4nGP8z0AaYCJR/aiGEaMBAGavARexRZOyAAAAAElFTkSuQmCCAAAAAAAAAAAAAP/7QMAAAAAAAAAAAAAAAAAAAAAAAEluZm8AAAAPAAAABQAAAsAAaGhoaGhoaGhoaGhoaGhoaGhoaI6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6OtLS0tLS0tLS0tLS0tLS0tLS0tLTa2tra2tra2tra2tra2tra2tra2v//////////////////////////AAAAAExhdmM2MS4xOQAAAAAAAAAAAAAAACQDBgAAAAAAAALAy/HRagAAAAAA//sQxAADwAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xLEKYPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xDEU4PAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EsR9A8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EMSnA8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"
+
         ''' <summary>Invalid image bytes reused by the corrupt artwork test.</summary>
         Private Shared ReadOnly InvalidImageBytes As Byte() = {1, 2, 3, 4}
 
@@ -40,7 +43,7 @@ Namespace Global.WinampSongSender.Tests.UserControls
             Using temporary As New TemporaryDirectory()
                 Dim audioPath As String = temporary.Combine("song.mp3")
                 ' Generated silent MP3 with a 16 x 12 PNG in an ID3v2.3 APIC front-cover frame.
-                Dim original As Byte() = Convert.FromBase64String("SUQzAwAAAAABB1RTU0UAAAAOAAAATGF2ZjYxLjcuMTAzAEFQSUMAAABbAAAAaW1hZ2UvcG5nAAMAiVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAFUlEQVR4nGP8z0AaYCJR/aiGEaMBAGavARexRZOyAAAAAElFTkSuQmCCAAAAAAAAAAAAAP/7QMAAAAAAAAAAAAAAAAAAAAAAAEluZm8AAAAPAAAABQAAAsAAaGhoaGhoaGhoaGhoaGhoaGhoaI6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6OtLS0tLS0tLS0tLS0tLS0tLS0tLTa2tra2tra2tra2tra2tra2tra2v//////////////////////////AAAAAExhdmM2MS4xOQAAAAAAAAAAAAAAACQDBgAAAAAAAALAy/HRagAAAAAA//sQxAADwAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xLEKYPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xDEU4PAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EsR9A8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EMSnA8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV")
+                Dim original As Byte() = Convert.FromBase64String(EmbeddedMp3)
                 File.WriteAllBytes(audioPath, original)
                 CreatePicture(temporary.Combine("song.png"), 23, 17)
                 Using cover As Bitmap = CoverArtReader.Load(audioPath)
@@ -50,6 +53,33 @@ Namespace Global.WinampSongSender.Tests.UserControls
                 Assert.Equal(Of Byte)(original, File.ReadAllBytes(audioPath))
                 File.Delete(audioPath)
                 Assert.False(File.Exists(audioPath))
+            End Using
+        End Sub
+
+        ''' <summary>Accepts a 4096 by 4096 JPEG in an ID3v2 APIC frame without downsampling or changing the audio file.</summary>
+        <Fact>
+        Public Sub HighResolutionEmbeddedJpegIsNotDiscarded()
+            Using temporary As New TemporaryDirectory()
+                Dim audioPath As String = temporary.Combine("large-cover.mp3")
+                File.WriteAllBytes(audioPath, Convert.FromBase64String(EmbeddedMp3))
+                Using image As New Bitmap(4096, 4096), jpeg As New MemoryStream()
+                    Using canvas As Graphics = Graphics.FromImage(image)
+                        canvas.Clear(Color.Blue)
+                    End Using
+                    image.Save(jpeg, ImageFormat.Jpeg)
+                    Using audio As TagLib.File = TagLib.File.Create(audioPath, TagLib.ReadStyle.None)
+                        Dim picture As New TagLib.Picture(New TagLib.ByteVector(jpeg.ToArray())) With {
+                            .Type = TagLib.PictureType.FrontCover, .MimeType = "image/jpeg"}
+                        audio.Tag.Pictures = New TagLib.IPicture() {picture}
+                        audio.Save()
+                    End Using
+                End Using
+                Dim original As Byte() = File.ReadAllBytes(audioPath)
+                Using cover As Bitmap = CoverArtReader.Load(audioPath)
+                    Assert.NotNull(cover)
+                    Assert.Equal(New Size(4096, 4096), cover.Size)
+                End Using
+                Assert.Equal(Of Byte)(original, File.ReadAllBytes(audioPath))
             End Using
         End Sub
 

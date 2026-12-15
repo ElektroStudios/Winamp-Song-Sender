@@ -42,6 +42,18 @@ Namespace Core
             Return requested > 0 AndAlso completed = requested
         End Function
 
+        ''' <summary>Checks whether the filename used by the copy operation already exists at the target.</summary>
+        ''' <param name="sourceFile">The source song path.</param>
+        ''' <param name="destinationDirectory">The resolved destination directory.</param>
+        ''' <returns>True when a file with the same name already exists in the destination.</returns>
+        ''' <exception cref="ArgumentNullException">A required argument is null.</exception>
+        ''' <exception cref="ArgumentException">A path is empty or invalid.</exception>
+        Friend Shared Function DestinationFileExists(sourceFile As String, destinationDirectory As String) As Boolean
+            FileSender.ValidatePathArgument(sourceFile, NameOf(sourceFile))
+            FileSender.ValidatePathArgument(destinationDirectory, NameOf(destinationDirectory))
+            Return File.Exists(Path.Combine(destinationDirectory.Trim(), Path.GetFileName(sourceFile)))
+        End Function
+
         ''' <summary>
         ''' Copies the source file into the destination directory, keeping its file name.
         ''' </summary>

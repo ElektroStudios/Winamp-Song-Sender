@@ -238,10 +238,17 @@ Namespace UserInterface
                 Dim side As Integer = Math.Max(64, Math.Min(Me.CoverScale(640), Math.Min(working.Width, working.Height) - Me.CoverScale(100)))
                 Using dialog As New Form With {
                     .Text = "Cover art", .StartPosition = FormStartPosition.CenterParent,
-                    .ShowInTaskbar = False, .MinimizeBox = False, .KeyPreview = True,
+                    .ShowInTaskbar = False, .MinimizeBox = False, .MaximizeBox = True, .KeyPreview = True,
                     .BackColor = Me.PictureBox_CoverArt.BackColor, .ClientSize = New Size(side, side)}
                     Dim picture As New PictureBox With {.Dock = DockStyle.Fill, .Image = image, .SizeMode = PictureBoxSizeMode.Zoom}
                     dialog.Controls.Add(picture)
+                    AddHandler picture.MouseDoubleClick,
+                        Sub(s As Object, args As MouseEventArgs)
+                            If args.Button = MouseButtons.Left Then
+                                dialog.WindowState = If(dialog.WindowState = FormWindowState.Maximized,
+                                                        FormWindowState.Normal, FormWindowState.Maximized)
+                            End If
+                        End Sub
                     AddHandler dialog.KeyDown, Sub(s As Object, args As KeyEventArgs)
                                                    If args.KeyCode = Keys.Escape Then dialog.Close()
                                                End Sub

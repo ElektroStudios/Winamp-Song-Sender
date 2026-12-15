@@ -194,6 +194,9 @@ Namespace UserInterface
         ''' </summary>
         Private directories As New SendToDirectoryCollection()
 
+        ''' <summary>Preserves the destination confirmed before the native drop-down opened.</summary>
+        Private ReadOnly destinationSelection As New DestinationSelection()
+
         ''' <summary>
         ''' The next sort order of each list.
         ''' </summary>
@@ -356,7 +359,7 @@ Namespace UserInterface
             Me.ListView_Monitor.Enable_UndoRedo_Manager = True
             Me.Button_Sendto_Delete.Enabled = Me.ListView_Sendto.SelectedItems.Count > 0
 
-            Me.UpdateAddSongButtonState()
+            Me.RefreshQueueStatus()
 
         End Sub
 
@@ -939,18 +942,57 @@ Namespace UserInterface
 
 #Region " Monitor Page "
 
-        ''' <summary>
-        ''' Handles the SelectedIndexChanged event of the ComboBox_Sendto control.
-        ''' </summary>
-        ''' <param name="sender">The source of the event.</param>
-        ''' <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+        ''' <summary>Captures the confirmed destination before the drop-down list previews other items.</summary>
+        ''' <param name="sender">The destination combo box.</param>
+        ''' <param name="e">The opening notification.</param>
+        Private Sub DestinationDropDown(sender As Object, e As EventArgs) Handles ComboBox_Sendto.DropDown
+            Me.destinationSelection.BeginPreview(Me.ComboBox_Sendto.Text)
+        End Sub
+
+        ''' <summary>Records the user's explicit selection inside the drop-down list.</summary>
+        ''' <param name="sender">The destination combo box.</param>
+        ''' <param name="e">The selection commitment notification.</param>
+        Private Sub DestinationSelectionCommitted(sender As Object, e As EventArgs) Handles ComboBox_Sendto.SelectionChangeCommitted
+            Me.destinationSelection.Accept()
+        End Sub
+
+        ''' <summary>Refreshes closed-list changes, including mouse wheel and keyboard navigation.</summary>
+        ''' <param name="sender">The destination combo box.</param>
+        ''' <param name="e">The selection change notification.</param>
         Private Sub ComboBox_Sendto_SelectedIndexChanged(sender As Object, e As EventArgs) _
         Handles ComboBox_Sendto.SelectedIndexChanged
 
-            Me.RefreshQueueStatus()
-            Me.UpdateAddSongButtonState()
+            If Not Me.destinationSelection.IsTracking Then Me.RefreshQueueStatus()
 
         End Sub
+
+        ''' <summary>Waits for the native selection and close notifications to finish in either order.</summary>
+        ''' <param name="sender">The destination combo box.</param>
+        ''' <param name="e">The closing notification.</param>
+        Private Sub DestinationDropDownClosed(sender As Object, e As EventArgs) Handles ComboBox_Sendto.DropDownClosed
+            If Me.IsHandleCreated AndAlso Not Me.Disposing AndAlso Not Me.IsDisposed Then
+                Me.BeginInvoke(New MethodInvoker(AddressOf Me.FinishDestinationSelection))
+            End If
+        End Sub
+
+        ''' <summary>Publishes the confirmed selection or restores the previous one after cancellation.</summary>
+        Private Sub FinishDestinationSelection()
+            If Me.Disposing OrElse Me.IsDisposed OrElse Me.ComboBox_Sendto.DroppedDown OrElse
+               Not Me.destinationSelection.IsTracking Then Return
+
+            Dim currentDestination As String = Me.ComboBox_Sendto.Text
+            Dim destination As String = Me.destinationSelection.Complete(currentDestination)
+            If Not String.Equals(destination, currentDestination, StringComparison.Ordinal) Then
+                Me.ComboBox_Sendto.SelectedIndex = If(destination.Length = 0, -1, Me.ComboBox_Sendto.FindStringExact(destination))
+            End If
+            Me.RefreshQueueStatus()
+        End Sub
+
+        ''' <summary>Gets the confirmed destination without treating a highlighted item as a selection.</summary>
+        ''' <returns>The destination text for queue status and operations.</returns>
+        Private Function GetConfirmedDestinationText() As String
+            Return Me.destinationSelection.GetText(Me.ComboBox_Sendto.Text)
+        End Function
 
         ''' <summary>
         ''' Handles the MouseEnter and MouseMove events of controls that take the focus when hovered.
@@ -973,33 +1015,16 @@ Namespace UserInterface
         End Sub
 
         ''' <summary>
-        ''' Handles the Click event of the Button_Add_Song control.
+        ''' Queues the current song only when the selected destination remains available.
         ''' </summary>
         ''' <param name="sender">The source of the event.</param>
-        ''' <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
-        '''
-        ''' <exception cref="InvalidOperationException">The current track is not a local file or no destination is selected.</exception>
+        ''' <param name="e">The source event data.</param>
         Private Sub Button_Add_Song_Click(sender As Object, e As EventArgs) _
         Handles Button_Add_Song.Click
 
-            If Not Me.winampFileIsLocal Then
-                Throw New InvalidOperationException("The current Winamp track is not a local file.")
-            End If
-
-            Dim destination As String = Me.ComboBox_Sendto.Text
-            If destination.Length = 0 Then
-                Throw New InvalidOperationException("No destination directory is selected.")
-            End If
-
-            ' Adding the same song to the same destination twice would make the second copy fail (or overwrite the first).
-            If Me.IsSongQueued(Me.winampFile, destination) Then
-                If Me.playSoundError Then
-                    Me.Play_Sound(My.Resources._Error)
-                End If
-                Me.Label_Status.Text = $"Already queued for {destination.Trim()}"
-                Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9))
-                Return
-            End If
+            Me.RefreshQueueStatus()
+            If Not Me.Button_Add_Song.Enabled Then Return
+            Dim destination As String = Me.GetConfirmedDestinationText()
 
             ' The path is stored as is: ListView items do not interpret '&' as a mnemonic, so it must not be escaped.
             Me.ListView_Monitor.AddItem(Main.CreateMonitorItem(Me.ListView_Monitor.Items.Count + 1, Me.winampFile, destination))
@@ -1206,7 +1231,7 @@ Namespace UserInterface
         Handles ListView_Monitor.DragEnter
 
             e.Effect = If(Not Me.isSendingFiles AndAlso
-                          Me.ComboBox_Sendto.Text.Length <> 0 AndAlso
+                          Me.GetConfirmedDestinationText().Length <> 0 AndAlso
                           e.Data.GetDataPresent(DataFormats.FileDrop),
                           DragDropEffects.Copy, DragDropEffects.None)
 
@@ -1226,7 +1251,7 @@ Namespace UserInterface
                 Return
             End If
 
-            Dim destination As String = Me.ComboBox_Sendto.Text
+            Dim destination As String = Me.GetConfirmedDestinationText()
             If destination.Length = 0 Then
                 Throw New InvalidOperationException("No destination directory is selected.")
             End If
@@ -1813,6 +1838,7 @@ Namespace UserInterface
         Handles CheckBox_Overwrite_Files.CheckedChanged
 
             Me.overwriteFiles = Me.CheckBox_Overwrite_Files.Checked
+            Me.RefreshQueueStatus()
             Me.SaveSettingsIfEnabled()
 
         End Sub
@@ -2361,7 +2387,6 @@ Namespace UserInterface
             End If
 
             Me.RefreshQueueStatus()
-            Me.UpdateAddSongButtonState()
 
         End Sub
 
@@ -2469,11 +2494,14 @@ Namespace UserInterface
 
         End Sub
 
-        ''' <summary>Updates the status for the current local track and selected destination.</summary>
+        ''' <summary>Updates the status and Add song availability for the current track and destination.</summary>
         Private Sub RefreshQueueStatus()
-            If Not Me.winampFileIsLocal Then Return
+            If Not Me.winampIsRunning OrElse Not Me.winampFileIsLocal Then
+                Me.Button_Add_Song.Enabled = False
+                Return
+            End If
 
-            Dim destination As String = Me.ComboBox_Sendto.Text
+            Dim destination As String = Me.GetConfirmedDestinationText()
             Dim queuedDestinations As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             For Each item As ListViewItem In Me.ListView_Monitor.Items
                 If String.Equals(item.SubItems(1).Text, Me.winampFile, StringComparison.OrdinalIgnoreCase) Then
@@ -2482,8 +2510,14 @@ Namespace UserInterface
             Next
 
             Dim queuedHere As Boolean = queuedDestinations.Contains(destination)
-            Me.Label_Status.Text = QueueStatus.GetText(destination, queuedDestinations)
-            Me.Label_Status.ForeColor = If(queuedHere,
+            Dim destinationDirectory As String = Me.GetSelectedDestinationDirectory()
+            Dim destinationExists As Boolean = Not Me.overwriteFiles AndAlso
+                                               destinationDirectory.Length <> 0 AndAlso
+                                               FileSender.DestinationFileExists(Me.winampFile, destinationDirectory)
+            Me.Button_Add_Song.Enabled = Not Me.isSendingFiles AndAlso destinationDirectory.Length <> 0 AndAlso
+                                         Not queuedHere AndAlso Not destinationExists
+            Me.Label_Status.Text = QueueStatus.GetText(destination, queuedDestinations, destinationExists)
+            Me.Label_Status.ForeColor = If(queuedHere OrElse destinationExists,
                                            If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9)),
                                            Appearance.ThemePalette.Accent)
 
@@ -2494,17 +2528,16 @@ Namespace UserInterface
             End If
         End Sub
 
-        ''' <summary>
-        ''' Enables or disables the "Add song" button depending on the current state.
-        ''' </summary>
-        Private Sub UpdateAddSongButtonState()
-
-            Me.Button_Add_Song.Enabled = Me.winampIsRunning AndAlso
-                                         Me.winampFileIsLocal AndAlso
-                                         Not Me.isSendingFiles AndAlso
-                                         Me.ComboBox_Sendto.Text.Length <> 0
-
-        End Sub
+        ''' <summary>Resolves the selected description or displayed directory to the actual copy target.</summary>
+        ''' <returns>The destination directory, or an empty string when no destination is selected.</returns>
+        Private Function GetSelectedDestinationDirectory() As String
+            Dim destination As String = Me.GetConfirmedDestinationText().Trim()
+            If destination.Length = 0 Then Return String.Empty
+            If Me.showDescriptions Then
+                Return If(Me.directories.ContainsDescription(destination), Me.directories.GetDirectory(destination), String.Empty)
+            End If
+            Return If(WindowsPathValidator.IsValidDirectoryPath(destination), destination, String.Empty)
+        End Function
 
         ''' <summary>
         ''' Determines whether a song is already in the monitor list.
@@ -2716,7 +2749,6 @@ Namespace UserInterface
                 Me.Enable_Controls({Me.Button_Send})
             End If
             Me.RefreshQueueStatus()
-            Me.UpdateAddSongButtonState()
 
             Me.ListView_Monitor.Enable_UndoRedo_Manager = True
             Me.Backup()
@@ -2911,7 +2943,9 @@ Namespace UserInterface
                 Me.directories = New SendToDirectoryCollection()
             End Try
 
-            Dim selectedDestination As String = Me.ComboBox_Sendto.Text
+            Dim selectedDestination As String = Me.GetConfirmedDestinationText()
+            If Me.ComboBox_Sendto.DroppedDown Then Me.ComboBox_Sendto.DroppedDown = False
+            Me.destinationSelection.Complete(selectedDestination)
             Me.ComboBox_Sendto.Items.Clear()
 
             Dim fillListView As Boolean = Not Me.ListView_Sendto.Enable_UndoRedo_Manager
@@ -2937,7 +2971,6 @@ Namespace UserInterface
 
             Me.RemapMonitorDestinations()
             Me.RefreshQueueStatus()
-            Me.UpdateAddSongButtonState()
 
         End Sub
 

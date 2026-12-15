@@ -14,6 +14,23 @@ Namespace Global.WinampSongSender.Tests.Core
     ''' </summary>
     Public NotInheritable Class FileSenderTests
 
+        ''' <summary>Checks availability before and after sending and when switching targets.</summary>
+        <Fact>
+        Public Sub DestinationFileExists_FollowsActualCopyTarget()
+            Using tmp As New TemporaryDirectory()
+                Dim source As String = tmp.CreateFile("src\song.mp3", "data")
+                Dim first As String = tmp.Combine("first")
+                Dim second As String = tmp.Combine("second")
+                Assert.False(FileSender.DestinationFileExists(source, first))
+                Dim copied As String = FileSender.SendFile(source, first, createDirectory:=True, overwrite:=False)
+                Assert.True(FileSender.DestinationFileExists(source, $"  {first}  "))
+                Assert.False(FileSender.DestinationFileExists(source, second))
+                File.Delete(copied)
+                Assert.False(FileSender.DestinationFileExists(source, first))
+                Assert.True(File.Exists(source))
+            End Using
+        End Sub
+
         ''' <summary>Checks copying into an existing directory.</summary>
         <Fact>
         Public Sub SendFile_CopiesIntoExistingDirectory()
