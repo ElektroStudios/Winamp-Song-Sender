@@ -3223,7 +3223,7 @@ Namespace UserInterface
                     Appearance.ThemeApplicator.Apply(Me.TabControl1, True)
                     Appearance.ThemeApplicator.Apply(Me.Panel_WindowOptions, True)
                     Appearance.ThemeApplicator.Apply(Me.Panel_Compact, True)
-                    Me.ApplyDarkTitleBar(Me.Handle)
+                    Me.ApplyDarkTitleBar(Me)
                     Me.ApplyGridlineColor(Me.gridlineColor)
                     Select Case Me.Label_Status.Text
                         Case "Not running", "  Current track is not a local file"
@@ -3528,20 +3528,16 @@ Namespace UserInterface
         ''' <param name="e">An EventArgs that contains the event data.</param>
         Protected Overrides Sub OnHandleCreated(e As EventArgs)
             MyBase.OnHandleCreated(e)
-            Me.ApplyDarkTitleBar(Me.Handle)
+            Me.ApplyDarkTitleBar(Me)
         End Sub
 
         ''' <summary>
-        ''' Applies the immersive dark mode attribute to the window's title bar.
+        ''' Applies the current theme's caption colors to a form with a native handle.
         ''' </summary>
-        ''' <param name="hwnd">The handle of the window.</param>
-        '''
-        ''' <exception cref="ArgumentException">The window handle is zero.</exception>
-        Private Sub ApplyDarkTitleBar(hwnd As IntPtr)
+        ''' <param name="window">The form whose title bar should use the current palette.</param>
+        Private Sub ApplyDarkTitleBar(window As Form)
 
-            If hwnd = IntPtr.Zero Then
-                Throw New ArgumentException("Window handle cannot be zero.", NameOf(hwnd))
-            End If
+            Dim hwnd As IntPtr = window.Handle
 
             Dim useDarkMode As Integer = If(Me.usesDarkSurface, 1, 0)
             Dim attributeSize As Integer = System.Runtime.InteropServices.Marshal.SizeOf(Of Integer)()
@@ -3562,15 +3558,15 @@ Namespace UserInterface
             Dim ink As Integer = ColorTranslator.ToWin32(Appearance.ThemePalette.Text)
             If DwmSetWindowAttribute(hwnd, 35, caption, attributeSize) = 0 Then
                 DwmSetWindowAttribute(hwnd, 36, ink, attributeSize)
-            ElseIf Me.Visible Then
+            ElseIf window.Visible Then
                 ' Windows 10 caches the active frame. Refresh its state without moving focus.
                 Const WmNcActivate As Integer = &H86
-                Dim active As Boolean = Form.ActiveForm Is Me
+                Dim active As Boolean = Form.ActiveForm Is window
                 Appearance.NativePainting.SendMessage(hwnd, WmNcActivate, New IntPtr(If(active, 0, 1)), New IntPtr(-1))
                 Appearance.NativePainting.SendMessage(hwnd, WmNcActivate, New IntPtr(If(active, 1, 0)), IntPtr.Zero)
             End If
-            Appearance.NativePainting.RefreshFrame(Me)
-            If Me.Visible Then Me.Update()
+            Appearance.NativePainting.RefreshFrame(window)
+            If window.Visible Then window.Update()
         End Sub
 
 #End Region

@@ -9,6 +9,7 @@
  -  Double-click the enlarged cover art with the left mouse button to maximize or restore its window.
 
 #### 🛠️ Fixes:
+ -  Match the cover art dialog’s title bar to the main window theme and show the application icon.
  -  Display high-resolution embedded cover art without rejecting images based on their dimensions or file size.
  -  Disable Add song when the track is already queued for the selected destination or the target file exists and overwriting is disabled.
  -  Keep the queue status and Add song availability tied to the confirmed destination while browsing the open destination list. Mouse wheel changes in the closed selector still take effect immediately.
