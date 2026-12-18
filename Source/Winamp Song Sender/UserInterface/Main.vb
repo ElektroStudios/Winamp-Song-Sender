@@ -340,6 +340,7 @@ Namespace UserInterface
             Me.expandedPlaybackTop = Me.GroupBox_WACC.Top
             Me.expandedMinimumHeight = Me.MinimumSize.Height
             Me.InitializeCoverArt()
+            Me.InitializeSongTitleMenu()
             AddHandler Me.CheckBox_ShowDetails.CheckedChanged, AddressOf Me.ShowDetailsChanged
             AddHandler Me.TabControl1.SelectedIndexChanged, AddressOf Me.DetailsPageChanged
             AddHandler Me.TabPage_Options.SizeChanged, AddressOf Me.CenterPageContent
@@ -941,6 +942,31 @@ Namespace UserInterface
 #End Region
 
 #Region " Monitor Page "
+
+        ''' <summary>Adds the Explorer command to the title control shared by both window modes.</summary>
+        Private Sub InitializeSongTitleMenu()
+            Dim titleMenu As New ContextMenuStrip(Me.components) With {
+                .Renderer = New Appearance.GrayMenuRenderer(),
+                .ShowImageMargin = False
+            }
+            Dim showInExplorer As New ToolStripMenuItem("Show in File Explorer")
+
+            AddHandler titleMenu.Opening,
+                Sub(sender As Object, e As CancelEventArgs)
+                    ' Capture the file that belonged to the title when the menu opened.
+                    Dim hasLocalTrack As Boolean = Me.winampIsRunning AndAlso Me.winampFileIsLocal
+                    showInExplorer.Tag = If(hasLocalTrack, Me.winampFile, Nothing)
+                    showInExplorer.Enabled = hasLocalTrack
+                End Sub
+            AddHandler showInExplorer.Click,
+                Sub(sender As Object, e As EventArgs)
+                    Dim filePath As String = TryCast(showInExplorer.Tag, String)
+                    If filePath IsNot Nothing Then Me.Open_In_Explorer(filePath)
+                End Sub
+
+            titleMenu.Items.Add(showInExplorer)
+            Me.SongTitleLabel.ContextMenuStrip = titleMenu
+        End Sub
 
         ''' <summary>Captures the confirmed destination before the drop-down list previews other items.</summary>
         ''' <param name="sender">The destination combo box.</param>

@@ -228,11 +228,11 @@ Namespace UserInterface
             End Using
         End Sub
 
-        ''' <summary>Displays an independent enlarged copy, unaffected by subsequent track changes.</summary>
+        ''' <summary>Opens an independent enlarged cover when the user left-clicks the artwork.</summary>
         ''' <param name="sender">Shared cover picture box.</param>
-        ''' <param name="e">Click notification.</param>
-        Private Sub CoverArtClick(sender As Object, e As EventArgs) Handles PictureBox_CoverArt.Click
-            If Me.PictureBox_CoverArt.Image Is Nothing Then Return
+        ''' <param name="e">Mouse click notification.</param>
+        Private Sub CoverArtClick(sender As Object, e As MouseEventArgs) Handles PictureBox_CoverArt.MouseClick
+            If e.Button <> MouseButtons.Left OrElse Me.PictureBox_CoverArt.Image Is Nothing Then Return
             Using image As New Bitmap(Me.PictureBox_CoverArt.Image)
                 Dim working As Rectangle = Screen.FromControl(Me).WorkingArea
                 Dim side As Integer = Math.Max(64, Math.Min(Me.CoverScale(640), Math.Min(working.Width, working.Height) - Me.CoverScale(100)))
