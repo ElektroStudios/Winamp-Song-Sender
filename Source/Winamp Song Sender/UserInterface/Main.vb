@@ -21,6 +21,7 @@ Option Infer Off
 Imports System.Collections.Generic
 Imports System.ComponentModel
 Imports System.IO
+Imports System.Runtime.InteropServices
 Imports System.Text
 Imports System.Threading
 Imports Microsoft.WindowsAPICodePack.Taskbar
@@ -3314,39 +3315,77 @@ Namespace UserInterface
 
         End Sub
 
-        ''' <summary>
-        ''' Selects a file, or opens a folder, in Windows Explorer.
-        ''' </summary>
+        ''' <summary>Selects a file, or opens a folder, in Windows Explorer.</summary>
         ''' <param name="fileOrFolder">The file or folder.</param>
-        ''' <returns><see langword="True"/> if the file or folder exists; otherwise, <see langword="False"/>.</returns>
+        ''' <returns>True when the request succeeds, or false after reporting an error.</returns>
         Private Function Open_In_Explorer(fileOrFolder As String) As Boolean
 
             Dim target As String = fileOrFolder.Trim()
-#If NETCOREAPP Then
-            If target.EndsWith("\"c) AndAlso target.Length > 3 Then
-#Else
-            If target.EndsWith("\", StringComparison.Ordinal) AndAlso target.Length > 3 Then
-#End If
+            If target.Length > 3 AndAlso target.EndsWith("\", StringComparison.Ordinal) Then
                 target = target.Substring(0, target.Length - 1)
             End If
 
+            Dim errorText As String
             If File.Exists(target) Then
-                Main.StartProcess("explorer.exe", $"/select,""{Path.GetFullPath(target)}""")
-
+                Dim result As Integer = SelectFileInExplorer(Path.GetFullPath(target))
+                If result >= 0 Then Return True
+                errorText = $"Couldn't select {target} in File Explorer (0x{result:X8})."
             ElseIf Directory.Exists(target) Then
                 Main.StartProcess("explorer.exe", $"""{Path.GetFullPath(target)}""")
-
+                Return True
             Else
-                If Me.playSoundError Then
-                    Me.Play_Sound(My.Resources._Error)
-                End If
-                Me.ShowMessage($"{target} doesn't exist.", MessageBoxIcon.Error)
-                Return False
-
+                errorText = $"{target} doesn't exist."
             End If
 
-            Return True
+            If Me.playSoundError Then
+                Me.Play_Sound(My.Resources._Error)
+            End If
+            Me.ShowMessage(errorText, MessageBoxIcon.Error)
+            Return False
 
+        End Function
+
+        ''' <summary>Asks the Shell to select the file in its parent folder, reusing an existing Explorer view when available.</summary>
+        ''' <param name="fullPath">The absolute path of the file to select.</param>
+        ''' <returns>The HRESULT from resolving or selecting the Shell item.</returns>
+        Private Shared Function SelectFileInExplorer(fullPath As String) As Integer
+            ' WinForms manages OLE initialization for the UI thread.
+            Application.OleRequired()
+
+            Dim itemIdList As IntPtr = IntPtr.Zero
+            Dim attributes As UInteger
+            Try
+                Dim result As Integer = SHParseDisplayName(fullPath, IntPtr.Zero, itemIdList, 0UI, attributes)
+                If result < 0 Then Return result
+
+                ' With zero child items, the absolute PIDL identifies the file itself.
+                Return SHOpenFolderAndSelectItems(itemIdList, 0UI, IntPtr.Zero, 0UI)
+            Finally
+                Marshal.FreeCoTaskMem(itemIdList)
+            End Try
+        End Function
+
+        ''' <summary>Resolves a Unicode file path to an absolute Shell item ID list.</summary>
+        ''' <param name="displayName">The Unicode parsing name.</param>
+        ''' <param name="bindingContext">Optional COM binding context.</param>
+        ''' <param name="itemIdList">Receives the absolute item ID list allocated by the COM task allocator.</param>
+        ''' <param name="attributesIn">Mask of Shell attributes to query.</param>
+        ''' <param name="attributesOut">Receives the requested Shell attributes.</param>
+        ''' <returns>The HRESULT returned by the Shell.</returns>
+        <DllImport("shell32.dll", ExactSpelling:=True, CharSet:=CharSet.Unicode)>
+        Private Shared Function SHParseDisplayName(displayName As String, bindingContext As IntPtr, ByRef itemIdList As IntPtr,
+                                                   attributesIn As UInteger, ByRef attributesOut As UInteger) As Integer
+        End Function
+
+        ''' <summary>Asks Explorer to select a Shell item.</summary>
+        ''' <param name="itemIdList">The absolute item ID list of the file when itemCount is zero.</param>
+        ''' <param name="itemCount">Number of relative selection items supplied.</param>
+        ''' <param name="items">Pointer to the relative item array, or zero for an absolute file item.</param>
+        ''' <param name="flags">Selection flags.</param>
+        ''' <returns>The HRESULT returned by the Shell.</returns>
+        <DllImport("shell32.dll", ExactSpelling:=True)>
+        Private Shared Function SHOpenFolderAndSelectItems(itemIdList As IntPtr, itemCount As UInteger,
+                                                          items As IntPtr, flags As UInteger) As Integer
         End Function
 
         ''' <summary>
