@@ -58,9 +58,24 @@ Namespace UserInterface
         ''' <summary>Returns the collapsed playback top, leaving space for optional artwork.</summary>
         ''' <returns>The first row available for playback with details hidden.</returns>
         Private Function CoverDetailsFirstRow() As Integer
-            Return If(Me.CheckBox_ShowCoverArt.Checked,
-                      Math.Max(Me.TextBox_File.Top, Me.CoverScale(10) + Me.CoverScale(64) + Me.CoverScale(8)),
-                      Me.TextBox_File.Top)
+            If Me.CheckBox_ShowDetails.Checked Then Return Me.TextBox_File.Top
+            If Me.CheckBox_ShowCoverArt.Checked Then
+                Return Math.Max(Me.TextBox_File.Top, Me.CoverScale(10) + Me.CoverScale(64) + Me.CoverScale(8))
+            End If
+            Return Math.Max(Me.TextBox_File.Top,
+                            Me.CoverScale(10) + Me.PlaylistPositionLabel.Height + Me.CoverScale(4) + Me.SongTitleLabel.Height + Me.CoverScale(8))
+        End Function
+
+        ''' <summary>Measures the actual counter text independently of its previous control bounds.</summary>
+        ''' <param name="availableWidth">Total horizontal space available for the counter and title.</param>
+        ''' <returns>The measured counter width, leaving at least one pixel for the title when possible.</returns>
+        Private Function MeasurePlaylistCounterWidth(availableWidth As Integer) As Integer
+            Dim counter As Label = Me.PlaylistPositionLabel
+            counter.UseCompatibleTextRendering = False
+            Dim flags As TextFormatFlags = TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix
+            Dim measuredWidth As Integer = TextRenderer.MeasureText(counter.Text.TrimEnd(), counter.Font,
+                                                                    New Size(Integer.MaxValue, Integer.MaxValue), flags).Width
+            Return Math.Min(Math.Max(1, availableWidth - 1), Math.Max(1, measuredWidth + counter.Padding.Horizontal))
         End Function
 
         ''' <summary>Positions the shared artwork and song information without moving playback controls.</summary>
@@ -71,15 +86,36 @@ Namespace UserInterface
             Dim left As Integer = Me.ListView_Monitor.Left
             Dim right As Integer = Me.ListView_Monitor.Right
             Dim top As Integer = Me.CoverScale(10)
+            Dim gap As Integer = Me.CoverScale(8)
             Dim side As Integer = Me.CoverScale(If(showDetails, 112, 64))
-            Dim inset As Integer = If(showCover, side + Me.CoverScale(8), 0)
+            Dim inset As Integer = If(showCover, side + gap, 0)
             Dim textLeft As Integer = left + inset
+            Dim textWidth As Integer = Math.Max(1, right - textLeft)
             Dim valueLeft As Integer = textLeft + Me.CoverScale(40)
-            Dim titleTop As Integer = If(showCover AndAlso Not showDetails,
-                                        top + Math.Max(0, (side - Me.SongTitleLabel.Height) \ 2), top)
+            Me.PlaylistPositionLabel.Text = Main.FormatPlaylistCounter(Me.currentPlaylistPosition, Me.currentPlaylistLength, showDetails)
+            Dim counterWidth As Integer = Me.MeasurePlaylistCounterWidth(textWidth)
+            Dim counterTop As Integer = top
+            Dim titleTop As Integer
+            Dim titleLeft As Integer = textLeft
+            Dim titleWidth As Integer = textWidth
+
+            If showDetails Then
+                counterTop = top + Math.Max(0, (Me.SongTitleLabel.Height - Me.PlaylistPositionLabel.Height) \ 2)
+                titleLeft += counterWidth
+                titleWidth = Math.Max(1, textWidth - counterWidth)
+                titleTop = top
+            Else
+                titleTop = If(showCover,
+                              top + Math.Max(0, side - Me.SongTitleLabel.Height),
+                              top + Me.PlaylistPositionLabel.Height + Me.CoverScale(4))
+            End If
+
             Me.PictureBox_CoverArt.SetBounds(left, top, side, side)
             Me.PictureBox_CoverArt.Visible = showCover
-            Me.SongTitleLabel.SetBounds(textLeft, titleTop, Math.Max(1, right - textLeft), Me.SongTitleLabel.Height)
+            Me.PlaylistPositionLabel.SetBounds(textLeft, counterTop, counterWidth, Me.PlaylistPositionLabel.Height)
+            Me.SongTitleLabel.SetBounds(titleLeft, titleTop, titleWidth, Me.SongTitleLabel.Height)
+            Me.PlaylistPositionLabel.BringToFront()
+            Me.SongTitleLabel.BringToFront()
             For Each caption As Control In {DirectCast(Me.Label_File, Control), Me.Label_Dir, Me.Label1}
                 caption.Left = textLeft
             Next
@@ -98,9 +134,14 @@ Namespace UserInterface
             Dim inset As Integer = If(showCover, side + gap, 0)
             Dim textLeft As Integer = margin + inset
             Dim textWidth As Integer = Math.Max(1, width - inset)
+            Me.PlaylistPositionLabel.Text = Main.FormatPlaylistCounter(Me.currentPlaylistPosition, Me.currentPlaylistLength, True)
+            Dim counterWidth As Integer = Me.MeasurePlaylistCounterWidth(textWidth)
             Me.PictureBox_CoverArt.SetBounds(margin, margin, side, side)
             Me.PictureBox_CoverArt.Visible = showCover
-            Me.SongTitleLabel.SetBounds(textLeft, margin, textWidth, Me.SongTitleLabel.Height)
+            Me.PlaylistPositionLabel.SetBounds(textLeft, margin + Math.Max(0, (Me.SongTitleLabel.Height - Me.PlaylistPositionLabel.Height) \ 2), counterWidth, Me.PlaylistPositionLabel.Height)
+            Me.SongTitleLabel.SetBounds(textLeft + counterWidth, margin, Math.Max(1, textWidth - counterWidth), Me.SongTitleLabel.Height)
+            Me.PlaylistPositionLabel.BringToFront()
+            Me.SongTitleLabel.BringToFront()
             Main.PositionCompactAudio(Me.Label_Info_Value, textLeft, Me.SongTitleLabel.Bottom + gap, textWidth)
             Dim bottom As Integer = Math.Max(Me.Label_Info_Value.Bottom, If(showCover, margin + side, margin))
             Me.GroupBox_WACC.Location = New Point(margin, bottom + gap)

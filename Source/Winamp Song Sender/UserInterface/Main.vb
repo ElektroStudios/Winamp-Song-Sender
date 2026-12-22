@@ -20,6 +20,7 @@ Option Infer Off
 
 Imports System.Collections.Generic
 Imports System.ComponentModel
+Imports System.Globalization
 Imports System.IO
 Imports System.Runtime.InteropServices
 Imports System.Text
@@ -163,6 +164,17 @@ Namespace UserInterface
         ''' The Winamp controller.
         ''' </summary>
         Private WithEvents Winamp As New clsWACC
+
+        ''' <summary>
+        ''' Shared readout that shows the current playlist position and total count.
+        ''' </summary>
+        Private ReadOnly PlaylistPositionLabel As New Label()
+
+        ''' <summary>Latest playlist position reported by Winamp, or -1 when unavailable.</summary>
+        Private currentPlaylistPosition As Integer = -1
+
+        ''' <summary>Latest playlist length reported by Winamp, or -1 when unavailable.</summary>
+        Private currentPlaylistLength As Integer = -1
 
         ''' <summary>
         ''' <see langword="True"/> while the track-bars are being synchronized from Winamp (so their changes are not sent back).
@@ -324,6 +336,7 @@ Namespace UserInterface
             Me.Label_About_Version.Text = $"{My.Application.Info.Title} {My.Application.Info.Version.ToString(3)}"
 
             AddHandler Me.GroupBox_Destination.ClientSizeChanged, AddressOf Me.DestinationSizeChanged
+            Me.InitializePlaylistPositionLabel()
             Me.restoringPreferences = True
             Try
                 For Each hotkey As ComboBox In {Me.ComboBox_Hotkey_Play, Me.ComboBox_Hotkey_Pause, Me.ComboBox_Hotkey_Stop,
@@ -499,6 +512,69 @@ Namespace UserInterface
             Me.SaveSettingsIfEnabled()
         End Sub
 
+        ''' <summary>Creates the playlist counter label beside the shared title without touching the designer file.</summary>
+        Private Sub InitializePlaylistPositionLabel()
+            Me.PlaylistPositionLabel.Name = "Label_PlaylistPosition"
+            Me.PlaylistPositionLabel.AccessibleName = "Current playlist position"
+            Me.PlaylistPositionLabel.AutoSize = False
+            Me.PlaylistPositionLabel.BackColor = Me.SongTitleLabel.BackColor
+            Me.PlaylistPositionLabel.ForeColor = Me.SongTitleLabel.ForeColor
+            Me.PlaylistPositionLabel.Font = New Font(Me.Label_Info_Value.Font.FontFamily, Me.Label_Info_Value.Font.Size, FontStyle.Regular)
+            Me.PlaylistPositionLabel.TextAlign = ContentAlignment.MiddleLeft
+            Me.PlaylistPositionLabel.TabStop = False
+            Me.PlaylistPositionLabel.Text = Main.FormatPlaylistCounter(-1, -1, False)
+            Me.PlaylistPositionLabel.SetBounds(Me.SongTitleLabel.Left, Me.SongTitleLabel.Top, Me.CoverScale(96), Me.Label_Info_Value.Height)
+            Me.TabPage_Monitor.Controls.Add(Me.PlaylistPositionLabel)
+            Me.PlaylistPositionLabel.BringToFront()
+            Me.SongTitleLabel.BringToFront()
+        End Sub
+
+        ''' <summary>Formats the current and total playlist entries using en-US numeric grouping.</summary>
+        ''' <param name="position">Zero-based playlist position, or -1 when unavailable.</param>
+        ''' <param name="length">Playlist length, or -1 when unavailable.</param>
+        ''' <param name="includeSeparator">Whether to append the title separator.</param>
+        ''' <returns>The formatted playlist counter.</returns>
+        Friend Shared Function FormatPlaylistCounter(position As Integer, length As Integer, includeSeparator As Boolean) As String
+            Dim culture As CultureInfo = CultureInfo.GetCultureInfo("en-US")
+            Dim currentText As String
+            Dim totalText As String
+
+            If length = 0 Then
+                currentText = "0"
+                totalText = "0"
+            Else
+                currentText = If(position >= 0, (position + 1).ToString("N0", culture), "—")
+                totalText = If(length >= 0, length.ToString("N0", culture), "—")
+            End If
+
+            Return $"{currentText} / {totalText}{If(includeSeparator, " | ", String.Empty)}"
+        End Function
+
+        ''' <summary>Stores the latest playlist values and refreshes the active title layout.</summary>
+        ''' <param name="position">Zero-based playlist position, or -1 when unavailable.</param>
+        ''' <param name="length">Playlist length, or -1 when unavailable.</param>
+        Private Sub SetPlaylistPosition(position As Integer, length As Integer)
+            If length < -1 Then length = -1
+            If length = 0 Then
+                position = 0
+            ElseIf position < 0 OrElse (length > 0 AndAlso position >= length) Then
+                position = -1
+            End If
+
+            If position = Me.currentPlaylistPosition AndAlso length = Me.currentPlaylistLength Then Return
+
+            Me.currentPlaylistPosition = position
+            Me.currentPlaylistLength = length
+
+            If Not Me.coverLayoutReady OrElse Me.changingMode Then Return
+
+            If Me.compactMode Then
+                Me.ArrangeCompactPlayback()
+            Else
+                Me.ArrangeMainCoverHeader()
+            End If
+        End Sub
+
         ''' <summary>Positions the transport buttons, sliders, and readouts for the selected layout.</summary>
         ''' <param name="layout">The playback layout to apply.</param>
         Private Sub ArrangeController(layout As PlaybackLayout)
@@ -642,6 +718,7 @@ Namespace UserInterface
         ''' <param name="e">Check state notification.</param>
         Private Sub ShowDetailsChanged(sender As Object, e As EventArgs)
             Me.ApplyMainDetails()
+            Me.ArrangeMainCoverHeader()
             Me.SaveSettingsIfEnabled()
         End Sub
 
@@ -754,7 +831,7 @@ Namespace UserInterface
             Me.PerformLayout()
             Me.TabPage_Monitor.PerformLayout()
 
-            Dim controls As Control() = {Me.SongTitleLabel, Me.Label_Info_Value, Me.PictureBox_CoverArt, Me.GroupBox_WACC,
+            Dim controls As Control() = {Me.PlaylistPositionLabel, Me.SongTitleLabel, Me.Label_Info_Value, Me.PictureBox_CoverArt, Me.GroupBox_WACC,
                                          Me.Label_Status, Me.Button_Undo_Monitor, Me.Button_Redo_Monitor,
                                          Me.Button_Send, Me.GroupBox_Destination}
             Me.normalMonitorLayout.Clear()
@@ -2365,6 +2442,7 @@ Namespace UserInterface
             Me.TextBox_Dir.Text = String.Empty
             Me.Label_Info_Value.Text = String.Empty
 
+            Me.SetPlaylistPosition(-1, -1)
             Me.Label_Status.Text = "Not running"
             Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
 
@@ -2423,6 +2501,9 @@ Namespace UserInterface
         Private Sub RefreshCurrentSong()
 
             Dim currentFile As String = Nothing
+            Dim playlistPosition As Integer = Me.Winamp.Playlist.Position
+            Dim playlistLength As Integer = Me.Winamp.Playlist.Length
+            Me.SetPlaylistPosition(playlistPosition, playlistLength)
             If Not WinampInfo.TryGetFileName(currentFile) Then
                 ' Empty playlist.
                 Me.winampFileIsLocal = False

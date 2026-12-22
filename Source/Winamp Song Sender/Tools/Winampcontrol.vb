@@ -1162,7 +1162,7 @@ Public Class clsWACC
         ''' <summary></summary>
         Public Property Position() As Integer
             Get
-                Return SendWA_IPC(0, Message.IPC_GETLISTPOS).ToInt32
+                Return Winamp_Song_Sender.Core.WinampIpcResult.NormalizeNonNegative(SendWA_IPC(0, Message.IPC_GETLISTPOS).ToInt64())
             End Get
             Set(ByVal Position As Integer)
                 SendWA_IPC(Position, Message.IPC_SETPLAYLISTPOS)
@@ -1172,7 +1172,7 @@ Public Class clsWACC
         ''' <summary></summary>
         Public ReadOnly Property Length() As Integer
             Get
-                Return SendWA_IPC(0, Message.IPC_GETLISTLENGTH).ToInt32
+                Return Winamp_Song_Sender.Core.WinampIpcResult.NormalizeNonNegative(SendWA_IPC(0, Message.IPC_GETLISTLENGTH).ToInt64())
             End Get
         End Property
 

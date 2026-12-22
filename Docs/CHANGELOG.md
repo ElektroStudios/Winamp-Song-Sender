@@ -3,6 +3,7 @@
 ## v2.5.6 *(current)* 🆕
 
 #### 🚀 Features:
+ -  Show the current playlist position and total number of entries beside the song title in Main and compact mode.
  -  Highlight the current song title with the same warning color as the status when the song is already queued for the selected destination or its destination file already exists.
 
 ## v2.5.5
