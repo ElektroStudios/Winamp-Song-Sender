@@ -304,6 +304,12 @@ Namespace UserInterface
         Private removedHeight As Integer
         Private changingMode As Boolean
         Private sizingDetails As Boolean
+
+        ''' <summary>Prevents recursive resize notifications while arranging compact controls.</summary>
+        Private arrangingCompactPlayback As Boolean
+
+        ''' <summary>Original fixed compact content width captured on entry; also the minimum resizable content width.</summary>
+        Private compactMinimumContentWidth As Integer
         Private ReadOnly normalMonitorLayout As New List(Of MonitorControlLayout)()
         Private normalWindowBounds As Rectangle
         Private normalWindowState As FormWindowState
@@ -583,7 +589,7 @@ Namespace UserInterface
             Try
                 Main.PositionPlaybackControls(Me.GroupBox_WACC, Me.GTrackBar_TrackPosition, Me.GTrackBar_Volume,
                                               Me.Label_TrackPosition, Me.Label_Volume, layout, Me.DeviceDpi,
-                                              If(Me.compactMode, Me.compactContentWidth, Me.ListView_Monitor.Width), Me.compactMode)
+                                              If(Me.compactMode, Me.compactMinimumContentWidth, Me.ListView_Monitor.Width), Me.compactMode)
             Finally
                 Me.trackBarBusy = wasBusy
             End Try
@@ -596,7 +602,10 @@ Namespace UserInterface
             If Me.compactMode OrElse Me.ComboBox_ControllerLayout.SelectedIndex < 0 Then Return
             Me.ArrangeMainCoverHeader()
             If PlaybackPlan.UsesFullWidth(Me.SelectedPlaybackLayout) AndAlso
-               Me.ListView_Monitor.Width <> Me.GroupBox_WACC.Width Then Me.ArrangeController(Me.SelectedPlaybackLayout)
+               Me.ListView_Monitor.Width <> Me.GroupBox_WACC.Width Then
+                Me.ArrangeController(Me.SelectedPlaybackLayout)
+                Me.ArrangeMonitorRows(Me.SelectedPlaybackLayout)
+            End If
         End Sub
 
         ''' <summary>Keeps the destination beside narrow layouts and below full-width layouts.</summary>
@@ -668,7 +677,7 @@ Namespace UserInterface
         ''' <param name="layout">The playback layout to apply.</param>
         ''' <param name="dpi">The form's current DPI.</param>
         ''' <param name="availableWidth">Width between the monitor margins.</param>
-        ''' <param name="compact">Whether the available width is fixed by the compact window.</param>
+        ''' <param name="compact">Whether to fit the available compact window width.</param>
         Friend Shared Sub PositionPlaybackControls(group As GroupBox, seek As Global.gTrackBar.gTrackBar,
                                                    volume As Global.gTrackBar.gTrackBar,
                                                    timeLabel As Label, volumeLabel As Label, layout As PlaybackLayout, dpi As Integer,
@@ -758,12 +767,21 @@ Namespace UserInterface
             End Try
         End Sub
 
-        ''' <summary>Reconciles a preference changed while maximized after Windows restores the frame.</summary>
+        ''' <summary>Reflows compact controls after horizontal resizing or reconciles restored Main details.</summary>
         ''' <param name="sender">The application window.</param>
         ''' <param name="e">Resize notification.</param>
         Private Sub DetailsWindowResized(sender As Object, e As EventArgs)
-            If Me.sizingDetails OrElse Me.changingMode OrElse Me.compactMode OrElse
+            If Me.sizingDetails OrElse Me.changingMode OrElse Me.arrangingCompactPlayback OrElse
                Me.WindowState <> FormWindowState.Normal OrElse Not Me.IsHandleCreated OrElse Not Me.coverLayoutReady Then Return
+            If Me.compactMode Then
+                Dim margin As Integer = Math.Max(6, Me.CoverScale(10))
+                Dim width As Integer = Math.Max(Me.compactMinimumContentWidth, Me.ClientSize.Width - 2 * margin)
+                If width <> Me.compactContentWidth Then
+                    Me.compactContentWidth = width
+                    Me.ArrangeCompactPlayback(arrangePlaybackControls:=False)
+                End If
+                Return
+            End If
             Dim offset As Integer = If(Me.CheckBox_ShowDetails.Checked, 0,
                                        Math.Max(0, Me.expandedPlaybackTop - Me.CoverDetailsFirstRow()))
             If offset <> Me.appliedDetailsOffset Then Me.BeginInvoke(New MethodInvoker(AddressOf Me.ApplyMainDetails))
@@ -811,7 +829,7 @@ Namespace UserInterface
             Me.SaveSettingsIfEnabled()
         End Sub
 
-        ''' <summary>Moves the live playback and send controls into a small, fixed-size monitor.</summary>
+        ''' <summary>Moves the live playback and send controls into a horizontally resizable monitor.</summary>
         Private Sub EnterCompactMode()
 
             Me.normalWindowState = Me.WindowState
@@ -852,9 +870,11 @@ Namespace UserInterface
             Me.ArrangeController(selectedLayout)
             Dim normalTabsBounds As Rectangle = Me.TabControl1.Bounds
             Dim margin As Integer = Math.Max(6, CInt(10.0R * Me.DeviceDpi / 96.0R))
-            Dim contentWidth As Integer = Me.GroupBox_WACC.Width
+            ' Preserve exactly the content width used by the original fixed compact window.
+            Me.compactMinimumContentWidth = Me.GroupBox_WACC.Width
+            Dim contentWidth As Integer = Math.Max(Me.compactMinimumContentWidth,
+                                                   If(Me.compactContentWidth > 0, Me.compactContentWidth, Me.GroupBox_WACC.Width))
             Me.compactContentWidth = contentWidth
-            Dim clientWidth As Integer = contentWidth + margin * 2
             Me.SuspendLayout()
             Me.TabPage_Monitor.SuspendLayout()
             Me.Panel_Compact.SuspendLayout()
@@ -887,15 +907,6 @@ Namespace UserInterface
                 Me.CheckBox_ShowDetails.Visible = False
                 Me.Label_Theme.Visible = False
                 Me.ComboBox_Theme.Visible = False
-                Dim spacing As Integer = CInt(4 * Me.DeviceDpi / 96.0R)
-                Me.Button_DisableCompactMode.Left = clientWidth - margin - Me.Button_DisableCompactMode.Width
-                Dim captionWidth As Integer = Me.Label_ControllerLayout.GetPreferredSize(Size.Empty).Width
-                Dim header As New CompactLayoutHeader(Me.CheckBox_TopMost.Right, Me.Button_DisableCompactMode.Left,
-                                                      captionWidth, spacing, CInt(126 * Me.DeviceDpi / 96.0R))
-                Me.Label_ControllerLayout.Left = header.CaptionLeft
-                Me.Label_ControllerLayout.Width = captionWidth
-                Me.ComboBox_ControllerLayout.Left = header.SelectorLeft
-                Me.ComboBox_ControllerLayout.Width = header.SelectorWidth
                 Me.Button_DisableCompactMode.TabIndex = 4
                 Me.Button_DisableCompactMode.Visible = True
                 Me.Panel_Compact.Visible = True
@@ -903,7 +914,7 @@ Namespace UserInterface
                 Me.MinimumSize = Size.Empty
                 Me.MaximumSize = Size.Empty
                 Me.MaximizeBox = False
-                Me.FormBorderStyle = FormBorderStyle.FixedSingle
+                Me.FormBorderStyle = FormBorderStyle.Sizable
                 Me.ArrangeCompactPlayback()
 
                 ' Keep the entire compact window on the monitor that contained the normal window.
@@ -933,15 +944,37 @@ Namespace UserInterface
             audio.Visible = True
         End Sub
 
-        ''' <summary>Changes the active controls in place without changing the compact window width.</summary>
-        Private Sub ArrangeCompactPlayback()
+        ''' <summary>Repositions the compact header within the current client width.</summary>
+        ''' <param name="clientWidth">Full compact client width in pixels.</param>
+        ''' <param name="margin">Outer horizontal margin in client pixels.</param>
+        Private Sub ArrangeCompactWindowHeader(clientWidth As Integer, margin As Integer)
+            Dim spacing As Integer = Me.CoverScale(4)
+            Me.Button_DisableCompactMode.Left = clientWidth - margin - Me.Button_DisableCompactMode.Width
+            Dim captionWidth As Integer = Me.Label_ControllerLayout.GetPreferredSize(Size.Empty).Width
+            Dim header As New CompactLayoutHeader(Me.CheckBox_TopMost.Right, Me.Button_DisableCompactMode.Left,
+                                                  captionWidth, spacing, Me.CoverScale(126))
+            Me.Label_ControllerLayout.Left = header.CaptionLeft
+            Me.Label_ControllerLayout.Width = captionWidth
+            Me.ComboBox_ControllerLayout.Left = header.SelectorLeft
+            Me.ComboBox_ControllerLayout.Width = header.SelectorWidth
+        End Sub
+
+        ''' <summary>Reflows the compact header and group borders without changing the playback control geometry during resizing.</summary>
+        ''' <param name="arrangePlaybackControls">Whether to apply a playback preset; false for width-only resizing.</param>
+        Private Sub ArrangeCompactPlayback(Optional arrangePlaybackControls As Boolean = True)
+            If Me.arrangingCompactPlayback Then Return
             Dim gap As Integer = CInt(8 * Me.DeviceDpi / 96.0R)
             Dim margin As Integer = Math.Max(6, Me.CoverScale(10))
             Dim contentWidth As Integer = Me.compactContentWidth
+            Dim clientWidth As Integer = contentWidth + 2 * margin
+            Me.arrangingCompactPlayback = True
             Me.Panel_Compact.SuspendLayout()
+            Me.Panel_WindowOptions.SuspendLayout()
             Try
+                Me.ArrangeCompactWindowHeader(clientWidth, margin)
                 Me.ArrangeCompactCoverHeader(margin, contentWidth)
-                Me.ArrangeController(Me.SelectedPlaybackLayout)
+                If arrangePlaybackControls Then Me.ArrangeController(Me.SelectedPlaybackLayout)
+                Me.GroupBox_WACC.Width = contentWidth
                 Dim rowHeight As Integer = Math.Max(Me.ComboBox_Sendto.Height, Me.Button_Add_Song.Height)
                 Dim groupHeight As Integer = Me.GroupBox_Destination.Font.Height + rowHeight + 3 * gap
                 Me.PlaceDestinationGroup(New Rectangle(margin, Me.GroupBox_WACC.Bottom + gap, contentWidth, groupHeight))
@@ -954,9 +987,22 @@ Namespace UserInterface
                 Me.Button_Redo_Monitor.Location = New Point(redoLeft, y + (Me.Button_Send.Height - Me.Button_Redo_Monitor.Height) \ 2)
                 Me.Label_Status.SetBounds(margin, y, undoLeft - margin - gap, statusHeight)
                 Me.Button_Send.SetBounds(buttonLeft, y, Me.Button_Add_Song.Width, Me.Button_Send.Height)
-                Me.ClientSize = New Size(contentWidth + 2 * margin, Me.Panel_WindowOptions.Height + y + statusHeight + margin)
+                Dim clientSize As New Size(clientWidth, Me.Panel_WindowOptions.Height + y + statusHeight + margin)
+                Dim minimumWidth As Integer = Me.SizeFromClientSize(New Size(Me.compactMinimumContentWidth + 2 * margin, 0)).Width
+                Dim requiredHeight As Integer = Me.SizeFromClientSize(clientSize).Height
+                If Me.ClientSize <> clientSize OrElse Me.MinimumSize.Height <> requiredHeight OrElse
+                   Me.MinimumSize.Width <> minimumWidth OrElse Me.MaximumSize.Height <> requiredHeight Then
+                    ' Release the previous fixed height before switching to a layout with a different height.
+                    Me.MaximumSize = Size.Empty
+                    Me.MinimumSize = New Size(minimumWidth, 0)
+                    Me.ClientSize = clientSize
+                    Me.MinimumSize = New Size(minimumWidth, Me.Height)
+                    Me.MaximumSize = New Size(Math.Max(Me.Width, SystemInformation.MaxWindowTrackSize.Width), Me.Height)
+                End If
             Finally
+                Me.Panel_WindowOptions.ResumeLayout(True)
                 Me.Panel_Compact.ResumeLayout(True)
+                Me.arrangingCompactPlayback = False
             End Try
         End Sub
 
@@ -977,6 +1023,9 @@ Namespace UserInterface
                 Me.Label_Theme.Visible = True
                 Me.ComboBox_Theme.Visible = True
 
+                ' Remove compact height constraints before restoring the normal frame and its bounds.
+                Me.MaximumSize = Size.Empty
+                Me.MinimumSize = Size.Empty
                 Me.FormBorderStyle = Me.normalBorderStyle
                 Me.MaximizeBox = Me.normalMaximizeBox
                 Me.MinimumSize = Me.normalMinimumSize
