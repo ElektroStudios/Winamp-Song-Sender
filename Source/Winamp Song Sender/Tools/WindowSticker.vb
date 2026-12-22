@@ -82,6 +82,9 @@ Namespace Tools
         ''' </summary>
         Private snapMargin1 As Integer = 30I
 
+        ''' <summary>Gets or sets whether the window can snap to screen edges.</summary>
+        Friend Property SnappingEnabled As Boolean = True
+
         ''' <summary>Temporarily disables snapping during a programmatic window layout transition.</summary>
         Friend Property SuspendSnapping As Boolean
 
@@ -300,7 +303,7 @@ Namespace Tools
                     Me.isResizing = False
 
                 Case WindowsMessages.WM_WINDOWPOSCHANGING
-                    If Not Me.isResizing AndAlso Not Me.SuspendSnapping Then
+                    If Me.SnappingEnabled AndAlso Not Me.isResizing AndAlso Not Me.SuspendSnapping Then
                         Me.SnapToDesktopBorder(clientForm:=Me.clientForm1, handle:=m.LParam, snapMargin:=Me.snapMargin1)
                     End If
 

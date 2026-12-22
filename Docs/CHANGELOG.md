@@ -3,7 +3,8 @@
 ## v2.5.6 *(current)* 🆕
 
 #### 🚀 Features:
- -  Allow horizontal resizing in compact mode and keep playback and destination layouts aligned when resizing either window mode.
+ -  Add a personalization option to enable or disable window snapping to screen edges in Main and compact mode.
+ -  Allow horizontal resizing in compact mode without shrinking below its original fixed width or moving the playback controls.
  -  Show the current playlist position and total number of entries beside the song title in Main and compact mode.
  -  Highlight the current song title with the same warning color as the status when the song is already queued for the selected destination or its destination file already exists.
 

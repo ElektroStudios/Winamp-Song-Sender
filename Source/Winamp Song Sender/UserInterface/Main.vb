@@ -360,6 +360,8 @@ Namespace UserInterface
             Me.expandedPlaybackTop = Me.GroupBox_WACC.Top
             Me.expandedMinimumHeight = Me.MinimumSize.Height
             Me.InitializeCoverArt()
+            Me.windowSticker.SnappingEnabled = Me.CheckBox_SnapWindow.Checked
+            AddHandler Me.CheckBox_SnapWindow.CheckedChanged, AddressOf Me.SnapWindowChanged
             Me.InitializeSongTitleMenu()
             AddHandler Me.CheckBox_ShowDetails.CheckedChanged, AddressOf Me.ShowDetailsChanged
             AddHandler Me.TabControl1.SelectedIndexChanged, AddressOf Me.DetailsPageChanged
@@ -719,6 +721,14 @@ Namespace UserInterface
         ''' <param name="e">Checked state change data.</param>
         Private Sub AdvanceOnSeekEndChanged(sender As Object, e As EventArgs) Handles CheckBox_AdvanceOnSeekEnd.CheckedChanged
             Me.GTrackBar_TrackPosition.SeekWheelStep = If(Me.CheckBox_AdvanceOnSeekEnd.Checked, Me.trackBarPositionSmallChange, 0)
+            Me.SaveSettingsIfEnabled()
+        End Sub
+
+        ''' <summary>Applies the window snapping preference in both window modes.</summary>
+        ''' <param name="sender">The window snapping check box.</param>
+        ''' <param name="e">Check state change data.</param>
+        Private Sub SnapWindowChanged(sender As Object, e As EventArgs)
+            Me.windowSticker.SnappingEnabled = Me.CheckBox_SnapWindow.Checked
             Me.SaveSettingsIfEnabled()
         End Sub
 
@@ -2944,6 +2954,7 @@ Namespace UserInterface
                 INI_Manager.Set_Value(Me.iniFile, "AdvanceOnSeekEnd", Me.CheckBox_AdvanceOnSeekEnd.Checked.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "ShowDetails", Me.CheckBox_ShowDetails.Checked.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "ShowCoverArt", Me.CheckBox_ShowCoverArt.Checked.ToString())
+                INI_Manager.Set_Value(Me.iniFile, "SnapWindow", Me.CheckBox_SnapWindow.Checked.ToString())
                 INI_Manager.Set_Value(Me.iniFile, "FileNamesOnly", Me.CheckBox_FileNamesOnly.Checked.ToString())
                 PlaybackPreferences.SaveTheme(Me.iniFile, Me.theme)
                 INI_Manager.Set_Value(Me.iniFile, "GridlineColor", Main.ToInvariantString(Me.gridlineColor.ToArgb()))
@@ -3020,6 +3031,9 @@ Namespace UserInterface
                 Me.CheckBox_ShowDetails.Checked = PlaybackPreferences.ReadShowDetails(Me.iniFile)
                 If INI_Manager.TryGet_Value(Me.iniFile, "ShowCoverArt", raw) Then
                     Me.CheckBox_ShowCoverArt.Checked = SettingValueParser.ParseBoolean("ShowCoverArt", raw)
+                End If
+                If INI_Manager.TryGet_Value(Me.iniFile, "SnapWindow", raw) Then
+                    Me.CheckBox_SnapWindow.Checked = SettingValueParser.ParseBoolean("SnapWindow", raw)
                 End If
                 Me.ComboBox_Theme.SelectedIndex = PlaybackPreferences.ReadTheme(Me.iniFile)
                 If INI_Manager.TryGet_Value(Me.iniFile, "GridlineColor", raw) Then

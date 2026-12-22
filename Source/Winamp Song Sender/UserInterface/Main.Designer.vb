@@ -90,6 +90,7 @@ Namespace UserInterface
             Me.Label_GridlineColor = New System.Windows.Forms.Label()
             Me.CheckBox_HideGridLines = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_ShowCoverArt = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
+            Me.CheckBox_SnapWindow = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.CheckBox_Save_Options = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
             Me.GroupBox_OptionsMonitor = New Winamp_Song_Sender.Appearance.ThemedGroupBox()
             Me.CheckBox_AdvanceOnSeekEnd = New Winamp_Song_Sender.Appearance.ThemedCheckBox()
@@ -694,11 +695,12 @@ Namespace UserInterface
             Me.GroupBox_OptionsOther.Controls.Add(Me.Label_GridlineColor)
             Me.GroupBox_OptionsOther.Controls.Add(Me.CheckBox_HideGridLines)
             Me.GroupBox_OptionsOther.Controls.Add(Me.CheckBox_ShowCoverArt)
+            Me.GroupBox_OptionsOther.Controls.Add(Me.CheckBox_SnapWindow)
             Me.GroupBox_OptionsOther.Font = New System.Drawing.Font("Segoe UI", 10.125!)
             Me.GroupBox_OptionsOther.ForeColor = System.Drawing.Color.LightGray
             Me.GroupBox_OptionsOther.Location = New System.Drawing.Point(341, 324)
             Me.GroupBox_OptionsOther.Name = "GroupBox_OptionsOther"
-            Me.GroupBox_OptionsOther.Size = New System.Drawing.Size(270, 124)
+            Me.GroupBox_OptionsOther.Size = New System.Drawing.Size(270, 150)
             Me.GroupBox_OptionsOther.TabIndex = 3
             Me.GroupBox_OptionsOther.TabStop = False
             Me.GroupBox_OptionsOther.Text = "Personalization"
@@ -750,6 +752,21 @@ Namespace UserInterface
             Me.CheckBox_ShowCoverArt.TabIndex = 5
             Me.CheckBox_ShowCoverArt.Text = "Show cover art"
             Me.CheckBox_ShowCoverArt.UseVisualStyleBackColor = True
+            '
+            'CheckBox_SnapWindow
+            '
+            Me.CheckBox_SnapWindow.AutoSize = True
+            Me.CheckBox_SnapWindow.Checked = True
+            Me.CheckBox_SnapWindow.CheckState = System.Windows.Forms.CheckState.Checked
+            Me.CheckBox_SnapWindow.Cursor = System.Windows.Forms.Cursors.Hand
+            Me.CheckBox_SnapWindow.AccessibleDescription = "Snap the window to the edges of the screen in Main and compact mode."
+            Me.CheckBox_SnapWindow.ForeColor = System.Drawing.Color.DarkSeaGreen
+            Me.CheckBox_SnapWindow.Location = New System.Drawing.Point(16, 116)
+            Me.CheckBox_SnapWindow.Name = "CheckBox_SnapWindow"
+            Me.CheckBox_SnapWindow.Size = New System.Drawing.Size(206, 23)
+            Me.CheckBox_SnapWindow.TabIndex = 6
+            Me.CheckBox_SnapWindow.Text = "Snap window to screen edges"
+            Me.CheckBox_SnapWindow.UseVisualStyleBackColor = True
             '
             'CheckBox_Save_Options
             '
@@ -1948,6 +1965,7 @@ Namespace UserInterface
         Friend WithEvents ComboBox_Theme As Global.Winamp_Song_Sender.Appearance.ThemedComboBox
         Friend WithEvents CheckBox_HideGridLines As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents CheckBox_ShowCoverArt As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
+        Friend WithEvents CheckBox_SnapWindow As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents CheckBox_Save_Options As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox
         Friend WithEvents GroupBox_NotificationSounds As Global.Winamp_Song_Sender.Appearance.ThemedGroupBox
         Friend WithEvents CheckBox_AdvanceOnSeekEnd As Global.Winamp_Song_Sender.Appearance.ThemedCheckBox

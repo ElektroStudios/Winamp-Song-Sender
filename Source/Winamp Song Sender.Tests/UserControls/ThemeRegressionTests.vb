@@ -12,6 +12,7 @@ Imports System.Windows.Forms
 Imports Winamp_Song_Sender
 Imports Winamp_Song_Sender.Appearance
 Imports Winamp_Song_Sender.Core
+Imports Winamp_Song_Sender.Tools
 Imports Xunit
 
 Namespace UserControls
@@ -39,6 +40,39 @@ Namespace UserControls
                         Assert.True(audio.Visible)
                         Assert.Equal(New Rectangle(11, 54, 422, 22), audio.Bounds)
                         Assert.Equal("320 kbps | 44.1 kHz | 2 channels", audio.Text)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Checks that the snapping preference survives temporary suspension on a hidden test window.</summary>
+        <Fact>
+        Public Sub WindowSnappingPreferenceSurvivesTemporarySuspension()
+            RunOnSta(
+                Sub()
+                    Using form As New Form() With {.StartPosition = FormStartPosition.Manual, .Size = New Size(220, 180)},
+                          sticker As New WindowSticker(form) With {.SnapMargin = 35}
+                        Dim area As Rectangle = Screen.PrimaryScreen.WorkingArea
+                        form.Location = New Point(area.Left + area.Width \ 2, area.Top + area.Height \ 2)
+                        Assert.NotEqual(IntPtr.Zero, form.Handle)
+                        Assert.True(sticker.SnappingEnabled)
+                        form.Left = area.Left + 10
+                        Assert.Equal(area.Left, form.Left)
+
+                        sticker.SnappingEnabled = False
+                        form.Left = area.Left + 10
+                        Assert.Equal(area.Left + 10, form.Left)
+                        sticker.SuspendSnapping = True
+                        sticker.SuspendSnapping = False
+                        form.Left = area.Left + 15
+                        Assert.Equal(area.Left + 15, form.Left)
+
+                        sticker.SnappingEnabled = True
+                        sticker.SuspendSnapping = True
+                        form.Left = area.Left + 20
+                        Assert.Equal(area.Left + 20, form.Left)
+                        sticker.SuspendSnapping = False
+                        form.Left = area.Left + 25
+                        Assert.Equal(area.Left, form.Left)
                     End Using
                 End Sub)
         End Sub
