@@ -810,7 +810,7 @@ Namespace UserInterface
                Me.WindowState <> FormWindowState.Normal OrElse Not Me.IsHandleCreated OrElse Not Me.coverLayoutReady Then Return
             If Me.compactMode Then
                 Dim margin As Integer = Math.Max(6, Me.CoverScale(10))
-                Dim width As Integer = Math.Max(Me.compactMinimumContentWidth, Me.ClientSize.Width - 2 * margin)
+                Dim width As Integer = Math.Max(Me.MinimumCompactMetadataWidth(), Me.ClientSize.Width - 2 * margin)
                 If width <> Me.compactContentWidth Then
                     Me.compactContentWidth = width
                     Me.ArrangeCompactPlayback(arrangePlaybackControls:=False)
@@ -992,7 +992,9 @@ Namespace UserInterface
             If Me.arrangingCompactPlayback Then Return
             Dim gap As Integer = CInt(8 * Me.DeviceDpi / 96.0R)
             Dim margin As Integer = Math.Max(6, Me.CoverScale(10))
-            Dim contentWidth As Integer = Me.compactContentWidth
+            Dim minimumContentWidth As Integer = Me.MinimumCompactMetadataWidth()
+            Dim contentWidth As Integer = Math.Max(minimumContentWidth, Me.compactContentWidth)
+            Me.compactContentWidth = contentWidth
             Dim clientWidth As Integer = contentWidth + 2 * margin
             Me.arrangingCompactPlayback = True
             Me.Panel_Compact.SuspendLayout()
@@ -1015,7 +1017,7 @@ Namespace UserInterface
                 Me.Label_Status.SetBounds(margin, y, undoLeft - margin - gap, statusHeight)
                 Me.Button_Send.SetBounds(buttonLeft, y, Me.Button_Add_Song.Width, Me.Button_Send.Height)
                 Dim clientSize As New Size(clientWidth, Me.Panel_WindowOptions.Height + y + statusHeight + margin)
-                Dim minimumWidth As Integer = Me.SizeFromClientSize(New Size(Me.compactMinimumContentWidth + 2 * margin, 0)).Width
+                Dim minimumWidth As Integer = Me.SizeFromClientSize(New Size(minimumContentWidth + 2 * margin, 0)).Width
                 Dim requiredHeight As Integer = Me.SizeFromClientSize(clientSize).Height
                 If Me.ClientSize <> clientSize OrElse Me.MinimumSize.Height <> requiredHeight OrElse
                    Me.MinimumSize.Width <> minimumWidth OrElse Me.MaximumSize.Height <> requiredHeight Then
@@ -2552,7 +2554,7 @@ Namespace UserInterface
             Me.SongTitleLabel.SetTrack(String.Empty, String.Empty)
             Me.TextBox_File.Text = String.Empty
             Me.TextBox_Dir.Text = String.Empty
-            Me.Label_Info_Value.Text = String.Empty
+            Me.SetHeaderAudioMetadata(String.Empty, String.Empty)
 
             Me.SetPlaylistPosition(-1, -1)
             Me.Label_Status.Text = "Not running"
@@ -2627,7 +2629,7 @@ Namespace UserInterface
                 Me.SongTitleLabel.SetTrack(String.Empty, String.Empty)
                 Me.TextBox_File.Text = String.Empty
                 Me.TextBox_Dir.Text = String.Empty
-                Me.Label_Info_Value.Text = String.Empty
+                Me.SetHeaderAudioMetadata(String.Empty, String.Empty)
                 Me.Label_Status.Text = "No song loaded"
                 Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
                 Return
@@ -2656,7 +2658,10 @@ Namespace UserInterface
                                               DisplayFormatter.FormatDuration(Me.trackLengthSeconds * 1000L),
                                               "Unknown") ' Winamp returns -1 for internet streams.
                 Const separator As String = " · "
-                Me.Label_Info_Value.Text = $"{Me.Winamp.Playback.Bitrate} kbps{separator}{Me.Winamp.Playback.SampleRate} kHz{separator}{Me.Winamp.Playback.Channels} channels{separator}{lengthText}"
+                Dim prefix As String = $"{Me.Winamp.Playback.Bitrate} kbps{separator}{Me.Winamp.Playback.SampleRate} kHz"
+                Dim channels As Integer = Me.Winamp.Playback.Channels
+                Me.SetHeaderAudioMetadata($"{prefix}{separator}{channels} channels{separator}{lengthText}",
+                                          $"{prefix}{separator}{lengthText}")
             End If
             Me.lastPlaybackState = state
 

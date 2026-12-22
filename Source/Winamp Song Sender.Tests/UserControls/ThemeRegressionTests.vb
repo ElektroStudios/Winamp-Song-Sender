@@ -20,7 +20,7 @@ Namespace UserControls
     ''' <summary>Exercises theme changes and native handle lifecycle on Windows.</summary>
     Public NotInheritable Class ThemeRegressionTests
 
-        ''' <summary>Checks that the same metadata controls retain their layout and text when moving between modes.</summary>
+        ''' <summary>Checks that compact metadata omits channels only when necessary and restores them on resize or mode changes.</summary>
         ''' <param name="dpi">Scaled geometry in dots per inch.</param>
         <Theory>
         <InlineData(96)>
@@ -32,48 +32,81 @@ Namespace UserControls
                     Dim scale As Double = dpi / 96.0R
                     Dim left As Integer = CInt(82 * scale)
                     Dim top As Integer = CInt(10 * scale)
-                    Dim width As Integer = CInt(600 * scale)
-                    Dim narrowWidth As Integer = CInt(300 * scale)
+                    Const fullText As String = "320 kbps · 44.1 kHz · 2 channels · 00:04:23"
+                    Const compactText As String = "320 kbps · 44.1 kHz · 00:04:23"
                     Using mainPage As New Panel(), compact As New BufferedPanel(),
                           font As New Font("Segoe UI", CSng(14 * scale), FontStyle.Regular, GraphicsUnit.Pixel),
                           playlistIcon As New PictureBox(), audioIcon As New PictureBox(),
                           counter As New Label() With {.Font = font, .Height = CInt(20 * scale), .Text = "87 / 1,267"},
-                          audio As New Label() With {.Font = font, .Height = CInt(20 * scale),
-                                                     .Text = "320 kbps · 44.1 kHz · 2 channels · 00:04:23"}
+                          audio As New Label() With {.Font = font, .Height = CInt(20 * scale)}
                         Dim controls As Control() = {playlistIcon, counter, audioIcon, audio}
                         Dim normalBounds(controls.Length - 1) As Rectangle
+                        Dim width As Integer = Winamp_Song_Sender.UserInterface.Main.RequiredHeaderMetadataWidth(
+                            counter, counter.Text, audio, fullText, dpi)
+                        Dim minimumWidth As Integer = Winamp_Song_Sender.UserInterface.Main.RequiredHeaderMetadataWidth(
+                            counter, counter.Text, audio, compactText, dpi)
+                        Assert.True(minimumWidth < width)
                         For Each item As Control In controls
                             mainPage.Controls.Add(item)
                         Next
                         Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
-                                                                                     left, top, width, dpi)
+                            left, top, width, dpi, fullText)
+                        Assert.Equal(fullText, audio.Text)
                         For index As Integer = 0 To controls.Length - 1
                             normalBounds(index) = controls(index).Bounds
                             compact.Controls.Add(controls(index))
                         Next
-                        Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
-                                                                                     left, top, narrowWidth, dpi)
-                        Assert.True(audio.Visible)
-                        Assert.True(audioIcon.Visible)
-                        Assert.True(audio.AutoEllipsis)
-                        Assert.Equal(left + narrowWidth, audio.Right)
-                        Assert.True(counter.Right < audioIcon.Left)
-                        Assert.True(audioIcon.Right < audio.Left)
-                        Assert.Equal("87 / 1,267", counter.Text)
-                        Assert.Equal("320 kbps · 44.1 kHz · 2 channels · 00:04:23", audio.Text)
-                        Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
-                                                                                     left, top, width, dpi)
+                        For Each availableWidth As Integer In {width, width - 1, minimumWidth, width}
+                            Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
+                                left, top, availableWidth, dpi, fullText, compactText)
+                            Assert.True(audio.Visible)
+                            Assert.True(audioIcon.Visible)
+                            Assert.False(audio.AutoEllipsis)
+                            Assert.Equal(left + availableWidth, audio.Right)
+                            Assert.True(counter.Right < audioIcon.Left)
+                            Assert.True(audioIcon.Right < audio.Left)
+                            Assert.Equal("87 / 1,267", counter.Text)
+                            Assert.Equal(If(availableWidth >= width, fullText, compactText), audio.Text)
+                            Dim measured As Integer = TextRenderer.MeasureText(audio.Text, audio.Font,
+                                New Size(Integer.MaxValue, Integer.MaxValue),
+                                TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix).Width
+                            Assert.True(audio.Width >= measured + audio.Padding.Horizontal)
+                        Next
                         For index As Integer = 0 To controls.Length - 1
                             Assert.Same(compact, controls(index).Parent)
                             Assert.Equal(normalBounds(index), controls(index).Bounds)
-                            mainPage.Controls.Add(controls(index))
+                        Next
+                        ' Returning to Main restores the full text even after compact hid the channels.
+                        Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
+                            left, top, minimumWidth, dpi, fullText, compactText)
+                        Assert.Equal(compactText, audio.Text)
+                        For Each item As Control In controls
+                            mainPage.Controls.Add(item)
                         Next
                         Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
-                                                                                     left, top, width, dpi)
+                            left, top, width, dpi, fullText)
+                        Assert.Equal(fullText, audio.Text)
                         For index As Integer = 0 To controls.Length - 1
                             Assert.Same(mainPage, controls(index).Parent)
                             Assert.Equal(normalBounds(index), controls(index).Bounds)
                         Next
+                        ' Long counters reserve enough room for the essential audio fields too.
+                        counter.Text = "1,234,567 / 2,147,483,647"
+                        minimumWidth = Winamp_Song_Sender.UserInterface.Main.RequiredHeaderMetadataWidth(
+                            counter, counter.Text, audio, compactText, dpi)
+                        Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
+                            left, top, minimumWidth, dpi, fullText, compactText)
+                        Assert.Equal(compactText, audio.Text)
+                        Assert.True(counter.Width >= TextRenderer.MeasureText(counter.Text, counter.Font,
+                            New Size(Integer.MaxValue, Integer.MaxValue),
+                            TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix).Width)
+                        Assert.True(audio.Width >= TextRenderer.MeasureText(compactText, audio.Font,
+                            New Size(Integer.MaxValue, Integer.MaxValue),
+                            TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix).Width)
+                        Winamp_Song_Sender.UserInterface.Main.PositionHeaderMetadata(playlistIcon, counter, audioIcon, audio,
+                            left, top, minimumWidth, dpi, String.Empty, String.Empty)
+                        Assert.Equal(String.Empty, audio.Text)
+                        Assert.False(audioIcon.Visible)
                     End Using
                 End Sub)
         End Sub

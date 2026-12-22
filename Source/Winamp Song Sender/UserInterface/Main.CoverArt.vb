@@ -33,6 +33,12 @@ Namespace UserInterface
         ''' <summary>Audio waveform glyph shared by both window modes.</summary>
         Private ReadOnly audioHeaderIcon As New PictureBox()
 
+        ''' <summary>Complete audio metadata for Main and sufficiently wide compact windows.</summary>
+        Private fullHeaderAudioText As String = String.Empty
+
+        ''' <summary>Audio metadata without the optional channel count.</summary>
+        Private headerAudioTextWithoutChannels As String = String.Empty
+
         ''' <summary>Full compact content width, independent of the title's artwork inset.</summary>
         Private compactContentWidth As Integer
 
@@ -77,6 +83,71 @@ Namespace UserInterface
             Return Me.CoverScale(10) + Main.MainHeaderHeight(rowHeight, Me.SongTitleLabel.Height, Me.DeviceDpi) + Me.CoverScale(8)
         End Function
 
+        ''' <summary>Measures the actual single-line label text including horizontal padding.</summary>
+        ''' <param name="label">Label whose font and padding are used.</param>
+        ''' <param name="value">Text to measure.</param>
+        ''' <returns>Required width in client pixels.</returns>
+        Private Shared Function MeasureHeaderTextWidth(label As Label, value As String) As Integer
+            Dim flags As TextFormatFlags = TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix
+            Return Math.Max(1, TextRenderer.MeasureText(value, label.Font,
+                             New Size(Integer.MaxValue, Integer.MaxValue), flags).Width + label.Padding.Horizontal)
+        End Function
+
+        ''' <summary>Returns the minimum row width needed for both complete glyphs and the supplied text.</summary>
+        ''' <param name="counter">Playlist label.</param>
+        ''' <param name="counterText">Formatted playlist position.</param>
+        ''' <param name="audio">Audio label.</param>
+        ''' <param name="audioText">Audio text that must fit.</param>
+        ''' <param name="dpi">Current form resolution in dots per inch.</param>
+        ''' <returns>Required row width in client pixels.</returns>
+        Friend Shared Function RequiredHeaderMetadataWidth(counter As Label, counterText As String, audio As Label,
+                                                           audioText As String, dpi As Integer) As Integer
+            Dim iconSize As Integer = Math.Max(1, CInt(16 * dpi / 96.0R))
+            Dim iconGap As Integer = CInt(4 * dpi / 96.0R)
+            Dim groupGap As Integer = CInt(12 * dpi / 96.0R)
+            Return 2 * iconSize + 2 * iconGap + groupGap + Main.MeasureHeaderTextWidth(counter, counterText) +
+                   Main.MeasureHeaderTextWidth(audio, audioText)
+        End Function
+
+        ''' <summary>Preserves the original compact minimum unless the essential metadata requires more room.</summary>
+        ''' <returns>Minimum compact content width in client pixels, excluding outer margins.</returns>
+        Private Function MinimumCompactMetadataWidth() As Integer
+            Dim counterText As String = Main.FormatPlaylistCounter(Me.currentPlaylistPosition, Me.currentPlaylistLength, False)
+            Dim inset As Integer = If(Me.CheckBox_ShowCoverArt.Checked, Me.CoverScale(64) + Me.CoverScale(8), 0)
+            Return Math.Max(Me.compactMinimumContentWidth, inset + Main.RequiredHeaderMetadataWidth(
+                            Me.PlaylistPositionLabel, counterText, Me.Label_Info_Value,
+                            Me.headerAudioTextWithoutChannels, Me.DeviceDpi))
+        End Function
+
+        ''' <summary>Shows complete audio metadata or omits only the channel count when compact space is limited.</summary>
+        ''' <param name="audio">Shared audio label with its current available width.</param>
+        ''' <param name="fullText">Complete metadata text.</param>
+        ''' <param name="compactText">Text without channels, or Nothing in Main.</param>
+        Private Shared Sub ApplyHeaderAudioText(audio As Label, fullText As String, compactText As String)
+            audio.UseCompatibleTextRendering = False
+            audio.AutoEllipsis = compactText Is Nothing
+            Dim value As String = fullText
+            If compactText IsNot Nothing AndAlso Main.MeasureHeaderTextWidth(audio, fullText) > audio.Width Then
+                value = compactText
+            End If
+            If Not String.Equals(audio.Text, value, StringComparison.Ordinal) Then audio.Text = value
+        End Sub
+
+        ''' <summary>Stores both audio readouts and refreshes the active header without querying the player again.</summary>
+        ''' <param name="fullText">Complete metadata text.</param>
+        ''' <param name="compactText">Metadata text without channels.</param>
+        Private Sub SetHeaderAudioMetadata(fullText As String, compactText As String)
+            If String.Equals(Me.fullHeaderAudioText, fullText, StringComparison.Ordinal) AndAlso
+               String.Equals(Me.headerAudioTextWithoutChannels, compactText, StringComparison.Ordinal) Then Return
+            Me.fullHeaderAudioText = fullText
+            Me.headerAudioTextWithoutChannels = compactText
+            If Me.compactMode AndAlso Me.coverLayoutReady AndAlso Not Me.changingMode Then
+                Me.ArrangeCompactPlayback(arrangePlaybackControls:=False)
+            Else
+                Main.ApplyHeaderAudioText(Me.Label_Info_Value, fullText, If(Me.compactMode, compactText, Nothing))
+            End If
+        End Sub
+
         ''' <summary>Places the two shared metadata groups using the measured playlist text width.</summary>
         ''' <param name="playlistIcon">Playlist glyph.</param>
         ''' <param name="counter">Current and total playlist entries.</param>
@@ -86,8 +157,11 @@ Namespace UserInterface
         ''' <param name="top">Top of the metadata row in client pixels.</param>
         ''' <param name="width">Available row width in client pixels.</param>
         ''' <param name="dpi">Current form resolution in dots per inch.</param>
+        ''' <param name="fullAudioText">Complete metadata, or Nothing to use the current label text.</param>
+        ''' <param name="compactAudioText">Metadata without channels, or Nothing in Main.</param>
         Friend Shared Sub PositionHeaderMetadata(playlistIcon As Control, counter As Label, audioIcon As Control,
-                                              audio As Label, left As Integer, top As Integer, width As Integer, dpi As Integer)
+                                              audio As Label, left As Integer, top As Integer, width As Integer, dpi As Integer,
+                                              Optional fullAudioText As String = Nothing, Optional compactAudioText As String = Nothing)
             Dim iconSize As Integer = Math.Max(1, CInt(16 * dpi / 96.0R))
             Dim iconGap As Integer = CInt(4 * dpi / 96.0R)
             Dim groupGap As Integer = CInt(12 * dpi / 96.0R)
@@ -95,9 +169,7 @@ Namespace UserInterface
             Dim iconTop As Integer = top + (rowHeight - iconSize) \ 2
             Dim counterLeft As Integer = left + iconSize + iconGap
             counter.UseCompatibleTextRendering = False
-            Dim flags As TextFormatFlags = TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix
-            Dim counterWidth As Integer = TextRenderer.MeasureText(counter.Text, counter.Font,
-                                                                    New Size(Integer.MaxValue, Integer.MaxValue), flags).Width + counter.Padding.Horizontal
+            Dim counterWidth As Integer = Main.MeasureHeaderTextWidth(counter, counter.Text)
             counterWidth = Math.Min(Math.Max(1, width - 2 * iconSize - 2 * iconGap - groupGap - 1), Math.Max(1, counterWidth))
             Dim audioIconLeft As Integer = counterLeft + counterWidth + groupGap
             Dim audioLeft As Integer = audioIconLeft + iconSize + iconGap
@@ -107,7 +179,7 @@ Namespace UserInterface
             audio.SetBounds(audioLeft, top + (rowHeight - audio.Height) \ 2,
                             Math.Max(1, left + width - audioLeft), audio.Height)
             counter.AutoEllipsis = True
-            audio.AutoEllipsis = True
+            Main.ApplyHeaderAudioText(audio, If(fullAudioText, audio.Text), compactAudioText)
             audio.Visible = True
             audioIcon.Visible = audio.Text.Length > 0
         End Sub
@@ -130,7 +202,8 @@ Namespace UserInterface
             Me.PictureBox_CoverArt.SetBounds(left, top, side, side)
             Me.PictureBox_CoverArt.Visible = showCover
             Main.PositionHeaderMetadata(Me.playlistHeaderIcon, Me.PlaylistPositionLabel, Me.audioHeaderIcon,
-                                        Me.Label_Info_Value, textLeft, top, textWidth, Me.DeviceDpi)
+                                        Me.Label_Info_Value, textLeft, top, textWidth, Me.DeviceDpi,
+                                        Me.fullHeaderAudioText, If(Me.compactMode, Me.headerAudioTextWithoutChannels, Nothing))
             Me.SongTitleLabel.SetBounds(textLeft, top + headerHeight - Me.SongTitleLabel.Height, textWidth, Me.SongTitleLabel.Height)
             Me.playlistHeaderIcon.BringToFront()
             Me.PlaylistPositionLabel.BringToFront()

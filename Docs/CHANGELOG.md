@@ -3,6 +3,7 @@
 ## v2.5.6 *(current)* 🆕
 
 #### 🚀 Features:
+ -  Hide the audio channel count in compact mode only when the full metadata does not fit, restoring it when space becomes available without truncating the remaining information.
  -  Use the same playlist and audio metadata header with theme-aware icons in Main and compact mode, with the song title on its own row. Show details toggles only the file and directory rows.
  -  Add a personalization option to enable or disable window snapping to screen edges in Main and compact mode.
  -  Allow horizontal resizing in compact mode without shrinking below its original fixed width or moving the playback controls.
