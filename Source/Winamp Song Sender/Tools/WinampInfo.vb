@@ -212,8 +212,31 @@ Public NotInheritable Class WinampInfo
 
         result = Nothing
         Dim hWnd As IntPtr = WinampInfo.GetWinampWindow()
-
         Dim index As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, IntPtr.Zero, New IntPtr(IPC_GETLISTPOS))
+        Return WinampInfo.TryReadPlaylistFile(hWnd, index, result)
+
+    End Function
+
+    ''' <summary>Reads a playlist entry using an already observed zero-based position.</summary>
+    ''' <param name="position">The zero-based playlist position, or a negative unavailable value.</param>
+    ''' <param name="result">The path or URL when available.</param>
+    ''' <returns>True if the entry could be read; otherwise, false.</returns>
+    ''' <exception cref="InvalidOperationException">Winamp is not running.</exception>
+    ''' <exception cref="Win32Exception">Winamp process memory could not be read.</exception>
+    Friend Shared Function TryGetFileName(position As Integer, ByRef result As String) As Boolean
+        result = Nothing
+        If position < 0 Then Return False
+        Return WinampInfo.TryReadPlaylistFile(WinampInfo.GetWinampWindow(), New IntPtr(position), result)
+    End Function
+
+    ''' <summary>Reads and decodes the path of a known playlist entry.</summary>
+    ''' <param name="hWnd">The Winamp window handle.</param>
+    ''' <param name="index">The pointer-sized playlist index.</param>
+    ''' <param name="result">The decoded path or URL when available.</param>
+    ''' <returns>True if the entry could be read; otherwise, false.</returns>
+    ''' <exception cref="Win32Exception">Winamp process memory could not be read.</exception>
+    Private Shared Function TryReadPlaylistFile(hWnd As IntPtr, index As IntPtr, ByRef result As String) As Boolean
+        result = Nothing
         Dim remoteAddress As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILEW))
         Dim isUnicode As Boolean = remoteAddress.ToInt64() <> 0 AndAlso remoteAddress.ToInt64() <> UnsupportedIpcResult
         If Not isUnicode Then

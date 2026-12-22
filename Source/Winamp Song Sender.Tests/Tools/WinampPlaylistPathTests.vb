@@ -29,6 +29,14 @@ Namespace Global.WinampSongSender.Tests.Tools
         Public Sub New()
         End Sub
 
+        ''' <summary>An unavailable playlist position must not read Winamp memory or retain a stale path.</summary>
+        <Fact>
+        Public Sub UnavailablePosition_ClearsPreviousPath()
+            Dim result As String = "C:\previous.mp3"
+            Assert.False(WinampInfo.TryGetFileName(-1, result))
+            Assert.Null(result)
+        End Sub
+
         ''' <summary>Preserves the non-ANSI name and ignores data after the wide terminator.</summary>
         <Fact>
         Public Sub UnicodePlaylistPath_CopiesWithOriginalFileName()

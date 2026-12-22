@@ -224,6 +224,21 @@ Namespace UserInterface
         Private winampFileIsLocal As Boolean
         Private winampIsRunning As Boolean
 
+        ''' <summary>The last valid playback state observed by the monitor.</summary>
+        Private lastPlaybackState As clsWACC.cPlayback.Playback_State = clsWACC.cPlayback.Playback_State.Unknown
+
+        ''' <summary>The current track duration in seconds, or -1 when unavailable.</summary>
+        Private trackLengthSeconds As Integer = -1
+
+        ''' <summary>The destinations queued for the current track, refreshed only on relevant changes.</summary>
+        Private ReadOnly queuedDestinations As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+        ''' <summary>The last existence check for the current track and confirmed destination.</summary>
+        Private destinationFileExists As Boolean
+
+        ''' <summary>Whether the pointer is inside the Add song button, including when disabled.</summary>
+        Private addSongHovered As Boolean
+
         ''' <summary>
         ''' The timer that monitors Winamp.
         ''' </summary>
@@ -382,8 +397,18 @@ Namespace UserInterface
             Me.ListView_Monitor.Enable_UndoRedo_Manager = True
             Me.Button_Sendto_Delete.Enabled = Me.ListView_Sendto.SelectedItems.Count > 0
 
-            Me.RefreshQueueStatus()
+            Me.RefreshQueueStatus(refreshQueue:=True)
 
+        End Sub
+
+        ''' <summary>Revalidates the destination when the form gains or loses activation.</summary>
+        ''' <param name="sender">The form.</param>
+        ''' <param name="e">The activation notification.</param>
+        Private Sub Main_ActivationChanged(sender As Object, e As EventArgs) _
+        Handles MyBase.Activated, MyBase.Deactivate
+            If Me.MonitorTimer.Enabled AndAlso Not Me.Disposing AndAlso Not Me.IsDisposed Then
+                Me.RefreshQueueStatus()
+            End If
         End Sub
 
         ''' <summary>
@@ -1177,6 +1202,20 @@ Namespace UserInterface
 
         End Sub
 
+        ''' <summary>Revalidates the destination once when the pointer enters Add song.</summary>
+        ''' <param name="sender">The button or its destination group.</param>
+        ''' <param name="e">The mouse notification.</param>
+        Private Sub AddSongPointerChanged(sender As Object, e As EventArgs) _
+        Handles Button_Add_Song.MouseEnter, Button_Add_Song.MouseLeave,
+                GroupBox_Destination.MouseMove, GroupBox_Destination.MouseLeave,
+                ComboBox_Sendto.MouseEnter
+            Dim hovered As Boolean = Me.Button_Add_Song.Visible AndAlso
+                Me.Button_Add_Song.RectangleToScreen(Me.Button_Add_Song.ClientRectangle).Contains(Cursor.Position)
+            If hovered = Me.addSongHovered Then Return
+            Me.addSongHovered = hovered
+            If hovered Then Me.RefreshQueueStatus()
+        End Sub
+
         ''' <summary>
         ''' Queues the current song only when the selected destination remains available.
         ''' </summary>
@@ -1185,8 +1224,15 @@ Namespace UserInterface
         Private Sub Button_Add_Song_Click(sender As Object, e As EventArgs) _
         Handles Button_Add_Song.Click
 
+            Me.TryQueueCurrentSong()
+
+        End Sub
+
+        ''' <summary>Revalidates the selected destination before queuing the current song.</summary>
+        ''' <returns>True when the song was added; otherwise, false.</returns>
+        Private Function TryQueueCurrentSong() As Boolean
             Me.RefreshQueueStatus()
-            If Not Me.Button_Add_Song.Enabled Then Return
+            If Not Me.Button_Add_Song.Enabled Then Return False
             Dim destination As String = Me.GetConfirmedDestinationText()
 
             ' The path is stored as is: ListView items do not interpret '&' as a mnemonic, so it must not be escaped.
@@ -1199,8 +1245,9 @@ Namespace UserInterface
             If Me.reFocusWinamp Then
                 Me.App_Activate("winamp.exe")
             End If
+            Return True
 
-        End Sub
+        End Function
 
         ''' <summary>
         ''' Handles the Click event of the Button_Send control.
@@ -1344,7 +1391,7 @@ Namespace UserInterface
             End If
 
             Me.ListView_Monitor.EnsureVisible(Me.ListView_Monitor.Items.Count - 1)
-            Me.RefreshQueueStatus()
+            Me.RefreshQueueStatus(checkDestination:=False, refreshQueue:=True)
 
         End Sub
 
@@ -1357,6 +1404,7 @@ Namespace UserInterface
         Handles ListView_Monitor.ItemRemoved
 
             If Me.isSendingFiles Then
+                Me.RefreshQueueStatus(checkDestination:=False, refreshQueue:=True)
                 Return ' The send button state is restored when the operation finishes.
             End If
 
@@ -1366,7 +1414,7 @@ Namespace UserInterface
                 Me.Enable_Controls({Me.Button_Send})
             End If
 
-            Me.RefreshQueueStatus()
+            Me.RefreshQueueStatus(checkDestination:=False, refreshQueue:=True)
 
         End Sub
 
@@ -1503,6 +1551,13 @@ Namespace UserInterface
 
             ' Attach() only binds to a running instance: the former Bind() relaunched Winamp every time the user closed it.
             If Not Me.winampIsRunning Then
+                Me.lastPlaybackState = clsWACC.cPlayback.Playback_State.Unknown
+                Me.winampFile = String.Empty
+                Me.winampTitle = String.Empty
+                Me.winampFileIsLocal = False
+                Me.trackLengthSeconds = -1
+                Me.queuedDestinations.Clear()
+                Me.destinationFileExists = False
                 Me.winampIsRunning = Me.Winamp.Attach()
             End If
 
@@ -2204,9 +2259,8 @@ Namespace UserInterface
                     Me.Button_WACC_Next.PerformClick()
                     Return True
 
-                ElseIf keyData = Me.hotkeyAdd AndAlso Me.Button_Add_Song.Enabled Then
-                    Me.Button_Add_Song.PerformClick()
-                    Return True
+                ElseIf keyData = Me.hotkeyAdd Then
+                    If Me.TryQueueCurrentSong() Then Return True
 
                 End If
 
@@ -2327,7 +2381,7 @@ Namespace UserInterface
             If Me.AskYesNo("Really want to clear the list?") Then
                 ' The Undo/Redo history is cleared too: it referenced the removed items.
                 Me.ListView_Monitor.ClearItems()
-                Me.RefreshQueueStatus()
+                Me.RefreshQueueStatus(checkDestination:=False, refreshQueue:=True)
                 Me.Disable_Controls({Me.Button_Send})
                 Me.Backup()
             End If
@@ -2476,6 +2530,7 @@ Namespace UserInterface
             For Each item As ListViewItem In Me.ListView_Monitor.SelectedItems
                 item.SubItems(2).Text = e.ClickedItem.Text
             Next
+            Me.RefreshQueueStatus(checkDestination:=False, refreshQueue:=True)
 
         End Sub
 
@@ -2492,7 +2547,13 @@ Namespace UserInterface
         ''' </summary>
         Private Sub ShowWinampNotRunning()
 
+            Me.winampFile = String.Empty
+            Me.winampTitle = String.Empty
             Me.winampFileIsLocal = False
+            Me.lastPlaybackState = clsWACC.cPlayback.Playback_State.Unknown
+            Me.trackLengthSeconds = -1
+            Me.queuedDestinations.Clear()
+            Me.destinationFileExists = False
             Me.UpdateCoverArt(String.Empty)
             Me.Disable_Controls({Me.Button_Add_Song, Me.SongTitleLabel, Me.TextBox_File, Me.ComboBox_Sendto, Me.GroupBox_WACC})
 
@@ -2517,22 +2578,22 @@ Namespace UserInterface
             Dim state As clsWACC.cPlayback.Playback_State = Me.Winamp.Playback.PlaybackState
 
             Select Case state
-
-                Case clsWACC.cPlayback.Playback_State.NotPlaying ' Stopped
-                    Me.Disable_Controls({Me.GTrackBar_TrackPosition})
-                    Me.ResetPlaybackPosition()
-
-                Case clsWACC.cPlayback.Playback_State.Paused
-                    Me.SynchronizeTrackPosition()
-
-                Case clsWACC.cPlayback.Playback_State.Playing
-                    Me.RefreshCurrentSong()
-
+                Case clsWACC.cPlayback.Playback_State.NotPlaying,
+                     clsWACC.cPlayback.Playback_State.Paused,
+                     clsWACC.cPlayback.Playback_State.Playing
+                    Me.RefreshCurrentSong(state)
                 Case Else
                     ' An unrecognized IPC response is not evidence that a song is playing.
+                    Me.lastPlaybackState = clsWACC.cPlayback.Playback_State.Unknown
                     Return
-
             End Select
+
+            If state = clsWACC.cPlayback.Playback_State.NotPlaying Then
+                Me.Disable_Controls({Me.GTrackBar_TrackPosition})
+                Me.ResetPlaybackPosition()
+            Else
+                Me.SynchronizeTrackPosition()
+            End If
 
             ' The WACC controls must stay disabled while the files are being sent.
             If Not Me.isSendingFiles Then
@@ -2550,22 +2611,26 @@ Namespace UserInterface
                 End Try
             End If
 
-            Me.RefreshQueueStatus()
-
         End Sub
 
-        ''' <summary>
-        ''' Reads the current song from Winamp and updates the controls.
-        ''' </summary>
-        Private Sub RefreshCurrentSong()
+        ''' <summary>Reads the current song and refreshes static data only on track or playback state changes.</summary>
+        ''' <param name="state">The valid playback state observed in this tick.</param>
+        Private Sub RefreshCurrentSong(state As clsWACC.cPlayback.Playback_State)
 
             Dim currentFile As String = Nothing
             Dim playlistPosition As Integer = Me.Winamp.Playlist.Position
             Dim playlistLength As Integer = Me.Winamp.Playlist.Length
+            Dim positionChanged As Boolean = playlistPosition >= 0 AndAlso playlistPosition <> Me.currentPlaylistPosition
             Me.SetPlaylistPosition(playlistPosition, playlistLength)
-            If Not WinampInfo.TryGetFileName(currentFile) Then
-                ' Empty playlist.
+            If playlistLength = 0 OrElse (playlistLength > 0 AndAlso playlistPosition >= playlistLength) OrElse
+               Not WinampInfo.TryGetFileName(playlistPosition, currentFile) Then
+                ' Empty or unavailable playlist: never reuse an earlier track.
+                Me.winampFile = String.Empty
+                Me.winampTitle = String.Empty
                 Me.winampFileIsLocal = False
+                Me.trackLengthSeconds = -1
+                Me.lastPlaybackState = clsWACC.cPlayback.Playback_State.Unknown
+                Me.RefreshQueueStatus()
                 Me.UpdateCoverArt(String.Empty)
                 Me.SongTitleLabel.SetTrack(String.Empty, String.Empty)
                 Me.TextBox_File.Text = String.Empty
@@ -2576,19 +2641,31 @@ Namespace UserInterface
                 Return
             End If
 
-            Me.winampTitle = WinampInfo.Title()
+            Dim pathChanged As Boolean = Not String.Equals(Me.winampFile, currentFile, StringComparison.Ordinal)
+            Dim trackChanged As Boolean = positionChanged OrElse pathChanged
+            Dim metadataChanged As Boolean = Main.ShouldRefreshTrackMetadata(trackChanged, Me.lastPlaybackState, state)
             Me.winampFile = currentFile
             Me.winampFileIsLocal = WindowsPathValidator.IsAbsoluteFilePath(currentFile)
+            ' Winamp may publish only a playback status in its window title while paused or stopped.
+            ' Keep the last actual title of the same track, rather than replacing it with that status.
+            If state = clsWACC.cPlayback.Playback_State.Playing Then
+                Me.winampTitle = WinampInfo.Title()
+            ElseIf pathChanged Then
+                Me.winampTitle = If(Me.winampFileIsLocal, Path.GetFileNameWithoutExtension(currentFile), currentFile)
+            End If
             Me.UpdateCoverArt(If(Me.winampFileIsLocal, currentFile, String.Empty))
 
             Me.SongTitleLabel.SetTrack(currentFile, Me.winampTitle)
             Me.Enable_Controls({Me.SongTitleLabel, Me.TextBox_File, Me.ComboBox_Sendto})
 
-            Dim trackLengthSeconds As Integer = Me.Winamp.Playback.GetTrackLength()
-            Dim lengthText As String = If(trackLengthSeconds >= 0,
-                                          DisplayFormatter.FormatDuration(trackLengthSeconds * 1000L),
-                                          "Unknown") ' Winamp returns -1 for internet streams.
-            Me.Label_Info_Value.Text = $"{Me.Winamp.Playback.Bitrate} kbps | {Me.Winamp.Playback.SampleRate} kHz | {Me.Winamp.Playback.Channels} channels | {lengthText}"
+            If metadataChanged Then
+                Me.trackLengthSeconds = Me.Winamp.Playback.GetTrackLength()
+                Dim lengthText As String = If(Me.trackLengthSeconds >= 0,
+                                              DisplayFormatter.FormatDuration(Me.trackLengthSeconds * 1000L),
+                                              "Unknown") ' Winamp returns -1 for internet streams.
+                Me.Label_Info_Value.Text = $"{Me.Winamp.Playback.Bitrate} kbps | {Me.Winamp.Playback.SampleRate} kHz | {Me.Winamp.Playback.Channels} channels | {lengthText}"
+            End If
+            Me.lastPlaybackState = state
 
             If Not Me.winampFileIsLocal Then
                 ' Internet streams (e.g. "http://...") have no directory: this used to throw on every timer tick.
@@ -2601,9 +2678,20 @@ Namespace UserInterface
                 Me.TextBox_File.Text = "  " & WindowsPathValidator.GetFileName(currentFile)
             End If
 
-            Me.SynchronizeTrackPosition()
+            If trackChanged Then Me.RefreshQueueStatus(refreshQueue:=True)
 
         End Sub
+
+        ''' <summary>Determines when static audio metadata must be refreshed.</summary>
+        ''' <param name="trackChanged">Whether the observed playlist entry or path changed.</param>
+        ''' <param name="previousState">The last observed playback state.</param>
+        ''' <param name="state">The current observed playback state.</param>
+        ''' <returns>True when the track or its playback state changed.</returns>
+        Friend Shared Function ShouldRefreshTrackMetadata(trackChanged As Boolean,
+                                                         previousState As clsWACC.cPlayback.Playback_State,
+                                                         state As clsWACC.cPlayback.Playback_State) As Boolean
+            Return trackChanged OrElse previousState <> state
+        End Function
 
         ''' <summary>
         ''' Synchronizes the track position bar with Winamp (unless the user is dragging it).
@@ -2614,7 +2702,7 @@ Namespace UserInterface
                 Return
             End If
 
-            Dim trackLengthMs As Long = CLng(Me.Winamp.Playback.GetTrackLength()) * 1000L
+            Dim trackLengthMs As Long = CLng(Me.trackLengthSeconds) * 1000L
             Dim positionMs As Integer = Me.Winamp.Playback.TrackPosition
 
             Me.trackBarBusy = True
@@ -2661,33 +2749,41 @@ Namespace UserInterface
 
         End Sub
 
-        ''' <summary>Updates the status and Add song availability for the current track and destination.</summary>
-        Private Sub RefreshQueueStatus()
+        ''' <summary>Updates the status and Add song availability, refreshing only the requested observations.</summary>
+        ''' <param name="checkDestination">Whether to recheck the selected target file.</param>
+        ''' <param name="refreshQueue">Whether the track or pending queue has changed.</param>
+        Private Sub RefreshQueueStatus(Optional checkDestination As Boolean = True, Optional refreshQueue As Boolean = False)
             If Not Me.winampIsRunning OrElse Not Me.winampFileIsLocal Then
+                Me.queuedDestinations.Clear()
+                Me.destinationFileExists = False
                 Me.Button_Add_Song.Enabled = False
                 Return
             End If
 
-            Dim destination As String = Me.GetConfirmedDestinationText()
-            Dim queuedDestinations As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-            For Each item As ListViewItem In Me.ListView_Monitor.Items
-                If String.Equals(item.SubItems(1).Text, Me.winampFile, StringComparison.OrdinalIgnoreCase) Then
-                    queuedDestinations.Add(item.SubItems(2).Text)
-                End If
-            Next
+            If refreshQueue Then
+                Me.queuedDestinations.Clear()
+                For Each item As ListViewItem In Me.ListView_Monitor.Items
+                    If String.Equals(item.SubItems(1).Text, Me.winampFile, StringComparison.OrdinalIgnoreCase) Then
+                        Me.queuedDestinations.Add(item.SubItems(2).Text)
+                    End If
+                Next
+            End If
 
-            Dim queuedHere As Boolean = queuedDestinations.Contains(destination)
+            Dim destination As String = Me.GetConfirmedDestinationText()
+            Dim queuedHere As Boolean = Me.queuedDestinations.Contains(destination)
             Dim destinationDirectory As String = Me.GetSelectedDestinationDirectory()
-            Dim destinationExists As Boolean = Not Me.overwriteFiles AndAlso
-                                               destinationDirectory.Length <> 0 AndAlso
-                                               FileSender.DestinationFileExists(Me.winampFile, destinationDirectory)
+            If checkDestination Then
+                Me.destinationFileExists = Not Me.overwriteFiles AndAlso
+                    destinationDirectory.Length <> 0 AndAlso
+                    FileSender.DestinationFileExists(Me.winampFile, destinationDirectory)
+            End If
             Me.Button_Add_Song.Enabled = Not Me.isSendingFiles AndAlso destinationDirectory.Length <> 0 AndAlso
-                                         Not queuedHere AndAlso Not destinationExists
-            Me.Label_Status.Text = QueueStatus.GetText(destination, queuedDestinations, destinationExists)
+                                         Not queuedHere AndAlso Not Me.destinationFileExists
+            Me.Label_Status.Text = QueueStatus.GetText(destination, Me.queuedDestinations, Me.destinationFileExists)
             Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
 
             If Not Me.isSendingFiles Then
-                Dim queuedAnywhere As Boolean = queuedDestinations.Count > 0
+                Dim queuedAnywhere As Boolean = Me.queuedDestinations.Count > 0
                 TaskbarHelper.CurrentValue = If(queuedAnywhere, TaskbarHelper.MaximumValue, 0)
                 TaskbarHelper.Status = If(queuedAnywhere, TaskbarProgressBarState.Normal, TaskbarProgressBarState.NoProgress)
             End If
@@ -2852,6 +2948,10 @@ Namespace UserInterface
         Private Sub OnSendJobSucceeded(job As SendJob)
 
             Me.ListView_Monitor.RemoveItem(job.Item)
+            If Me.winampIsRunning AndAlso Me.winampFileIsLocal AndAlso
+               String.Equals(Path.GetFileName(job.SourceFile), Path.GetFileName(Me.winampFile), StringComparison.OrdinalIgnoreCase) Then
+                Me.RefreshQueueStatus()
+            End If
             Me.completedCopies += 1
             Me.AdvanceSendProgress()
 
@@ -2913,7 +3013,7 @@ Namespace UserInterface
             If Me.ListView_Monitor.Items.Count <> 0 Then
                 Me.Enable_Controls({Me.Button_Send})
             End If
-            Me.RefreshQueueStatus()
+            Me.RefreshQueueStatus(refreshQueue:=True)
 
             Me.ListView_Monitor.Enable_UndoRedo_Manager = True
             Me.Backup()
@@ -3139,7 +3239,7 @@ Namespace UserInterface
             End If
 
             Me.RemapMonitorDestinations()
-            Me.RefreshQueueStatus()
+            Me.RefreshQueueStatus(refreshQueue:=True)
 
         End Sub
 

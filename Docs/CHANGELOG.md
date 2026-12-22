@@ -8,6 +8,11 @@
  -  Show the current playlist position and total number of entries beside the song title in Main and compact mode.
  -  Highlight the current song title with the same warning color as the status when the song is already queued for the selected destination or its destination file already exists.
 
+#### ⚡ Performance:
+ -  Refresh destination existence and pending queue status on relevant events rather than each monitor tick.
+ -  Refresh audio metadata on track or playback state changes and reuse the duration for playback positioning.
+ -  Reuse the observed playlist position when reading the current entry.
+
 ## v2.5.5
 
 #### 🚀 Features:
