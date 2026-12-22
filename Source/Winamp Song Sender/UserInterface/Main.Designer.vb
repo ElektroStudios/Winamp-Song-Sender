@@ -129,7 +129,6 @@ Namespace UserInterface
             Me.ColumnHeader_Sendto_TagName = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
             Me.ColumnHeader_Sendto_Directory = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
             Me.TabPage_Monitor = New Winamp_Song_Sender.Appearance.BufferedTabPage()
-            Me.Label1 = New System.Windows.Forms.Label()
             Me.TextBox_Dir = New Winamp_Song_Sender.Appearance.ThemedTextBox()
             Me.Label_Dir = New System.Windows.Forms.Label()
             Me.Button_Redo_Monitor = New Winamp_Song_Sender.Appearance.ThemedButton()
@@ -1283,7 +1282,6 @@ Namespace UserInterface
             Me.TabPage_Monitor.Controls.Add(Me.CheckBox_FileNamesOnly)
             Me.TabPage_Monitor.Controls.Add(Me.Label_Queue)
             Me.TabPage_Monitor.Controls.Add(Me.GroupBox_Destination)
-            Me.TabPage_Monitor.Controls.Add(Me.Label1)
             Me.TabPage_Monitor.Controls.Add(Me.TextBox_Dir)
             Me.TabPage_Monitor.Controls.Add(Me.Label_Dir)
             Me.TabPage_Monitor.Controls.Add(Me.Button_Redo_Monitor)
@@ -1305,18 +1303,6 @@ Namespace UserInterface
             Me.TabPage_Monitor.Size = New System.Drawing.Size(953, 550)
             Me.TabPage_Monitor.TabIndex = 0
             Me.TabPage_Monitor.Text = "Main"
-            '
-            'Label1
-            '
-            Me.Label1.BackColor = System.Drawing.Color.Transparent
-            Me.Label1.Font = New System.Drawing.Font("Segoe UI", 10.125!)
-            Me.Label1.ForeColor = System.Drawing.Color.Gainsboro
-            Me.Label1.Location = New System.Drawing.Point(16, 107)
-            Me.Label1.Name = "Label1"
-            Me.Label1.Size = New System.Drawing.Size(38, 20)
-            Me.Label1.TabIndex = 16
-            Me.Label1.Text = "Info"
-            Me.Label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             '
             'TextBox_Dir
             '
@@ -2029,7 +2015,6 @@ Namespace UserInterface
         Friend WithEvents Label_Info_Value As System.Windows.Forms.Label
         Friend WithEvents TextBox_Dir As Global.Winamp_Song_Sender.Appearance.ThemedTextBox
         Friend WithEvents Label_Dir As System.Windows.Forms.Label
-        Friend WithEvents Label1 As System.Windows.Forms.Label
         Friend WithEvents Button_Sendto_Delete As Global.Winamp_Song_Sender.Appearance.ThemedButton
         Friend WithEvents Button_Redo_Sendto As Global.Winamp_Song_Sender.Appearance.ThemedButton
         Friend WithEvents Button_Undo_Sendto As Global.Winamp_Song_Sender.Appearance.ThemedButton

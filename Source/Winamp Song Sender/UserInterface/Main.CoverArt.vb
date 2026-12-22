@@ -27,6 +27,12 @@ Namespace UserInterface
         ''' <summary>Whether the normal header has been initialized from restored preferences.</summary>
         Private coverLayoutReady As Boolean
 
+        ''' <summary>Normal-mode playlist glyph, kept on the Main tab during compact transitions.</summary>
+        Private ReadOnly playlistHeaderIcon As New PictureBox()
+
+        ''' <summary>Normal-mode audio waveform glyph, kept on the Main tab during compact transitions.</summary>
+        Private ReadOnly audioHeaderIcon As New PictureBox()
+
         ''' <summary>Full compact content width, independent of the title's artwork inset.</summary>
         Private compactContentWidth As Integer
 
@@ -55,15 +61,20 @@ Namespace UserInterface
             Return CInt(value * Me.DeviceDpi / 96.0R)
         End Function
 
-        ''' <summary>Returns the collapsed playback top, leaving space for optional artwork.</summary>
-        ''' <returns>The first row available for playback with details hidden.</returns>
+        ''' <summary>Returns the shared normal header height, independent of the details preference.</summary>
+        ''' <param name="rowHeight">Height of the metadata row in client pixels.</param>
+        ''' <param name="titleHeight">Height of the scrolling title in client pixels.</param>
+        ''' <param name="dpi">Current form resolution in dots per inch.</param>
+        ''' <returns>Height of the header excluding the top and bottom margins.</returns>
+        Friend Shared Function MainHeaderHeight(rowHeight As Integer, titleHeight As Integer, dpi As Integer) As Integer
+            Return Math.Max(CInt(64 * dpi / 96.0R), rowHeight + CInt(4 * dpi / 96.0R) + titleHeight)
+        End Function
+
+        ''' <summary>Returns the first detail row or collapsed playback top below the permanent header.</summary>
+        ''' <returns>Vertical position in client pixels.</returns>
         Private Function CoverDetailsFirstRow() As Integer
-            If Me.CheckBox_ShowDetails.Checked Then Return Me.TextBox_File.Top
-            If Me.CheckBox_ShowCoverArt.Checked Then
-                Return Math.Max(Me.TextBox_File.Top, Me.CoverScale(10) + Me.CoverScale(64) + Me.CoverScale(8))
-            End If
-            Return Math.Max(Me.TextBox_File.Top,
-                            Me.CoverScale(10) + Me.PlaylistPositionLabel.Height + Me.CoverScale(4) + Me.SongTitleLabel.Height + Me.CoverScale(8))
+            Dim rowHeight As Integer = Math.Max(Me.CoverScale(16), Math.Max(Me.PlaylistPositionLabel.Height, Me.Label_Info_Value.Height))
+            Return Me.CoverScale(10) + Main.MainHeaderHeight(rowHeight, Me.SongTitleLabel.Height, Me.DeviceDpi) + Me.CoverScale(8)
         End Function
 
         ''' <summary>Measures the actual counter text independently of its previous control bounds.</summary>
@@ -78,50 +89,71 @@ Namespace UserInterface
             Return Math.Min(Math.Max(1, availableWidth - 1), Math.Max(1, measuredWidth + counter.Padding.Horizontal))
         End Function
 
-        ''' <summary>Positions the shared artwork and song information without moving playback controls.</summary>
+        ''' <summary>Places the two normal-mode metadata groups using the measured playlist text width.</summary>
+        ''' <param name="playlistIcon">Playlist glyph.</param>
+        ''' <param name="counter">Current and total playlist entries.</param>
+        ''' <param name="audioIcon">Audio waveform glyph.</param>
+        ''' <param name="audio">Technical audio readout.</param>
+        ''' <param name="left">Left edge of the metadata row in client pixels.</param>
+        ''' <param name="top">Top of the metadata row in client pixels.</param>
+        ''' <param name="width">Available row width in client pixels.</param>
+        ''' <param name="dpi">Current form resolution in dots per inch.</param>
+        Friend Shared Sub PositionMainMetadata(playlistIcon As Control, counter As Label, audioIcon As Control,
+                                              audio As Label, left As Integer, top As Integer, width As Integer, dpi As Integer)
+            Dim iconSize As Integer = Math.Max(1, CInt(16 * dpi / 96.0R))
+            Dim iconGap As Integer = CInt(4 * dpi / 96.0R)
+            Dim groupGap As Integer = CInt(12 * dpi / 96.0R)
+            Dim rowHeight As Integer = Math.Max(iconSize, Math.Max(counter.Height, audio.Height))
+            Dim iconTop As Integer = top + (rowHeight - iconSize) \ 2
+            Dim counterLeft As Integer = left + iconSize + iconGap
+            counter.UseCompatibleTextRendering = False
+            Dim flags As TextFormatFlags = TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix
+            Dim counterWidth As Integer = TextRenderer.MeasureText(counter.Text, counter.Font,
+                                                                    New Size(Integer.MaxValue, Integer.MaxValue), flags).Width + counter.Padding.Horizontal
+            counterWidth = Math.Min(Math.Max(1, width - 2 * iconSize - 2 * iconGap - groupGap - 1), Math.Max(1, counterWidth))
+            Dim audioIconLeft As Integer = counterLeft + counterWidth + groupGap
+            Dim audioLeft As Integer = audioIconLeft + iconSize + iconGap
+            playlistIcon.SetBounds(left, iconTop, iconSize, iconSize)
+            counter.SetBounds(counterLeft, top + (rowHeight - counter.Height) \ 2, counterWidth, counter.Height)
+            audioIcon.SetBounds(audioIconLeft, iconTop, iconSize, iconSize)
+            audio.SetBounds(audioLeft, top + (rowHeight - audio.Height) \ 2,
+                            Math.Max(1, left + width - audioLeft), audio.Height)
+            audio.Visible = True
+            audioIcon.Visible = audio.Text.Length > 0
+        End Sub
+
+        ''' <summary>Positions the permanent normal header and the optional path rows below it.</summary>
         Private Sub ArrangeMainCoverHeader()
             If Not Me.coverLayoutReady OrElse Me.compactMode OrElse Me.changingMode Then Return
             Dim showCover As Boolean = Me.CheckBox_ShowCoverArt.Checked
-            Dim showDetails As Boolean = Me.CheckBox_ShowDetails.Checked
             Dim left As Integer = Me.ListView_Monitor.Left
             Dim right As Integer = Me.ListView_Monitor.Right
             Dim top As Integer = Me.CoverScale(10)
             Dim gap As Integer = Me.CoverScale(8)
-            Dim side As Integer = Me.CoverScale(If(showDetails, 112, 64))
-            Dim inset As Integer = If(showCover, side + gap, 0)
-            Dim textLeft As Integer = left + inset
+            Dim side As Integer = Me.CoverScale(64)
+            Dim textLeft As Integer = left + If(showCover, side + gap, 0)
             Dim textWidth As Integer = Math.Max(1, right - textLeft)
-            Dim valueLeft As Integer = textLeft + Me.CoverScale(40)
-            Me.PlaylistPositionLabel.Text = Main.FormatPlaylistCounter(Me.currentPlaylistPosition, Me.currentPlaylistLength, showDetails)
-            Dim counterWidth As Integer = Me.MeasurePlaylistCounterWidth(textWidth)
-            Dim counterTop As Integer = top
-            Dim titleTop As Integer
-            Dim titleLeft As Integer = textLeft
-            Dim titleWidth As Integer = textWidth
-
-            If showDetails Then
-                counterTop = top + Math.Max(0, (Me.SongTitleLabel.Height - Me.PlaylistPositionLabel.Height) \ 2)
-                titleLeft += counterWidth
-                titleWidth = Math.Max(1, textWidth - counterWidth)
-                titleTop = top
-            Else
-                titleTop = If(showCover,
-                              top + Math.Max(0, side - Me.SongTitleLabel.Height),
-                              top + Me.PlaylistPositionLabel.Height + Me.CoverScale(4))
-            End If
-
+            Dim rowHeight As Integer = Math.Max(Me.CoverScale(16), Math.Max(Me.PlaylistPositionLabel.Height, Me.Label_Info_Value.Height))
+            Dim headerHeight As Integer = Main.MainHeaderHeight(rowHeight, Me.SongTitleLabel.Height, Me.DeviceDpi)
+            Me.PlaylistPositionLabel.Text = Main.FormatPlaylistCounter(Me.currentPlaylistPosition, Me.currentPlaylistLength, False)
             Me.PictureBox_CoverArt.SetBounds(left, top, side, side)
             Me.PictureBox_CoverArt.Visible = showCover
-            Me.PlaylistPositionLabel.SetBounds(textLeft, counterTop, counterWidth, Me.PlaylistPositionLabel.Height)
-            Me.SongTitleLabel.SetBounds(titleLeft, titleTop, titleWidth, Me.SongTitleLabel.Height)
+            Main.PositionMainMetadata(Me.playlistHeaderIcon, Me.PlaylistPositionLabel, Me.audioHeaderIcon,
+                                      Me.Label_Info_Value, textLeft, top, textWidth, Me.DeviceDpi)
+            Me.SongTitleLabel.SetBounds(textLeft, top + headerHeight - Me.SongTitleLabel.Height, textWidth, Me.SongTitleLabel.Height)
+            Me.playlistHeaderIcon.BringToFront()
             Me.PlaylistPositionLabel.BringToFront()
+            Me.audioHeaderIcon.BringToFront()
+            Me.Label_Info_Value.BringToFront()
             Me.SongTitleLabel.BringToFront()
-            For Each caption As Control In {DirectCast(Me.Label_File, Control), Me.Label_Dir, Me.Label1}
-                caption.Left = textLeft
-            Next
-            For Each value As Control In {DirectCast(Me.TextBox_File, Control), Me.TextBox_Dir, Me.Label_Info_Value}
-                value.SetBounds(valueLeft, value.Top, Math.Max(1, right - valueLeft), value.Height)
-            Next
+
+            Dim fileTop As Integer = Me.CoverDetailsFirstRow()
+            Dim dirTop As Integer = fileTop + Me.TextBox_File.Height + Me.CoverScale(2)
+            Dim valueLeft As Integer = left + Me.CoverScale(40)
+            Me.Label_File.Location = New Point(left, fileTop + (Me.TextBox_File.Height - Me.Label_File.Height) \ 2)
+            Me.Label_Dir.Location = New Point(left, dirTop + (Me.TextBox_Dir.Height - Me.Label_Dir.Height) \ 2)
+            Me.TextBox_File.SetBounds(valueLeft, fileTop, Math.Max(1, right - valueLeft), Me.TextBox_File.Height)
+            Me.TextBox_Dir.SetBounds(valueLeft, dirTop, Math.Max(1, right - valueLeft), Me.TextBox_Dir.Height)
         End Sub
 
         ''' <summary>Fits artwork, title and audio details in the existing compact width.</summary>
@@ -147,10 +179,75 @@ Namespace UserInterface
             Me.GroupBox_WACC.Location = New Point(margin, bottom + gap)
         End Sub
 
-        ''' <summary>Enables the artwork preference after the INI has been read.</summary>
+        ''' <summary>Creates the normal-only metadata glyphs and reserves room for the expanded path rows.</summary>
         Private Sub InitializeCoverArt()
+            Me.playlistHeaderIcon.Name = "PictureBox_PlaylistHeaderIcon"
+            Me.playlistHeaderIcon.AccessibleName = "Playlist position"
+            Me.audioHeaderIcon.Name = "PictureBox_AudioHeaderIcon"
+            Me.audioHeaderIcon.AccessibleName = "Audio properties"
+            For Each glyph As PictureBox In {Me.playlistHeaderIcon, Me.audioHeaderIcon}
+                glyph.TabStop = False
+                glyph.BackColor = Me.TabPage_Monitor.BackColor
+                glyph.ForeColor = Me.Label_Info_Value.ForeColor
+                AddHandler glyph.Paint, AddressOf Me.MainHeaderIconPaint
+                Me.TabPage_Monitor.Controls.Add(glyph)
+            Next
+            AddHandler Me.Label_Info_Value.TextChanged, AddressOf Me.AudioHeaderTextChanged
+
+            ' The permanent metadata row replaces the old Info row. Reserve any extra scaled path-row space once.
+            Dim requiredTop As Integer = Me.CoverDetailsFirstRow() + Me.TextBox_File.Height + Me.CoverScale(2) +
+                                         Me.TextBox_Dir.Height + Me.CoverScale(8)
+            Dim extra As Integer = Math.Max(0, requiredTop - Me.expandedPlaybackTop)
+            If extra > 0 Then
+                Me.expandedPlaybackTop += extra
+                Me.expandedMinimumHeight += extra
+                Dim expandedHeight As Integer = Me.Height + extra
+                Me.MinimumSize = New Size(Me.MinimumSize.Width, Me.expandedMinimumHeight)
+                Me.Height = expandedHeight
+            End If
             Me.coverLayoutReady = True
             AddHandler Me.CheckBox_ShowCoverArt.CheckedChanged, AddressOf Me.ShowCoverArtChanged
+        End Sub
+
+        ''' <summary>Hides the waveform glyph when no audio properties are available.</summary>
+        ''' <param name="sender">Shared audio readout.</param>
+        ''' <param name="e">Text change notification.</param>
+        Private Sub AudioHeaderTextChanged(sender As Object, e As EventArgs)
+            Me.audioHeaderIcon.Visible = Me.Label_Info_Value.Text.Length > 0
+        End Sub
+
+        ''' <summary>Draws a scalable, palette-colored music-list or waveform glyph without bitmap resources.</summary>
+        ''' <param name="sender">Normal header picture box being painted.</param>
+        ''' <param name="e">Paint arguments.</param>
+        Private Sub MainHeaderIconPaint(sender As Object, e As PaintEventArgs)
+            Dim glyph As PictureBox = DirectCast(sender, PictureBox)
+            Dim state As Drawing2D.GraphicsState = e.Graphics.Save()
+            Try
+                e.Graphics.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+                e.Graphics.ScaleTransform(CSng(glyph.ClientSize.Width / 16.0R), CSng(glyph.ClientSize.Height / 16.0R))
+                Using stroke As New Pen(glyph.ForeColor, 1.4F) With {
+                    .StartCap = Drawing2D.LineCap.Round, .EndCap = Drawing2D.LineCap.Round}
+                    If glyph Is Me.playlistHeaderIcon Then
+                        For Each y As Integer In {3, 6, 9}
+                            e.Graphics.DrawLine(stroke, 1.5F, CSng(y), 8.0F, CSng(y))
+                        Next
+                        e.Graphics.DrawLine(stroke, 12.5F, 4.5F, 12.5F, 12.0F)
+                        e.Graphics.DrawLine(stroke, 12.5F, 4.5F, 14.5F, 6.0F)
+                        Using head As New SolidBrush(glyph.ForeColor)
+                            e.Graphics.FillEllipse(head, 8.2F, 10.5F, 5.0F, 3.5F)
+                        End Using
+                    Else
+                        Dim heights As Integer() = {4, 9, 13, 9, 4}
+                        For index As Integer = 0 To heights.Length - 1
+                            Dim x As Single = CSng(2 + index * 3)
+                            Dim halfHeight As Single = CSng(heights(index) / 2.0R)
+                            e.Graphics.DrawLine(stroke, x, 8.0F - halfHeight, x, 8.0F + halfHeight)
+                        Next
+                    End If
+                End Using
+            Finally
+                e.Graphics.Restore(state)
+            End Try
         End Sub
 
         ''' <summary>Applies artwork visibility and saves it through the existing preference mechanism.</summary>

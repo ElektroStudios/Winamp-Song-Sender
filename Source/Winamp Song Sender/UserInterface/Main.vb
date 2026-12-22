@@ -833,9 +833,10 @@ Namespace UserInterface
             Try
                 Me.CheckBox_ShowDetails.Visible = onMain
                 For Each item As Control In {DirectCast(Me.Label_File, Control), Me.TextBox_File, Me.Label_Dir,
-                                             Me.TextBox_Dir, Me.Label1, Me.Label_Info_Value}
+                                             Me.TextBox_Dir}
                     item.Visible = show
                 Next
+                Me.Label_Info_Value.Visible = True
                 If Me.WindowState = FormWindowState.Normal AndAlso plan.Offset <> Me.appliedDetailsOffset Then
                     Dim fullHeight As Integer = Me.Height + Me.removedHeight
                     Dim chrome As Integer = Me.Height - Me.TabControl1.DisplayRectangle.Height
@@ -916,6 +917,7 @@ Namespace UserInterface
             Me.Panel_WindowOptions.SuspendLayout()
             Try
                 Me.compactMode = True
+                Me.Label_Info_Value.Text = Me.Label_Info_Value.Text.Replace(" · ", " | ")
 
                 ' Freeze the hidden tab host at its normal size so anchored controls are not compressed.
                 Me.TabControl1.Visible = False
@@ -969,7 +971,7 @@ Namespace UserInterface
 
         End Sub
 
-        ''' <summary>Shows the shared audio readout below the compact title even when Main hid it.</summary>
+        ''' <summary>Shows the shared audio readout below the compact title.</summary>
         ''' <param name="audio">The live Info value label moved from Main.</param>
         ''' <param name="left">Compact content margin in device pixels.</param>
         ''' <param name="top">First row below the title and its gap.</param>
@@ -1077,7 +1079,8 @@ Namespace UserInterface
                 For Each item As MonitorControlLayout In Me.normalMonitorLayout
                     Me.TabPage_Monitor.Controls.SetChildIndex(item.Control, item.ChildIndex)
                 Next
-                Me.Label_Info_Value.Visible = Me.CheckBox_ShowDetails.Checked
+                Me.Label_Info_Value.Visible = True
+                Me.Label_Info_Value.Text = Me.Label_Info_Value.Text.Replace(" | ", " · ")
                 Me.Label_Status.TextAlign = Me.normalStatusAlignment
                 Me.normalMonitorLayout.Clear()
                 Me.compactMode = False
@@ -2663,7 +2666,8 @@ Namespace UserInterface
                 Dim lengthText As String = If(Me.trackLengthSeconds >= 0,
                                               DisplayFormatter.FormatDuration(Me.trackLengthSeconds * 1000L),
                                               "Unknown") ' Winamp returns -1 for internet streams.
-                Me.Label_Info_Value.Text = $"{Me.Winamp.Playback.Bitrate} kbps | {Me.Winamp.Playback.SampleRate} kHz | {Me.Winamp.Playback.Channels} channels | {lengthText}"
+                Dim separator As String = If(Me.compactMode, " | ", " · ")
+                Me.Label_Info_Value.Text = $"{Me.Winamp.Playback.Bitrate} kbps{separator}{Me.Winamp.Playback.SampleRate} kHz{separator}{Me.Winamp.Playback.Channels} channels{separator}{lengthText}"
             End If
             Me.lastPlaybackState = state
 

@@ -44,6 +44,81 @@ Namespace UserControls
                 End Sub)
         End Sub
 
+        ''' <summary>Checks that normal metadata uses the exact counter width and retains its visibility after layout changes.</summary>
+        ''' <param name="dpi">Scaled geometry in dots per inch.</param>
+        <Theory>
+        <InlineData(96)>
+        <InlineData(144)>
+        <InlineData(192)>
+        Public Sub MainMetadataFollowsTheMeasuredCounter(dpi As Integer)
+            RunOnSta(
+                Sub()
+                    Dim scale As Double = dpi / 96.0R
+                    Dim left As Integer = CInt(88 * scale)
+                    Dim top As Integer = CInt(10 * scale)
+                    Dim width As Integer = CInt(846 * scale)
+                    Using font As New Font("Segoe UI", CSng(14 * scale), FontStyle.Regular, GraphicsUnit.Pixel),
+                          playlistIcon As New PictureBox(), audioIcon As New PictureBox(),
+                          counter As New Label() With {.Font = font, .Height = CInt(20 * scale)},
+                          audio As New Label() With {.Font = font, .Height = CInt(20 * scale),
+                                                     .Text = "320 kbps · 44.1 kHz · 2 channels · 00:04:23"}
+                        Dim shortWidth As Integer = 0
+                        For Each text As String In {"6 / 181", "1,234,567 / 2,147,483,647", "6 / 181"}
+                            counter.Text = text
+                            audio.Visible = False
+                            Winamp_Song_Sender.UserInterface.Main.PositionMainMetadata(playlistIcon, counter, audioIcon, audio,
+                                                                                      left, top, width, dpi)
+                            Dim measured As Integer = TextRenderer.MeasureText(text, counter.Font,
+                                New Size(Integer.MaxValue, Integer.MaxValue),
+                                TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix).Width
+                            Assert.Equal(measured, counter.Width)
+                            Assert.Equal(CInt(4 * scale), counter.Left - playlistIcon.Right)
+                            Assert.Equal(CInt(12 * scale), audioIcon.Left - counter.Right)
+                            Assert.Equal(CInt(4 * scale), audio.Left - audioIcon.Right)
+                            Assert.Equal(left + width, audio.Right)
+                            Assert.True(audio.Visible)
+                            Assert.True(audioIcon.Visible)
+                            Assert.True(audio.Width >= TextRenderer.MeasureText(audio.Text, audio.Font).Width)
+                            If shortWidth = 0 Then
+                                shortWidth = counter.Width
+                            ElseIf String.Equals(text, "6 / 181", StringComparison.Ordinal) Then
+                                Assert.Equal(shortWidth, counter.Width)
+                            Else
+                                Assert.True(counter.Width > shortWidth)
+                            End If
+                        Next
+                        Dim audioLeft As Integer = audio.Left
+                        Winamp_Song_Sender.UserInterface.Main.PositionMainMetadata(playlistIcon, counter, audioIcon, audio,
+                                                                                  left, top, width + CInt(400 * scale), dpi)
+                        Assert.Equal(audioLeft, audio.Left)
+                        audio.Text = String.Empty
+                        Winamp_Song_Sender.UserInterface.Main.PositionMainMetadata(playlistIcon, counter, audioIcon, audio,
+                                                                                  left, top, width, dpi)
+                        Assert.False(audioIcon.Visible)
+                        Assert.True(audio.Visible)
+                    End Using
+                End Sub)
+        End Sub
+
+        ''' <summary>Checks that the permanent header accommodates the cover and both text rows at scaled heights.</summary>
+        ''' <param name="dpi">Scaled geometry in dots per inch.</param>
+        <Theory>
+        <InlineData(96)>
+        <InlineData(144)>
+        <InlineData(192)>
+        Public Sub MainHeaderKeepsSpaceForBothTextRows(dpi As Integer)
+            Dim scale As Double = dpi / 96.0R
+            Dim rowHeight As Integer = CInt(20 * scale)
+            Dim titleHeight As Integer = CInt(35 * scale)
+            Dim gap As Integer = CInt(4 * scale)
+            Dim height As Integer = Winamp_Song_Sender.UserInterface.Main.MainHeaderHeight(rowHeight, titleHeight, dpi)
+            Assert.Equal(CInt(64 * scale), height)
+            Assert.True(height - titleHeight >= rowHeight + gap)
+            Dim tallRow As Integer = CInt(40 * scale)
+            Assert.Equal(tallRow + gap + titleHeight,
+                         Winamp_Song_Sender.UserInterface.Main.MainHeaderHeight(tallRow, titleHeight, dpi))
+        End Sub
+
         ''' <summary>Checks that the snapping preference survives temporary suspension on a hidden test window.</summary>
         <Fact>
         Public Sub WindowSnappingPreferenceSurvivesTemporarySuspension()
