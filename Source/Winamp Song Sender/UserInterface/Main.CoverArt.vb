@@ -329,7 +329,10 @@ Namespace UserInterface
             If Not String.Equals(requested, Me.desiredCoverPath, StringComparison.OrdinalIgnoreCase) Then
                 Me.desiredCoverPath = requested
                 Me.coverAttemptedPath = String.Empty
-                Me.ReplaceCoverArt(Nothing)
+                ' Keep the displayed cover until the new track's artwork is ready.
+                If String.IsNullOrEmpty(requested) Then
+                    Me.ReplaceCoverArt(Nothing)
+                End If
             End If
             Me.PollCoverArt()
         End Sub
