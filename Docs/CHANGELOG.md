@@ -17,7 +17,8 @@
 
 #### 🛠️ Fixes:
  -  Use the dedicated playing-file IPC during playback and pause to avoid the shared playlist filename/title buffer causing false non-local track states and cover art flickering.
-
+ -  Prevent cover art flickering during track changes by retaining the displayed artwork until the next track's artwork is available, avoiding unnecessary placeholder transitions between songs from the same album.
+ 
 ## v2.5.5
 
 #### 🚀 Features:
