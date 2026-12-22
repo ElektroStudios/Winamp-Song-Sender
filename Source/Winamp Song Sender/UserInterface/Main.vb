@@ -2616,8 +2616,10 @@ Namespace UserInterface
             Dim playlistLength As Integer = Me.Winamp.Playlist.Length
             Dim positionChanged As Boolean = playlistPosition >= 0 AndAlso playlistPosition <> Me.currentPlaylistPosition
             Me.SetPlaylistPosition(playlistPosition, playlistLength)
+            Dim preferPlayingFile As Boolean = state = clsWACC.cPlayback.Playback_State.Playing OrElse
+                                               state = clsWACC.cPlayback.Playback_State.Paused
             If playlistLength = 0 OrElse (playlistLength > 0 AndAlso playlistPosition >= playlistLength) OrElse
-               Not WinampInfo.TryGetFileName(playlistPosition, currentFile) Then
+               Not WinampInfo.TryGetFileName(playlistPosition, currentFile, preferPlayingFile) Then
                 ' Empty or unavailable playlist: never reuse an earlier track.
                 Me.winampFile = String.Empty
                 Me.winampTitle = String.Empty

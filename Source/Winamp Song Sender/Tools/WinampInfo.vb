@@ -61,6 +61,9 @@ Public NotInheritable Class WinampInfo
     ''' <summary>Gets the UTF-16 file name pointer for a playlist entry.</summary>
     Private Const IPC_GETPLAYLISTFILEW As Integer = 214
 
+    ''' <summary>Gets the UTF-16 file name of the loaded playing track, not the shared playlist text buffer.</summary>
+    Private Const IPC_GET_PLAYING_FILENAME As Integer = 3031
+
     ''' <summary>Default Winamp result for an unrecognized IPC request.</summary>
     Private Const UnsupportedIpcResult As Integer = 1
 
@@ -217,51 +220,79 @@ Public NotInheritable Class WinampInfo
 
     End Function
 
-    ''' <summary>Reads a playlist entry using an already observed zero-based position.</summary>
+    ''' <summary>Reads the loaded track or a playlist entry using an already observed zero-based position.</summary>
     ''' <param name="position">The zero-based playlist position, or a negative unavailable value.</param>
     ''' <param name="result">The path or URL when available.</param>
+    ''' <param name="preferPlayingFile">True to request the loaded playing or paused file before falling back to playlist IPC.</param>
     ''' <returns>True if the entry could be read; otherwise, false.</returns>
     ''' <exception cref="InvalidOperationException">Winamp is not running.</exception>
     ''' <exception cref="Win32Exception">Winamp process memory could not be read.</exception>
-    Friend Shared Function TryGetFileName(position As Integer, ByRef result As String) As Boolean
+    Friend Shared Function TryGetFileName(position As Integer, ByRef result As String, Optional preferPlayingFile As Boolean = False) As Boolean
         result = Nothing
         If position < 0 Then Return False
-        Return WinampInfo.TryReadPlaylistFile(WinampInfo.GetWinampWindow(), New IntPtr(position), result)
+        Return WinampInfo.TryReadPlaylistFile(WinampInfo.GetWinampWindow(), New IntPtr(position), result, preferPlayingFile)
     End Function
 
-    ''' <summary>Reads and decodes the path of a known playlist entry.</summary>
+    ''' <summary>Selects the native file name address, preferring the loaded track when requested.</summary>
+    ''' <param name="hWnd">The Winamp window handle.</param>
+    ''' <param name="index">The pointer-sized playlist index.</param>
+    ''' <param name="preferPlayingFile">Whether to use the loaded playing or paused file.</param>
+    ''' <param name="sendMessage">The synchronous IPC sender.</param>
+    ''' <param name="isUnicode">True when the returned address contains UTF-16 text.</param>
+    ''' <returns>The remote address, or zero if no supported request returned a pointer.</returns>
+    ''' <exception cref="ArgumentNullException">The IPC sender is null.</exception>
+    Friend Shared Function GetFileNameAddress(hWnd As IntPtr, index As IntPtr, preferPlayingFile As Boolean,
+                                             sendMessage As Func(Of IntPtr, Integer, IntPtr, IntPtr, IntPtr),
+                                             ByRef isUnicode As Boolean) As IntPtr
+        If sendMessage Is Nothing Then Throw New ArgumentNullException(NameOf(sendMessage))
+        isUnicode = True
+
+        ' Winamp reuses the same static buffer for playlist file and title requests.
+        ' The loaded file IPC returns the separate FileName buffer instead.
+        If preferPlayingFile Then
+            Dim playingAddress As IntPtr = sendMessage(hWnd, WM_USER, IntPtr.Zero, New IntPtr(IPC_GET_PLAYING_FILENAME))
+            If playingAddress.ToInt64() <> 0 AndAlso playingAddress.ToInt64() <> UnsupportedIpcResult Then Return playingAddress
+        End If
+
+        Dim remoteAddress As IntPtr = sendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILEW))
+        If remoteAddress.ToInt64() <> 0 AndAlso remoteAddress.ToInt64() <> UnsupportedIpcResult Then Return remoteAddress
+
+        isUnicode = False
+        remoteAddress = sendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILE))
+        If remoteAddress.ToInt64() = 0 OrElse remoteAddress.ToInt64() = UnsupportedIpcResult Then Return IntPtr.Zero
+        Return remoteAddress
+    End Function
+
+    ''' <summary>Reads and decodes the path of the loaded track or a known playlist entry.</summary>
     ''' <param name="hWnd">The Winamp window handle.</param>
     ''' <param name="index">The pointer-sized playlist index.</param>
     ''' <param name="result">The decoded path or URL when available.</param>
+    ''' <param name="preferPlayingFile">Whether to request the loaded file before playlist IPC.</param>
     ''' <returns>True if the entry could be read; otherwise, false.</returns>
     ''' <exception cref="Win32Exception">Winamp process memory could not be read.</exception>
-    Private Shared Function TryReadPlaylistFile(hWnd As IntPtr, index As IntPtr, ByRef result As String) As Boolean
+    Private Shared Function TryReadPlaylistFile(hWnd As IntPtr, index As IntPtr, ByRef result As String,
+                                                Optional preferPlayingFile As Boolean = False) As Boolean
         result = Nothing
-        Dim remoteAddress As IntPtr = WinampInfo.SendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILEW))
-        Dim isUnicode As Boolean = remoteAddress.ToInt64() <> 0 AndAlso remoteAddress.ToInt64() <> UnsupportedIpcResult
-        If Not isUnicode Then
-            remoteAddress = WinampInfo.SendMessage(hWnd, WM_USER, index, New IntPtr(IPC_GETPLAYLISTFILE))
-            If remoteAddress.ToInt64() = 0 OrElse remoteAddress.ToInt64() = UnsupportedIpcResult Then
-                Return False
-            End If
-        End If
-
         Dim processId As Integer
         WinampInfo.GetWindowThreadProcessId(hWnd, processId)
         If processId = 0 Then
             Throw New Win32Exception(Marshal.GetLastWin32Error(), "Cannot get the process id of the Winamp window.")
         End If
 
+        ' Prepare the local buffer before requesting a pointer to Winamp-owned memory.
+        Dim buffer((MaxPathUnits + 1) * 2 - 1) As Byte
         Dim hProcess As IntPtr = WinampInfo.OpenProcess(PROCESS_VM_READ, False, processId)
         If hProcess.Equals(IntPtr.Zero) Then
             Throw New Win32Exception(Marshal.GetLastWin32Error(), $"Cannot open the Winamp process (PID {processId}).")
         End If
 
-        ' A NEW buffer is used on each call, so a failed read can never return the file name of a previous song.
-        Dim buffer((MaxPathUnits + 1) * If(isUnicode, 2, 1) - 1) As Byte
         Dim bytesRead As IntPtr = IntPtr.Zero
+        Dim isUnicode As Boolean
         Try
-            If Not WinampInfo.ReadProcessMemory(hProcess, remoteAddress, buffer, New IntPtr(buffer.Length), bytesRead) Then
+            Dim remoteAddress As IntPtr = WinampInfo.GetFileNameAddress(hWnd, index, preferPlayingFile, AddressOf WinampInfo.SendMessage, isUnicode)
+            If remoteAddress = IntPtr.Zero Then Return False
+            Dim requestedBytes As Integer = If(isUnicode, buffer.Length, MaxPathUnits + 1)
+            If Not WinampInfo.ReadProcessMemory(hProcess, remoteAddress, buffer, New IntPtr(requestedBytes), bytesRead) Then
                 Dim errorCode As Integer = Marshal.GetLastWin32Error()
                 ' A partial copy is legitimate when the string lies near the end of a memory page.
                 If errorCode <> ERROR_PARTIAL_COPY OrElse bytesRead.ToInt64() <= 0 Then

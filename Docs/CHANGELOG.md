@@ -15,6 +15,9 @@
  -  Refresh audio metadata on track or playback state changes and reuse the duration for playback positioning.
  -  Reuse the observed playlist position when reading the current entry.
 
+#### 🛠️ Fixes:
+ -  Use the dedicated playing-file IPC during playback and pause to avoid the shared playlist filename/title buffer causing false non-local track states and cover art flickering.
+
 ## v2.5.5
 
 #### 🚀 Features:
