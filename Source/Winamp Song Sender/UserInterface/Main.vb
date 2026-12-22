@@ -885,7 +885,8 @@ Namespace UserInterface
             Me.PerformLayout()
             Me.TabPage_Monitor.PerformLayout()
 
-            Dim controls As Control() = {Me.PlaylistPositionLabel, Me.SongTitleLabel, Me.Label_Info_Value, Me.PictureBox_CoverArt, Me.GroupBox_WACC,
+            Dim controls As Control() = {Me.playlistHeaderIcon, Me.PlaylistPositionLabel, Me.audioHeaderIcon, Me.Label_Info_Value,
+                                         Me.SongTitleLabel, Me.PictureBox_CoverArt, Me.GroupBox_WACC,
                                          Me.Label_Status, Me.Button_Undo_Monitor, Me.Button_Redo_Monitor,
                                          Me.Button_Send, Me.GroupBox_Destination}
             Me.normalMonitorLayout.Clear()
@@ -917,7 +918,6 @@ Namespace UserInterface
             Me.Panel_WindowOptions.SuspendLayout()
             Try
                 Me.compactMode = True
-                Me.Label_Info_Value.Text = Me.Label_Info_Value.Text.Replace(" · ", " | ")
 
                 ' Freeze the hidden tab host at its normal size so anchored controls are not compressed.
                 Me.TabControl1.Visible = False
@@ -969,16 +969,6 @@ Namespace UserInterface
             Me.SongTitleLabel.ResetForWindowMode()
             Me.Button_DisableCompactMode.Select()
 
-        End Sub
-
-        ''' <summary>Shows the shared audio readout below the compact title.</summary>
-        ''' <param name="audio">The live Info value label moved from Main.</param>
-        ''' <param name="left">Compact content margin in device pixels.</param>
-        ''' <param name="top">First row below the title and its gap.</param>
-        ''' <param name="width">Width shared with the compact title.</param>
-        Friend Shared Sub PositionCompactAudio(audio As Label, left As Integer, top As Integer, width As Integer)
-            audio.SetBounds(left, top, width, audio.Height)
-            audio.Visible = True
         End Sub
 
         ''' <summary>Repositions the compact header within the current client width.</summary>
@@ -1080,7 +1070,6 @@ Namespace UserInterface
                     Me.TabPage_Monitor.Controls.SetChildIndex(item.Control, item.ChildIndex)
                 Next
                 Me.Label_Info_Value.Visible = True
-                Me.Label_Info_Value.Text = Me.Label_Info_Value.Text.Replace(" | ", " · ")
                 Me.Label_Status.TextAlign = Me.normalStatusAlignment
                 Me.normalMonitorLayout.Clear()
                 Me.compactMode = False
@@ -2666,7 +2655,7 @@ Namespace UserInterface
                 Dim lengthText As String = If(Me.trackLengthSeconds >= 0,
                                               DisplayFormatter.FormatDuration(Me.trackLengthSeconds * 1000L),
                                               "Unknown") ' Winamp returns -1 for internet streams.
-                Dim separator As String = If(Me.compactMode, " | ", " · ")
+                Const separator As String = " · "
                 Me.Label_Info_Value.Text = $"{Me.Winamp.Playback.Bitrate} kbps{separator}{Me.Winamp.Playback.SampleRate} kHz{separator}{Me.Winamp.Playback.Channels} channels{separator}{lengthText}"
             End If
             Me.lastPlaybackState = state

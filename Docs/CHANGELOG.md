@@ -3,7 +3,7 @@
 ## v2.5.6 *(current)* 🆕
 
 #### 🚀 Features:
- -  Keep playlist position and audio properties visible in the Main header with theme-aware icons; Show details now toggles only the file and directory rows.
+ -  Use the same playlist and audio metadata header with theme-aware icons in Main and compact mode, with the song title on its own row. Show details toggles only the file and directory rows.
  -  Add a personalization option to enable or disable window snapping to screen edges in Main and compact mode.
  -  Allow horizontal resizing in compact mode without shrinking below its original fixed width or moving the playback controls.
  -  Show the current playlist position and total number of entries beside the song title in Main and compact mode.

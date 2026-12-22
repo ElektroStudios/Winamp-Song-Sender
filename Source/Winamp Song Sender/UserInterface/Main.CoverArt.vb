@@ -27,10 +27,10 @@ Namespace UserInterface
         ''' <summary>Whether the normal header has been initialized from restored preferences.</summary>
         Private coverLayoutReady As Boolean
 
-        ''' <summary>Normal-mode playlist glyph, kept on the Main tab during compact transitions.</summary>
+        ''' <summary>Playlist glyph shared by both window modes.</summary>
         Private ReadOnly playlistHeaderIcon As New PictureBox()
 
-        ''' <summary>Normal-mode audio waveform glyph, kept on the Main tab during compact transitions.</summary>
+        ''' <summary>Audio waveform glyph shared by both window modes.</summary>
         Private ReadOnly audioHeaderIcon As New PictureBox()
 
         ''' <summary>Full compact content width, independent of the title's artwork inset.</summary>
@@ -61,7 +61,7 @@ Namespace UserInterface
             Return CInt(value * Me.DeviceDpi / 96.0R)
         End Function
 
-        ''' <summary>Returns the shared normal header height, independent of the details preference.</summary>
+        ''' <summary>Returns the shared header height, independent of the details preference and window mode.</summary>
         ''' <param name="rowHeight">Height of the metadata row in client pixels.</param>
         ''' <param name="titleHeight">Height of the scrolling title in client pixels.</param>
         ''' <param name="dpi">Current form resolution in dots per inch.</param>
@@ -77,19 +77,7 @@ Namespace UserInterface
             Return Me.CoverScale(10) + Main.MainHeaderHeight(rowHeight, Me.SongTitleLabel.Height, Me.DeviceDpi) + Me.CoverScale(8)
         End Function
 
-        ''' <summary>Measures the actual counter text independently of its previous control bounds.</summary>
-        ''' <param name="availableWidth">Total horizontal space available for the counter and title.</param>
-        ''' <returns>The measured counter width, leaving at least one pixel for the title when possible.</returns>
-        Private Function MeasurePlaylistCounterWidth(availableWidth As Integer) As Integer
-            Dim counter As Label = Me.PlaylistPositionLabel
-            counter.UseCompatibleTextRendering = False
-            Dim flags As TextFormatFlags = TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix
-            Dim measuredWidth As Integer = TextRenderer.MeasureText(counter.Text.TrimEnd(), counter.Font,
-                                                                    New Size(Integer.MaxValue, Integer.MaxValue), flags).Width
-            Return Math.Min(Math.Max(1, availableWidth - 1), Math.Max(1, measuredWidth + counter.Padding.Horizontal))
-        End Function
-
-        ''' <summary>Places the two normal-mode metadata groups using the measured playlist text width.</summary>
+        ''' <summary>Places the two shared metadata groups using the measured playlist text width.</summary>
         ''' <param name="playlistIcon">Playlist glyph.</param>
         ''' <param name="counter">Current and total playlist entries.</param>
         ''' <param name="audioIcon">Audio waveform glyph.</param>
@@ -98,7 +86,7 @@ Namespace UserInterface
         ''' <param name="top">Top of the metadata row in client pixels.</param>
         ''' <param name="width">Available row width in client pixels.</param>
         ''' <param name="dpi">Current form resolution in dots per inch.</param>
-        Friend Shared Sub PositionMainMetadata(playlistIcon As Control, counter As Label, audioIcon As Control,
+        Friend Shared Sub PositionHeaderMetadata(playlistIcon As Control, counter As Label, audioIcon As Control,
                                               audio As Label, left As Integer, top As Integer, width As Integer, dpi As Integer)
             Dim iconSize As Integer = Math.Max(1, CInt(16 * dpi / 96.0R))
             Dim iconGap As Integer = CInt(4 * dpi / 96.0R)
@@ -118,34 +106,46 @@ Namespace UserInterface
             audioIcon.SetBounds(audioIconLeft, iconTop, iconSize, iconSize)
             audio.SetBounds(audioLeft, top + (rowHeight - audio.Height) \ 2,
                             Math.Max(1, left + width - audioLeft), audio.Height)
+            counter.AutoEllipsis = True
+            audio.AutoEllipsis = True
             audio.Visible = True
             audioIcon.Visible = audio.Text.Length > 0
         End Sub
 
-        ''' <summary>Positions the permanent normal header and the optional path rows below it.</summary>
-        Private Sub ArrangeMainCoverHeader()
-            If Not Me.coverLayoutReady OrElse Me.compactMode OrElse Me.changingMode Then Return
+        ''' <summary>Positions the shared cover, metadata row and title in either window mode.</summary>
+        ''' <param name="left">Header left edge in client pixels.</param>
+        ''' <param name="top">Header top edge in client pixels.</param>
+        ''' <param name="width">Full available header width in client pixels.</param>
+        ''' <returns>Bottom edge of the header in client pixels.</returns>
+        Private Function ArrangeCoverHeader(left As Integer, top As Integer, width As Integer) As Integer
             Dim showCover As Boolean = Me.CheckBox_ShowCoverArt.Checked
-            Dim left As Integer = Me.ListView_Monitor.Left
-            Dim right As Integer = Me.ListView_Monitor.Right
-            Dim top As Integer = Me.CoverScale(10)
             Dim gap As Integer = Me.CoverScale(8)
             Dim side As Integer = Me.CoverScale(64)
-            Dim textLeft As Integer = left + If(showCover, side + gap, 0)
-            Dim textWidth As Integer = Math.Max(1, right - textLeft)
+            Dim inset As Integer = If(showCover, side + gap, 0)
+            Dim textLeft As Integer = left + inset
+            Dim textWidth As Integer = Math.Max(1, width - inset)
             Dim rowHeight As Integer = Math.Max(Me.CoverScale(16), Math.Max(Me.PlaylistPositionLabel.Height, Me.Label_Info_Value.Height))
             Dim headerHeight As Integer = Main.MainHeaderHeight(rowHeight, Me.SongTitleLabel.Height, Me.DeviceDpi)
             Me.PlaylistPositionLabel.Text = Main.FormatPlaylistCounter(Me.currentPlaylistPosition, Me.currentPlaylistLength, False)
             Me.PictureBox_CoverArt.SetBounds(left, top, side, side)
             Me.PictureBox_CoverArt.Visible = showCover
-            Main.PositionMainMetadata(Me.playlistHeaderIcon, Me.PlaylistPositionLabel, Me.audioHeaderIcon,
-                                      Me.Label_Info_Value, textLeft, top, textWidth, Me.DeviceDpi)
+            Main.PositionHeaderMetadata(Me.playlistHeaderIcon, Me.PlaylistPositionLabel, Me.audioHeaderIcon,
+                                        Me.Label_Info_Value, textLeft, top, textWidth, Me.DeviceDpi)
             Me.SongTitleLabel.SetBounds(textLeft, top + headerHeight - Me.SongTitleLabel.Height, textWidth, Me.SongTitleLabel.Height)
             Me.playlistHeaderIcon.BringToFront()
             Me.PlaylistPositionLabel.BringToFront()
             Me.audioHeaderIcon.BringToFront()
             Me.Label_Info_Value.BringToFront()
             Me.SongTitleLabel.BringToFront()
+            Return top + headerHeight
+        End Function
+
+        ''' <summary>Positions the permanent normal header and the optional path rows below it.</summary>
+        Private Sub ArrangeMainCoverHeader()
+            If Not Me.coverLayoutReady OrElse Me.compactMode OrElse Me.changingMode Then Return
+            Dim left As Integer = Me.ListView_Monitor.Left
+            Dim right As Integer = Me.ListView_Monitor.Right
+            Me.ArrangeCoverHeader(left, Me.CoverScale(10), Me.ListView_Monitor.Width)
 
             Dim fileTop As Integer = Me.CoverDetailsFirstRow()
             Dim dirTop As Integer = fileTop + Me.TextBox_File.Height + Me.CoverScale(2)
@@ -156,30 +156,15 @@ Namespace UserInterface
             Me.TextBox_Dir.SetBounds(valueLeft, dirTop, Math.Max(1, right - valueLeft), Me.TextBox_Dir.Height)
         End Sub
 
-        ''' <summary>Fits artwork, title and audio details in the existing compact width.</summary>
+        ''' <summary>Fits the shared header above playback without changing the compact content width.</summary>
         ''' <param name="margin">Outer content margin in client pixels.</param>
         ''' <param name="width">Full compact content width in client pixels.</param>
         Private Sub ArrangeCompactCoverHeader(margin As Integer, width As Integer)
-            Dim showCover As Boolean = Me.CheckBox_ShowCoverArt.Checked
-            Dim side As Integer = Me.CoverScale(64)
-            Dim gap As Integer = Me.CoverScale(8)
-            Dim inset As Integer = If(showCover, side + gap, 0)
-            Dim textLeft As Integer = margin + inset
-            Dim textWidth As Integer = Math.Max(1, width - inset)
-            Me.PlaylistPositionLabel.Text = Main.FormatPlaylistCounter(Me.currentPlaylistPosition, Me.currentPlaylistLength, True)
-            Dim counterWidth As Integer = Me.MeasurePlaylistCounterWidth(textWidth)
-            Me.PictureBox_CoverArt.SetBounds(margin, margin, side, side)
-            Me.PictureBox_CoverArt.Visible = showCover
-            Me.PlaylistPositionLabel.SetBounds(textLeft, margin + Math.Max(0, (Me.SongTitleLabel.Height - Me.PlaylistPositionLabel.Height) \ 2), counterWidth, Me.PlaylistPositionLabel.Height)
-            Me.SongTitleLabel.SetBounds(textLeft + counterWidth, margin, Math.Max(1, textWidth - counterWidth), Me.SongTitleLabel.Height)
-            Me.PlaylistPositionLabel.BringToFront()
-            Me.SongTitleLabel.BringToFront()
-            Main.PositionCompactAudio(Me.Label_Info_Value, textLeft, Me.SongTitleLabel.Bottom + gap, textWidth)
-            Dim bottom As Integer = Math.Max(Me.Label_Info_Value.Bottom, If(showCover, margin + side, margin))
-            Me.GroupBox_WACC.Location = New Point(margin, bottom + gap)
+            Dim bottom As Integer = Me.ArrangeCoverHeader(margin, margin, width)
+            Me.GroupBox_WACC.Location = New Point(margin, bottom + Me.CoverScale(8))
         End Sub
 
-        ''' <summary>Creates the normal-only metadata glyphs and reserves room for the expanded path rows.</summary>
+        ''' <summary>Creates the shared metadata glyphs and reserves room for the expanded path rows.</summary>
         Private Sub InitializeCoverArt()
             Me.playlistHeaderIcon.Name = "PictureBox_PlaylistHeaderIcon"
             Me.playlistHeaderIcon.AccessibleName = "Playlist position"
@@ -217,7 +202,7 @@ Namespace UserInterface
         End Sub
 
         ''' <summary>Draws a scalable, palette-colored music-list or waveform glyph without bitmap resources.</summary>
-        ''' <param name="sender">Normal header picture box being painted.</param>
+        ''' <param name="sender">Shared header picture box being painted.</param>
         ''' <param name="e">Paint arguments.</param>
         Private Sub MainHeaderIconPaint(sender As Object, e As PaintEventArgs)
             Dim glyph As PictureBox = DirectCast(sender, PictureBox)
