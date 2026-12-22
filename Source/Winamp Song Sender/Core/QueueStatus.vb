@@ -22,6 +22,12 @@ Namespace Core
         ''' <summary>The status shown for a track that can be queued.</summary>
         Friend Const ReadyText As String = "Ready to queue"
 
+        ''' <summary>The status prefix for a track already queued for the selected destination.</summary>
+        Friend Const QueuedPrefix As String = "Already queued for "
+
+        ''' <summary>The status prefix for a track whose destination file already exists.</summary>
+        Friend Const ExistsPrefix As String = "Already exists in "
+
         ''' <summary>Reports a duplicate or existing target, or shows the pending destination count.</summary>
         ''' <param name="selectedDestination">The selected directory path or description.</param>
         ''' <param name="queuedDestinations">The distinct destinations currently queued for the track.</param>
@@ -35,11 +41,11 @@ Namespace Core
             End If
 
             If queuedDestinations.Contains(selectedDestination) Then
-                Return $"Already queued for {selectedDestination.Trim()}"
+                Return $"{QueuedPrefix}{selectedDestination.Trim()}"
             End If
 
             If destinationExists Then
-                Return $"Already exists in {selectedDestination.Trim()}"
+                Return $"{ExistsPrefix}{selectedDestination.Trim()}"
             End If
 
             Return If(queuedDestinations.Count = 0, ReadyText, $"{ReadyText} ({queuedDestinations.Count})")

@@ -2366,7 +2366,7 @@ Namespace UserInterface
             Me.Label_Info_Value.Text = String.Empty
 
             Me.Label_Status.Text = "Not running"
-            Me.Label_Status.ForeColor = Appearance.ThemePalette.ErrorText
+            Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
 
             Me.ResetPlaybackPosition(resetVolume:=True)
 
@@ -2432,7 +2432,7 @@ Namespace UserInterface
                 Me.TextBox_Dir.Text = String.Empty
                 Me.Label_Info_Value.Text = String.Empty
                 Me.Label_Status.Text = "No song loaded"
-                Me.Label_Status.ForeColor = If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9))
+                Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
                 Return
             End If
 
@@ -2455,7 +2455,7 @@ Namespace UserInterface
                 Me.TextBox_Dir.Text = String.Empty
                 Me.TextBox_File.Text = "  " & currentFile
                 Me.Label_Status.Text = "  " & "Current track is not a local file"
-                Me.Label_Status.ForeColor = Appearance.ThemePalette.ErrorText
+                Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
             Else
                 Me.TextBox_Dir.Text = "  " & WindowsPathValidator.GetDirectoryName(currentFile)
                 Me.TextBox_File.Text = "  " & WindowsPathValidator.GetFileName(currentFile)
@@ -2544,9 +2544,7 @@ Namespace UserInterface
             Me.Button_Add_Song.Enabled = Not Me.isSendingFiles AndAlso destinationDirectory.Length <> 0 AndAlso
                                          Not queuedHere AndAlso Not destinationExists
             Me.Label_Status.Text = QueueStatus.GetText(destination, queuedDestinations, destinationExists)
-            Me.Label_Status.ForeColor = If(queuedHere OrElse destinationExists,
-                                           If(Me.usesDarkSurface, Color.Khaki, Color.FromArgb(119, 76, 9)),
-                                           Appearance.ThemePalette.Accent)
+            Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
 
             If Not Me.isSendingFiles Then
                 Dim queuedAnywhere As Boolean = queuedDestinations.Count > 0
@@ -3252,13 +3250,7 @@ Namespace UserInterface
                     Appearance.ThemeApplicator.Apply(Me.Panel_Compact, True)
                     Me.ApplyDarkTitleBar(Me)
                     Me.ApplyGridlineColor(Me.gridlineColor)
-                    Select Case Me.Label_Status.Text
-                        Case "Not running", "  Current track is not a local file"
-                            Me.Label_Status.ForeColor = Appearance.ThemePalette.ErrorText
-                        Case Else
-                            Me.Label_Status.ForeColor = If(Me.Label_Status.Text.StartsWith(QueueStatus.ReadyText, StringComparison.Ordinal),
-                                                           Appearance.ThemePalette.Accent, Appearance.ThemePalette.Text)
-                    End Select
+                    Appearance.ThemeApplicator.ApplyQueueStatusColors(Me.Label_Status, Me.SongTitleLabel)
                 Case Else
                     Throw New ArgumentOutOfRangeException(NameOf(themeIndex), themeIndex, "Unknown theme.")
             End Select

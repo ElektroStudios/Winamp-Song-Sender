@@ -5,6 +5,8 @@ Option Infer Off
 Imports System.Drawing
 Imports System.Windows.Forms
 
+Imports Winamp_Song_Sender.Core
+
 Namespace Appearance
     ''' <summary>
     ''' Applies the existing Aero and Gray options independently of the form's workflows.
@@ -43,6 +45,36 @@ Namespace Appearance
         ''' </param>
         Friend Sub Apply(surface As Panel, gray As Boolean)
             ApplyControl(surface, gray, False)
+        End Sub
+
+        ''' <summary>Applies the active palette to the monitor status and highlights the song title for blocked destinations.</summary>
+        ''' <param name="status">The label containing the current monitor status.</param>
+        ''' <param name="title">The scrolling song title shared by both window modes.</param>
+        ''' <exception cref="ArgumentNullException">A required control is null.</exception>
+        Friend Sub ApplyQueueStatusColors(status As Label, title As ScrollingTitleLabel)
+            If status Is Nothing Then Throw New ArgumentNullException(NameOf(status))
+            If title Is Nothing Then Throw New ArgumentNullException(NameOf(title))
+
+            Dim blocked As Boolean = status.Text.StartsWith(QueueStatus.QueuedPrefix, StringComparison.Ordinal) OrElse
+                                     status.Text.StartsWith(QueueStatus.ExistsPrefix, StringComparison.Ordinal)
+            Dim warningColor As Color = If(ThemePalette.IsDark, Color.Khaki, Color.FromArgb(119, 76, 9))
+            Dim statusColor As Color = ThemePalette.Text
+
+            Select Case status.Text
+                Case "Not running", "  Current track is not a local file"
+                    statusColor = ThemePalette.ErrorText
+                Case "No song loaded"
+                    statusColor = warningColor
+                Case Else
+                    If blocked Then
+                        statusColor = warningColor
+                    ElseIf status.Text.StartsWith(QueueStatus.ReadyText, StringComparison.Ordinal) Then
+                        statusColor = ThemePalette.Accent
+                    End If
+            End Select
+
+            status.ForeColor = statusColor
+            title.ForeColor = If(blocked, statusColor, ThemePalette.Text)
         End Sub
 
         ''' <summary>

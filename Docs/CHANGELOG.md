@@ -1,6 +1,11 @@
 ﻿# Winamp Song Sender Change Log 📋
 
-## v2.5.5 *(current)* 🆕
+## v2.5.6 *(current)* 🆕
+
+#### 🚀 Features:
+ -  Highlight the current song title with the same warning color as the status when the song is already queued for the selected destination or its destination file already exists.
+
+## v2.5.5
 
 #### 🚀 Features:
  -  Right-click the song title and choose “Show in File Explorer” to select the local audio file in Explorer.

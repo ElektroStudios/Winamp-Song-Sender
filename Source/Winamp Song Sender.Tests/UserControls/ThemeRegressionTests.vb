@@ -2,6 +2,7 @@
 Option Strict On
 Option Infer Off
 
+Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.Linq
 Imports System.Reflection
@@ -55,6 +56,62 @@ Namespace UserControls
                     Assert.True(ThemePalette.ErrorText.GetBrightness() < midnight.GetBrightness())
                     ThemePalette.Index = 0
                     Assert.Equal(midnight, ThemePalette.ErrorText)
+                End Sub)
+        End Sub
+
+        ''' <summary>Checks that both blocked destination states share their warning color with the title in every palette.</summary>
+        <Fact>
+        Public Sub BlockedDestinationColorsFollowTheThemeAndResetWhenReady()
+            RunOnSta(
+                Sub()
+                    Using mainPage As New Panel(), compact As New Panel(), title As New ScrollingTitleLabel(), status As New Label()
+                        status.Name = "Label_Status"
+                        mainPage.Controls.Add(title)
+                        mainPage.Controls.Add(status)
+                        title.SetTrack("C:\Music\Track.flac", "Track")
+                        Dim pending As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {"Rock"}
+
+                        For index As Integer = 0 To 7
+                            ThemePalette.Index = index
+                            Dim warning As Color = If(ThemePalette.IsDark, Color.Khaki, Color.FromArgb(119, 76, 9))
+                            status.Text = QueueStatus.GetText("Rock", pending)
+                            ThemeApplicator.Apply(mainPage, True)
+                            ThemeApplicator.ApplyQueueStatusColors(status, title)
+                            Assert.Equal(warning, status.ForeColor)
+                            Assert.Equal(status.ForeColor, title.ForeColor)
+
+                            compact.Controls.Add(title)
+                            compact.Controls.Add(status)
+                            status.Text = QueueStatus.GetText("Pop", pending, destinationExists:=True)
+                            ThemeApplicator.Apply(compact, True)
+                            ThemeApplicator.ApplyQueueStatusColors(status, title)
+                            Assert.Equal(warning, status.ForeColor)
+                            Assert.Equal(status.ForeColor, title.ForeColor)
+
+                            status.Text = QueueStatus.GetText("Pop", pending)
+                            ThemeApplicator.ApplyQueueStatusColors(status, title)
+                            Assert.Equal(ThemePalette.Accent, status.ForeColor)
+                            Assert.Equal(ThemePalette.Text, title.ForeColor)
+
+                            status.Text = "  Current track is not a local file"
+                            ThemeApplicator.ApplyQueueStatusColors(status, title)
+                            Assert.Equal(ThemePalette.ErrorText, status.ForeColor)
+                            Assert.Equal(ThemePalette.Text, title.ForeColor)
+
+                            status.Text = "No song loaded"
+                            ThemeApplicator.ApplyQueueStatusColors(status, title)
+                            Assert.Equal(warning, status.ForeColor)
+                            Assert.Equal(ThemePalette.Text, title.ForeColor)
+
+                            status.Text = "Not running"
+                            ThemeApplicator.ApplyQueueStatusColors(status, title)
+                            Assert.Equal(ThemePalette.ErrorText, status.ForeColor)
+                            Assert.Equal(ThemePalette.Text, title.ForeColor)
+
+                            mainPage.Controls.Add(title)
+                            mainPage.Controls.Add(status)
+                        Next
+                    End Using
                 End Sub)
         End Sub
 
