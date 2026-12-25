@@ -1,6 +1,11 @@
 ﻿# Winamp Song Sender Change Log 📋
 
-## v2.5.6 *(current)* 🆕
+## v2.5.7 *(current)* 🆕
+
+#### 🛠️ Fixes:
+ -  Prevent the compact window from collapsing to its title bar when playback or playlist metadata changes while minimized. Defer compact layout updates until restoration, preserve the window width and restore the correct fixed height.
+
+## v2.5.6
 
 #### 🚀 Features:
  -  Hide the audio channel count in compact mode only when the full metadata does not fit, restoring it when space becomes available without truncating the remaining information.

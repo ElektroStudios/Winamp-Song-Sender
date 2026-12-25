@@ -20,6 +20,120 @@ Namespace UserControls
     ''' <summary>Exercises theme changes and native handle lifecycle on Windows.</summary>
     Public NotInheritable Class ThemeRegressionTests
 
+        ''' <summary>Exercises the real compact layout without loading settings, recovery data or a player.</summary>
+        Private NotInheritable Class CompactRegressionForm
+            Inherits Winamp_Song_Sender.UserInterface.Main
+
+            ''' <summary>Initializes a new instance of the <see cref="CompactRegressionForm"/> class.</summary>
+            Public Sub New()
+                MyBase.New()
+            End Sub
+
+            ''' <summary>Skips the normal startup handlers so no external state is loaded or monitored.</summary>
+            ''' <param name="e">Load notification.</param>
+            Protected Overrides Sub OnLoad(e As EventArgs)
+                ' The test initializes only the layout and its resize subscription.
+            End Sub
+
+            ''' <summary>Skips recovery-file deletion and player shutdown when closing the test window.</summary>
+            ''' <param name="e">Closing notification.</param>
+            Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
+                ' The normal FormClosed handler still disposes the timers and sound player.
+            End Sub
+        End Class
+
+        ''' <summary>Verifies that minimizing never locks the compact window to its caption height.</summary>
+        ''' <param name="topMost">Whether the compact window remains above other windows.</param>
+        <Theory>
+        <InlineData(False)>
+        <InlineData(True)>
+        Public Sub CompactLayoutSurvivesMinimizedMetadataChanges(topMost As Boolean)
+            RunOnSta(
+                Sub()
+                    Dim mainType As Type = GetType(Winamp_Song_Sender.UserInterface.Main)
+                    Const flags As BindingFlags = BindingFlags.Instance Or BindingFlags.NonPublic
+                    Using form As New CompactRegressionForm() With {.ShowInTaskbar = False}
+                        ' Suppress preference writes and interval handlers without starting the application.
+                        mainType.GetField("restoringPreferences", flags).SetValue(form, True)
+                        Try
+                            form.Show()
+                            form.ComboBox_ControllerLayout.Items.AddRange(PlaybackChoice.Menu())
+                            form.ComboBox_ControllerLayout.SelectedIndex = 0
+                            mainType.GetMethod("InitializePlaylistPositionLabel", flags).Invoke(form, Nothing)
+                            mainType.GetField("expandedPlaybackTop", flags).SetValue(form, form.GroupBox_WACC.Top)
+                            mainType.GetField("expandedMinimumHeight", flags).SetValue(form, form.MinimumSize.Height)
+                            mainType.GetMethod("InitializeCoverArt", flags).Invoke(form, Nothing)
+                            Dim resize As EventHandler = DirectCast(System.Delegate.CreateDelegate(
+                                GetType(EventHandler), form, mainType.GetMethod("DetailsWindowResized", flags)), EventHandler)
+                            AddHandler form.Resize, resize
+                            form.CheckBox_TopMost.Checked = topMost
+                            form.Button_CompactMode.PerformClick()
+                            Assert.True(form.Panel_Compact.Visible)
+                            form.Width += 160
+
+                            Dim setAudio As MethodInfo = mainType.GetMethod("SetHeaderAudioMetadata", flags)
+                            Dim setPlaylist As MethodInfo = mainType.GetMethod("SetPlaylistPosition", flags)
+                            setAudio.Invoke(form, New Object() {"192 kbps", "192 kbps"})
+                            setPlaylist.Invoke(form, New Object() {0, 100})
+                            Dim counter As Label = DirectCast(form.Panel_Compact.Controls("Label_PlaylistPosition"), Label)
+                            Dim normalSize As Size = form.ClientSize
+                            Dim minimum As Size = form.MinimumSize
+                            Dim maximum As Size = form.MaximumSize
+                            Dim playbackBounds As Rectangle = form.GroupBox_WACC.Bounds
+                            Dim seekBounds As Rectangle = form.GTrackBar_TrackPosition.Bounds
+
+                            form.WindowState = FormWindowState.Minimized
+                            Assert.Equal(FormWindowState.Minimized, form.WindowState)
+                            setAudio.Invoke(form, New Object() {"256 kbps", "256 kbps"})
+                            setPlaylist.Invoke(form, New Object() {1, 100})
+                            setAudio.Invoke(form, New Object() {"320 kbps", "320 kbps"})
+                            setPlaylist.Invoke(form, New Object() {2, 100})
+                            Assert.Equal(minimum, form.MinimumSize)
+                            Assert.Equal(maximum, form.MaximumSize)
+                            Assert.Equal(playbackBounds, form.GroupBox_WACC.Bounds)
+                            Assert.Equal("192 kbps", form.Label_Info_Value.Text)
+                            Assert.Equal("1 / 100", counter.Text)
+
+                            form.WindowState = FormWindowState.Normal
+                            Assert.Equal(normalSize, form.ClientSize)
+                            Assert.Equal("320 kbps", form.Label_Info_Value.Text)
+                            Assert.Equal("3 / 100", counter.Text)
+                            Assert.Equal(seekBounds, form.GTrackBar_TrackPosition.Bounds)
+                            Assert.Equal(form.Height, form.MinimumSize.Height)
+                            Assert.Equal(form.Height, form.MaximumSize.Height)
+                            Assert.True(form.Button_Send.Bottom <= form.Panel_Compact.ClientSize.Height)
+
+                            ' A playback preset change must also be deferred and applied on restoration.
+                            form.WindowState = FormWindowState.Minimized
+                            form.ComboBox_ControllerLayout.SelectedItem = form.ComboBox_ControllerLayout.Items.Cast(Of PlaybackChoice)().Single(
+                                Function(choice As PlaybackChoice) choice.Id = PlaybackLayout.TransportAboveStack)
+                            Assert.Equal(seekBounds, form.GTrackBar_TrackPosition.Bounds)
+                            Assert.Equal(minimum, form.MinimumSize)
+                            Assert.Equal(maximum, form.MaximumSize)
+                            form.WindowState = FormWindowState.Normal
+                            Assert.Equal(normalSize.Width, form.ClientSize.Width)
+                            Assert.True(form.GTrackBar_TrackPosition.Top > seekBounds.Top,
+                                        "The restored layout must place the seek rail below the transport row.")
+                            Assert.Equal(form.Height, form.MinimumSize.Height)
+                            Assert.Equal(form.Height, form.MaximumSize.Height)
+                            Assert.True(form.Button_Send.Bottom <= form.Panel_Compact.ClientSize.Height)
+
+                            ' Repeated restoration must not accumulate size changes, even with no new metadata.
+                            Dim restoredSize As Size = form.ClientSize
+                            form.WindowState = FormWindowState.Minimized
+                            form.WindowState = FormWindowState.Normal
+                            Assert.Equal(restoredSize, form.ClientSize)
+                            Assert.Equal(topMost, form.TopMost)
+                            form.Button_DisableCompactMode.PerformClick()
+                            Assert.True(form.TabControl1.Visible)
+                            Assert.Same(form.TabPage_Monitor, form.GroupBox_WACC.Parent)
+                        Finally
+                            form.Close()
+                        End Try
+                    End Using
+                End Sub)
+        End Sub
+
         ''' <summary>Checks that compact metadata omits channels only when necessary and restores them on resize or mode changes.</summary>
         ''' <param name="dpi">Scaled geometry in dots per inch.</param>
         <Theory>
