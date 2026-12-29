@@ -108,7 +108,7 @@ Namespace Global.WinampSongSender.Tests.Tools
                 Assert.Equal(source, decoded)
                 Dim destination As String = FileSender.SendFile(decoded, tmp.Combine("destination"), createDirectory:=True, overwrite:=False)
                 Assert.Equal(fileName, Path.GetFileName(destination))
-                Assert.Equal("audio fixture", File.ReadAllText(destination))
+                Assert.Equal("audio fixture", File.ReadAllText(destination, New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 

@@ -42,7 +42,7 @@ Namespace Global.WinampSongSender.Tests.Core
                 Dim copied As String = FileSender.SendFile(source, destinationDirectory, createDirectory:=False, overwrite:=False)
 
                 Assert.Equal(Path.Combine(destinationDirectory, "song.mp3"), copied)
-                Assert.Equal("data", File.ReadAllText(copied))
+                Assert.Equal("data", File.ReadAllText(copied, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
                 Assert.True(File.Exists(source), "The source file must be kept (it is a copy).")
             End Using
         End Sub
@@ -89,7 +89,7 @@ Namespace Global.WinampSongSender.Tests.Core
                 Dim existing As String = tmp.CreateFile("dst\song.mp3", "old")
                 Assert.Throws(Of IOException)(
                     Function() FileSender.SendFile(source, Path.GetDirectoryName(existing), createDirectory:=False, overwrite:=False))
-                Assert.Equal("old", File.ReadAllText(existing))
+                Assert.Equal("old", File.ReadAllText(existing, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 
@@ -100,7 +100,7 @@ Namespace Global.WinampSongSender.Tests.Core
                 Dim source As String = tmp.CreateFile("src\song.mp3", "new")
                 Dim existing As String = tmp.CreateFile("dst\song.mp3", "old")
                 FileSender.SendFile(source, Path.GetDirectoryName(existing), createDirectory:=False, overwrite:=True)
-                Assert.Equal("new", File.ReadAllText(existing))
+                Assert.Equal("new", File.ReadAllText(existing, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 
@@ -111,7 +111,7 @@ Namespace Global.WinampSongSender.Tests.Core
                 Dim source As String = tmp.CreateFile("song.mp3", "data")
                 Assert.Throws(Of IOException)(
                     Function() FileSender.SendFile(source, tmp.FullPath, createDirectory:=False, overwrite:=True))
-                Assert.Equal("data", File.ReadAllText(source))
+                Assert.Equal("data", File.ReadAllText(source, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 

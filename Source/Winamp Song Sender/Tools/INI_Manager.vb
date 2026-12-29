@@ -85,7 +85,7 @@ Public NotInheritable Class INI_Manager
 
         Dim lines As New List(Of String)
         If IO.File.Exists(File) Then
-            lines.AddRange(IO.File.ReadAllLines(File))
+            lines.AddRange(IO.File.ReadAllLines(File, New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
         End If
 
         Dim newLine As String = $"{ValueName}={Value}"
@@ -141,7 +141,7 @@ Public NotInheritable Class INI_Manager
             Return False
         End If
 
-        Dim lines As New List(Of String)(IO.File.ReadAllLines(File))
+        Dim lines As New List(Of String)(IO.File.ReadAllLines(File, New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
         Dim index As Integer = INI_Manager.IndexOfKey(lines, ValueName)
         If index < 0 Then
             Return False
@@ -168,7 +168,7 @@ Public NotInheritable Class INI_Manager
             Throw New FileNotFoundException($"INI file not found: {File}", File)
         End If
 
-        Dim lines As New List(Of String)(IO.File.ReadAllLines(File))
+        Dim lines As New List(Of String)(IO.File.ReadAllLines(File, New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
         Dim index As Integer = INI_Manager.IndexOfKey(lines, ValueName)
         If index < 0 Then
             Throw New KeyNotFoundException($"Key '{ValueName}' not found in INI file: {File}")
@@ -192,7 +192,7 @@ Public NotInheritable Class INI_Manager
         End If
 
         Dim lines As New List(Of String)
-        For Each line As String In IO.File.ReadAllLines(File)
+        For Each line As String In IO.File.ReadAllLines(File, New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False))
             If line.Trim().Length <> 0 Then
                 lines.Add(line)
             End If

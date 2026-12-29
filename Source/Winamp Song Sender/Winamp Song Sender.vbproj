@@ -212,6 +212,7 @@
     <None Include="Resources\Explorer_24x24.png" />
     <None Include="Resources\ContextMenu_Sendto_24x24.png" />
     <None Include="Resources\ContextMenu_Copy_24x24.png" />
+    <None Include="Resources\ContextMenu_SaveAs_24x24.png" />
     <None Include="Resources\ContextMenu_Clear_24x24.png" />
     <None Include="Resources\Edit-Redo 32x32.png" />
     <None Include="Resources\Edit-Undo 32x32.png" />

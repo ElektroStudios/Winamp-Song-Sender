@@ -32,7 +32,7 @@ Namespace Global.WinampSongSender.Tests.Tools
                 Dim ini As String = tmp.Combine("test.ini")
                 INI_Manager.Set_Value(ini, "Theme", "1")
                 INI_Manager.Set_Value(ini, "THEME", "2")
-                Assert.Equal(1, File.ReadAllLines(ini).Length)
+                Assert.Equal(1, File.ReadAllLines(ini, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)).Length)
                 Assert.Equal("2", INI_Manager.Get_Value(ini, "Theme"))
             End Using
         End Sub
@@ -74,7 +74,7 @@ Namespace Global.WinampSongSender.Tests.Tools
                 INI_Manager.Set_Value(ini, "A", "1")
                 INI_Manager.Set_Value(ini, "A", "2")
                 INI_Manager.Set_Value(ini, "B", "3")
-                Assert.Equal(Of String)(CType(New String() {"A=2", "B=3"}, IEnumerable(Of String)), File.ReadAllLines(ini))
+                Assert.Equal(Of String)(CType(New String() {"A=2", "B=3"}, IEnumerable(Of String)), File.ReadAllLines(ini, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 
@@ -116,7 +116,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Using tmp As New TemporaryDirectory()
                 Dim ini As String = tmp.CreateFile("test.ini", $"A=1{Environment.NewLine}B=2{Environment.NewLine}C=3")
                 INI_Manager.Delete_Value(ini, "b")
-                Assert.Equal(Of String)(CType(New String() {"A=1", "C=3"}, IEnumerable(Of String)), File.ReadAllLines(ini))
+                Assert.Equal(Of String)(CType(New String() {"A=1", "C=3"}, IEnumerable(Of String)), File.ReadAllLines(ini, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 
@@ -127,7 +127,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Using tmp As New TemporaryDirectory()
                 Dim ini As String = tmp.CreateFile("test.ini", $"A=1{Environment.NewLine}B=2")
                 Assert.Throws(Of KeyNotFoundException)(Sub() INI_Manager.Delete_Value(ini, "Z"))
-                Assert.Equal(Of String)(CType(New String() {"A=1", "B=2"}, IEnumerable(Of String)), File.ReadAllLines(ini))
+                Assert.Equal(Of String)(CType(New String() {"A=1", "B=2"}, IEnumerable(Of String)), File.ReadAllLines(ini, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 
@@ -137,7 +137,7 @@ Namespace Global.WinampSongSender.Tests.Tools
             Using tmp As New TemporaryDirectory()
                 Dim ini As String = tmp.CreateFile("test.ini", $"c=3{Environment.NewLine}{Environment.NewLine}A=1{Environment.NewLine}b=2")
                 INI_Manager.Sort_Values(ini)
-                Assert.Equal(Of String)(CType(New String() {"A=1", "b=2", "c=3"}, IEnumerable(Of String)), File.ReadAllLines(ini))
+                Assert.Equal(Of String)(CType(New String() {"A=1", "b=2", "c=3"}, IEnumerable(Of String)), File.ReadAllLines(ini, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 

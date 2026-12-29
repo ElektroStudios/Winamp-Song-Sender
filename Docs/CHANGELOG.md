@@ -1,6 +1,12 @@
 ﻿# Winamp Song Sender Change Log 📋
 
-## v2.5.7 *(current)* 🆕
+## v2.5.8 *(current)* 🆕
+
+#### 🚀 Features:
+ -  Right-click enlarged cover art and choose "Save as..." to export the full-resolution image as JPEG (quality 90), PNG, BMP, GIF or TIFF.
+ -  Add custom icons to the enlarged cover art's "Save as..." command and the song title's "Show in File Explorer" command.
+
+## v2.5.7
 
 #### 🛠️ Fixes:
  -  Prevent the compact window from collapsing to its title bar when playback or playlist metadata changes while minimized. Defer compact layout updates until restoration, preserve the window width and restore the correct fixed height.

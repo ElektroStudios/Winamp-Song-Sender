@@ -119,13 +119,13 @@ Namespace Global.WinampSongSender.Tests.Core
                 Dim file As String = tmp.Combine("Recover.tmp")
                 Dim legacyTemporary As String = tmp.CreateFile("Recover.tmp.tmp", "unrelated")
                 RecoveryStore.Save(file, {New RecoveryEntry("C:\Music\old.mp3", "Rock")})
-                Dim before As String = IO.File.ReadAllText(file)
+                Dim before As String = IO.File.ReadAllText(file, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False))
 
                 Assert.Throws(Of ArgumentNullException)(
                     Sub() RecoveryStore.Save(file, {New RecoveryEntry("C:\Music\new.mp3", "Pop"), Nothing}))
 
-                Assert.Equal(before, IO.File.ReadAllText(file))
-                Assert.Equal("unrelated", IO.File.ReadAllText(legacyTemporary))
+                Assert.Equal(before, IO.File.ReadAllText(file, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
+                Assert.Equal("unrelated", IO.File.ReadAllText(legacyTemporary, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
                 Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(file), "Recover.tmp.*.tmp"))
             End Using
         End Sub
@@ -136,13 +136,13 @@ Namespace Global.WinampSongSender.Tests.Core
             Using tmp As New TemporaryDirectory()
                 Dim target As String = Directory.CreateDirectory(tmp.Combine("Recover.tmp")).FullName
                 Dim marker As String = Path.Combine(target, "marker")
-                IO.File.WriteAllText(marker, "keep")
+                IO.File.WriteAllText(marker, "keep", New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False))
 
                 Dim failure As Exception = Record.Exception(
                     Sub() RecoveryStore.Save(target, {New RecoveryEntry("C:\Music\song.mp3", "Rock")}))
 
                 Assert.True(TypeOf failure Is IOException OrElse TypeOf failure Is UnauthorizedAccessException)
-                Assert.Equal("keep", IO.File.ReadAllText(marker))
+                Assert.Equal("keep", IO.File.ReadAllText(marker, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
                 Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(target), "Recover.tmp.*.tmp"))
             End Using
         End Sub
@@ -157,7 +157,7 @@ Namespace Global.WinampSongSender.Tests.Core
                 Dim failure As InvalidDataException = Assert.Throws(Of InvalidDataException)(Function() RecoveryStore.Load(path))
                 Assert.Contains("line 3", failure.Message)
                 Assert.IsType(Of ArgumentException)(failure.InnerException)
-                Assert.Equal(data, File.ReadAllText(path))
+                Assert.Equal(data, File.ReadAllText(path, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)))
             End Using
         End Sub
 

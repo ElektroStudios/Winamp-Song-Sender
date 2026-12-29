@@ -1122,9 +1122,9 @@ Namespace UserInterface
         Private Sub InitializeSongTitleMenu()
             Dim titleMenu As New ContextMenuStrip(Me.components) With {
                 .Renderer = New Appearance.GrayMenuRenderer(),
-                .ShowImageMargin = False
+                .ShowImageMargin = True
             }
-            Dim showInExplorer As New ToolStripMenuItem("Show in File Explorer")
+            Dim showInExplorer As New ToolStripMenuItem("Show in File Explorer", My.Resources.Explorer_24x24)
 
             AddHandler titleMenu.Opening,
                 Sub(sender As Object, e As CancelEventArgs)

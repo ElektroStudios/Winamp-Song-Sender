@@ -10,6 +10,10 @@ Option Infer Off
 
 Imports System.Diagnostics
 Imports System.Drawing
+Imports System.Drawing.Imaging
+Imports System.IO
+Imports System.Runtime.InteropServices
+Imports System.Security
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports System.Windows.Forms
@@ -435,12 +439,19 @@ Namespace UserInterface
             Using image As New Bitmap(Me.PictureBox_CoverArt.Image)
                 Dim working As Rectangle = Screen.FromControl(Me).WorkingArea
                 Dim side As Integer = Math.Max(64, Math.Min(Me.CoverScale(640), Math.Min(working.Width, working.Height) - Me.CoverScale(100)))
-                Using dialog As New Form With {
+                Using menu As New ContextMenuStrip With {
+                    .Renderer = New Appearance.GrayMenuRenderer(), .ShowImageMargin = True},
+                      dialog As New Form With {
                     .Text = "Cover art", .StartPosition = FormStartPosition.CenterParent,
                     .Icon = Me.Icon, .ShowIcon = True,
                     .ShowInTaskbar = False, .MinimizeBox = False, .MaximizeBox = True, .KeyPreview = True,
                     .BackColor = Me.PictureBox_CoverArt.BackColor, .ClientSize = New Size(side, side)}
-                    Dim picture As New PictureBox With {.Dock = DockStyle.Fill, .Image = image, .SizeMode = PictureBoxSizeMode.Zoom}
+                    Dim picture As New PictureBox With {
+                        .Dock = DockStyle.Fill, .Image = image, .SizeMode = PictureBoxSizeMode.Zoom,
+                        .ContextMenuStrip = menu}
+                    Dim saveAs As New ToolStripMenuItem("Save as...", My.Resources.ContextMenu_SaveAs_24x24)
+                    AddHandler saveAs.Click, Sub(s As Object, args As EventArgs) Main.ShowCoverSaveDialog(dialog, image)
+                    menu.Items.Add(saveAs)
                     dialog.Controls.Add(picture)
                     AddHandler dialog.HandleCreated,
                         Sub(s As Object, args As EventArgs) Me.ApplyDarkTitleBar(DirectCast(s, Form))
@@ -457,6 +468,102 @@ Namespace UserInterface
                     dialog.ShowDialog(Me)
                 End Using
             End Using
+        End Sub
+
+        ''' <summary>Prompts for an output format and exports the cover displayed by the enlarged viewer.</summary>
+        ''' <param name="owner">The enlarged cover art dialog.</param>
+        ''' <param name="image">The full-resolution bitmap owned by the viewer.</param>
+        Private Shared Sub ShowCoverSaveDialog(owner As Form, image As Image)
+            If owner Is Nothing Then Throw New ArgumentNullException(NameOf(owner))
+            If image Is Nothing Then Throw New ArgumentNullException(NameOf(image))
+
+            Using dialog As New SaveFileDialog With {
+                .Title = "Save cover art as...",
+                .Filter = "JPEG image (*.jpg;*.jpeg)|*.jpg;*.jpeg|PNG image (*.png)|*.png|Bitmap image (*.bmp)|*.bmp|GIF image (*.gif)|*.gif|TIFF image (*.tif;*.tiff)|*.tif;*.tiff",
+                .FilterIndex = 1, .DefaultExt = "jpg", .FileName = "cover",
+                .AddExtension = True, .OverwritePrompt = True, .CheckPathExists = True,
+                .ValidateNames = True, .RestoreDirectory = True}
+                If dialog.ShowDialog(owner) <> DialogResult.OK Then Return
+
+                Try
+                    Main.SaveCoverImage(image, dialog.FileName)
+                Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse
+                                           TypeOf ex Is SecurityException OrElse TypeOf ex Is ExternalException OrElse
+                                           TypeOf ex Is ArgumentException OrElse TypeOf ex Is NotSupportedException OrElse
+                                           TypeOf ex Is InvalidOperationException
+                    Trace.TraceWarning($"Cover art could not be saved to '{dialog.FileName}': {ex.Message}")
+                    Using New CenteredMessageBox(owner)
+                        MessageBox.Show(owner, $"Unable to save cover art.{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                                        "Cover art", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                    End Using
+                End Try
+            End Using
+        End Sub
+
+        ''' <summary>Encodes the full-resolution image in the format indicated by the destination extension.</summary>
+        ''' <param name="image">The source image, which remains owned by the caller.</param>
+        ''' <param name="filePath">The destination file path, including a supported extension.</param>
+        '''
+        ''' <exception cref="ArgumentNullException">The image or path is null.</exception>
+        ''' <exception cref="ArgumentException">The path is empty or has an unsupported extension.</exception>
+        ''' <exception cref="InvalidOperationException">The JPEG encoder is unavailable.</exception>
+        ''' <remarks>JPEG is encoded at quality 90. The destination is not replaced until encoding succeeds.</remarks>
+        Friend Shared Sub SaveCoverImage(image As Image, filePath As String)
+            If image Is Nothing Then Throw New ArgumentNullException(NameOf(image))
+            If filePath Is Nothing Then Throw New ArgumentNullException(NameOf(filePath))
+            If String.IsNullOrWhiteSpace(filePath) Then Throw New ArgumentException("A destination path is required.", NameOf(filePath))
+
+            Dim destination As String = Path.GetFullPath(filePath)
+            Dim format As ImageFormat
+            Select Case Path.GetExtension(destination).ToLowerInvariant()
+                Case ".jpg", ".jpeg"
+                    format = ImageFormat.Jpeg
+                Case ".png"
+                    format = ImageFormat.Png
+                Case ".bmp"
+                    format = ImageFormat.Bmp
+                Case ".gif"
+                    format = ImageFormat.Gif
+                Case ".tif", ".tiff"
+                    format = ImageFormat.Tiff
+                Case Else
+                    Throw New ArgumentException("The selected file extension is not a supported image format.", NameOf(filePath))
+            End Select
+
+            Dim temporaryPath As String = Path.Combine(Path.GetDirectoryName(destination), $".{Guid.NewGuid():N}.tmp")
+            Dim temporaryCreated As Boolean = False
+            Try
+                Using stream As New FileStream(temporaryPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None)
+                    temporaryCreated = True
+                    If format.Guid = ImageFormat.Jpeg.Guid Then
+                        Dim codec As ImageCodecInfo = Array.Find(ImageCodecInfo.GetImageEncoders(),
+                            Function(candidate As ImageCodecInfo) candidate.FormatID = ImageFormat.Jpeg.Guid)
+                        If codec Is Nothing Then Throw New InvalidOperationException("The JPEG encoder is unavailable.")
+                        Using parameters As New EncoderParameters(1)
+                            parameters.Param(0) = New EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 90L)
+                            image.Save(stream, codec, parameters)
+                        End Using
+                    Else
+                        image.Save(stream, format)
+                    End If
+                End Using
+
+                If File.Exists(destination) Then
+                    File.Replace(temporaryPath, destination, Nothing)
+                Else
+                    File.Move(temporaryPath, destination)
+                End If
+                temporaryCreated = False
+            Finally
+                If temporaryCreated Then
+                    Try
+                        File.Delete(temporaryPath)
+                    Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException OrElse
+                                               TypeOf ex Is SecurityException
+                        Trace.TraceWarning($"Temporary cover art could not be removed from '{temporaryPath}': {ex.Message}")
+                    End Try
+                End If
+            End Try
         End Sub
 
 #End Region

@@ -64,7 +64,7 @@ Namespace Global.WinampSongSender.Tests.Infrastructure
             Dim fullFilePath As String = Me.Combine(relativePath)
             Dim parentDirectory As String = Path.GetDirectoryName(fullFilePath)
             Directory.CreateDirectory(parentDirectory)
-            File.WriteAllText(fullFilePath, content)
+            File.WriteAllText(fullFilePath, content, New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False))
             Return fullFilePath
         End Function
 
