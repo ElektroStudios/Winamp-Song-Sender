@@ -1,8 +1,13 @@
-﻿name: Publish Release
+﻿# Builds the Windows application and prepares a complete Inno Setup distribution.
+# Releases are never published automatically; draft mode requires manual publication.
+name: Publish Release
 
 on:
+  # Expose the Run workflow button in the GitHub Actions interface.
   workflow_dispatch:
     inputs:
+      # build-only: create downloadable artifacts without creating a tag or release.
+      # draft: create a draft release for a new version, ready for manual review.
       mode:
         description: Publication mode
         type: choice
@@ -13,35 +18,44 @@ on:
           - draft
 
 
+# Default to read-only access. Only the release job receives write access.
 permissions:
   contents: read
 
 jobs:
+  # Compile the application independently of the reusable release workflow.
   build:
+    # Windows runner with Visual Studio and the .NET Framework build tools.
     runs-on: windows-2025-vs2026
 
     steps:
+      # Build the exact commit selected when starting the workflow.
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
 
+      # Locate the Visual Studio MSBuild installation for classic .NET Framework projects.
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce
 
+      # Restore NuGet dependencies, rebuild the Release configuration and stage its output.
       - name: Build application
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
 
+          # Application project path, relative to the repository root.
           & msbuild.exe 'Source/Winamp Song Sender/Winamp Song Sender.vbproj' /restore /m /t:Rebuild /p:Configuration=Release
 
           if ($LASTEXITCODE -ne 0) {
               throw "MSBuild failed: $LASTEXITCODE"
           }
 
+          # Directory containing the compiled application and its dependencies.
           $source = Join-Path $env:GITHUB_WORKSPACE 'Source/Winamp Song Sender/bin/Release'
+          # Temporary staging directory used to transfer the build to the next job.
           $target = Join-Path $env:RUNNER_TEMP 'application'
 
           New-Item -ItemType Directory -Path $target | Out-Null
@@ -49,26 +63,47 @@ jobs:
           Get-ChildItem -LiteralPath $source -Force |
               Copy-Item -Destination $target -Recurse -Force
 
+      # Transfer the compiled files to the reusable workflow; this is not a public release asset.
       - name: Upload application binaries
         uses: actions/upload-artifact@v4
         with:
+          # Must match the reusable workflow's artifact-name input (default: application).
           name: application
+          # Upload the staged directory contents, not the source project.
           path: ${{ runner.temp }}/application/
           if-no-files-found: error
+          # Keep the intermediate build artifact for one day.
           retention-days: 1
 
+  # Generate release notes, clean distribution binaries, build Inno Setup and package the output.
   release:
+    # Do not prepare release files unless the application build succeeds.
     needs: build
 
     permissions:
+      # Required to create a draft release in this application repository.
       contents: write
 
+    # Shared implementation; @main follows updates to the central repository.
     uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
 
     with:
+      # Path to the Inno Setup source ZIP, relative to the repository root.
+      # Keep the original installer resources and both ISS copies in the archive.
       installer-archive: '# Inno Setup source-code.zip'
+      # Path to the UTF-8 Markdown changelog, relative to the repository root.
+      # The matching version section supplies the mandatory release notes.
       changelog-path: 'Docs/CHANGELOG.md'
+      # Main executable path relative to the compiled application artifact root.
+      # Its Windows FileVersion determines the release version (e.g. 2.5.8.0 -> 2.5.8).
       executable: 'Winamp Song Sender.exe'
+      # Prefix for generated distribution filenames, not the internal executable name.
+      # The version is appended automatically: PREFIX.VERSION.setup.exe,
+      # PREFIX.VERSION.zip and PREFIX.VERSION.inno-source.zip.
+      # The current reusable workflow accepts letters, digits, dots, underscores and hyphens.
       asset-prefix: 'Winamp.Song.Sender'
+      # Name of the intermediate artifact uploaded by the build job.
       artifact-name: application
+      # Forward the publication mode selected in the Run workflow form.
+      # Both modes always produce the installer and the application binaries ZIP.
       mode: ${{ inputs.mode }}
