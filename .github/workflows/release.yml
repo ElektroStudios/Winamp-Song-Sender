@@ -102,8 +102,8 @@ jobs:
 
       # Filename templates for the installer and application ZIP.
       # {version} is resolved from the executable's Windows FileVersion.
-      installer-name-format: '{prefix} v{version} SETUP.exe'
-      archive-name-format: '{prefix} v{version} PORTABLE.zip'
+      installer-name-format: '{prefix} {version} SETUP.exe'
+      archive-name-format: '{prefix} {version} PORTABLE.zip'
 
       # Name of the intermediate artifact uploaded by the build job.
       artifact-name: application
