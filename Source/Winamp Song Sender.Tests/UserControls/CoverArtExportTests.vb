@@ -28,6 +28,27 @@ Namespace UserControls
         Public Sub New()
         End Sub
 
+        ''' <summary>Preserves the original audio filename, including Unicode and embedded periods.</summary>
+        ''' <param name="audioPath">Synthetic audio path associated with the cover.</param>
+        ''' <param name="expected">Expected default JPEG filename.</param>
+        <Theory>
+        <InlineData("C:\Music\10 Years - Déjà Vu.mp3", "10 Years - Déjà Vu.jpg")>
+        <InlineData("C:\Music\01. Song (Live).FLAC", "01. Song (Live).jpg")>
+        <InlineData("C:\Music\Album.v2\Track.2026.mp3", "Track.2026.jpg")>
+        <InlineData("\\Server\Music\曲名.ogg", "曲名.jpg")>
+        <InlineData("Track.wav", "Track.jpg")>
+        Public Sub DefaultFileNamePreservesAudioFileName(audioPath As String, expected As String)
+            Assert.Equal(expected, Main.GetCoverDefaultFileName(audioPath))
+        End Sub
+
+        ''' <summary>Rejects missing audio filenames instead of silently using a generic cover name.</summary>
+        <Fact>
+        Public Sub DefaultFileNameRequiresAudioFileName()
+            Assert.Throws(Of ArgumentNullException)(Sub() Main.GetCoverDefaultFileName(Nothing))
+            Assert.Throws(Of ArgumentException)(Sub() Main.GetCoverDefaultFileName(String.Empty))
+            Assert.Throws(Of ArgumentException)(Sub() Main.GetCoverDefaultFileName("C:\Music\"))
+        End Sub
+
         ''' <summary>Checks the encoded file format and full source dimensions for every supported extension.</summary>
         ''' <param name="extension">Destination file extension.</param>
         ''' <param name="mimeType">Expected encoded image MIME type.</param>

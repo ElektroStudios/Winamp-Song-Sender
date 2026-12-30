@@ -52,6 +52,9 @@ Namespace UserInterface
         ''' <summary>Latest requested local file, or empty when no cover should be displayed.</summary>
         Private desiredCoverPath As String = String.Empty
 
+        ''' <summary>Audio file associated with the currently displayed artwork, or empty for the placeholder.</summary>
+        Private displayedCoverPath As String = String.Empty
+
         ''' <summary>Tracks the single active background artwork reader.</summary>
         Private coverReadTask As Task(Of Bitmap)
 
@@ -335,7 +338,7 @@ Namespace UserInterface
                 Me.coverAttemptedPath = String.Empty
                 ' Keep the displayed cover until the new track's artwork is ready.
                 If String.IsNullOrEmpty(requested) Then
-                    Me.ReplaceCoverArt(Nothing)
+                    Me.ReplaceCoverArt(Nothing, String.Empty)
                 End If
             End If
             Me.PollCoverArt()
@@ -359,7 +362,7 @@ Namespace UserInterface
                 End If
                 If String.Equals(completedPath, Me.desiredCoverPath, StringComparison.OrdinalIgnoreCase) Then
                     Me.coverAttemptedPath = completedPath
-                    Me.ReplaceCoverArt(result)
+                    Me.ReplaceCoverArt(result, completedPath)
                 ElseIf result IsNot Nothing Then
                     result.Dispose()
                 End If
@@ -388,9 +391,11 @@ Namespace UserInterface
 
         ''' <summary>Transfers image ownership to the shared picture box and releases its former image.</summary>
         ''' <param name="image">New owned image, or Nothing to display the placeholder.</param>
-        Private Sub ReplaceCoverArt(image As Image)
+        ''' <param name="audioPath">Audio file associated with the artwork, or empty when clearing it.</param>
+        Private Sub ReplaceCoverArt(image As Image, audioPath As String)
             Dim previous As Image = Me.PictureBox_CoverArt.Image
             Me.PictureBox_CoverArt.Image = image
+            Me.displayedCoverPath = If(image Is Nothing, String.Empty, audioPath)
             Me.PictureBox_CoverArt.Cursor = If(image Is Nothing, Cursors.Default, Cursors.Hand)
             If previous IsNot Nothing Then previous.Dispose()
             Me.PictureBox_CoverArt.Invalidate()
@@ -408,7 +413,7 @@ Namespace UserInterface
                                      TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
             End If
             If Me.PictureBox_CoverArt IsNot Nothing AndAlso Not Me.PictureBox_CoverArt.IsDisposed Then
-                Me.ReplaceCoverArt(Nothing)
+                Me.ReplaceCoverArt(Nothing, String.Empty)
             End If
         End Sub
 
@@ -436,6 +441,7 @@ Namespace UserInterface
         ''' <param name="e">Mouse click notification.</param>
         Private Sub CoverArtClick(sender As Object, e As MouseEventArgs) Handles PictureBox_CoverArt.MouseClick
             If e.Button <> MouseButtons.Left OrElse Me.PictureBox_CoverArt.Image Is Nothing Then Return
+            Dim audioPath As String = Me.displayedCoverPath
             Using image As New Bitmap(Me.PictureBox_CoverArt.Image)
                 Dim working As Rectangle = Screen.FromControl(Me).WorkingArea
                 Dim side As Integer = Math.Max(64, Math.Min(Me.CoverScale(640), Math.Min(working.Width, working.Height) - Me.CoverScale(100)))
@@ -450,7 +456,7 @@ Namespace UserInterface
                         .Dock = DockStyle.Fill, .Image = image, .SizeMode = PictureBoxSizeMode.Zoom,
                         .ContextMenuStrip = menu}
                     Dim saveAs As New ToolStripMenuItem("Save as...", My.Resources.ContextMenu_SaveAs_24x24)
-                    AddHandler saveAs.Click, Sub(s As Object, args As EventArgs) Main.ShowCoverSaveDialog(dialog, image)
+                    AddHandler saveAs.Click, Sub(s As Object, args As EventArgs) Main.ShowCoverSaveDialog(dialog, image, audioPath)
                     menu.Items.Add(saveAs)
                     dialog.Controls.Add(picture)
                     AddHandler dialog.HandleCreated,
@@ -473,14 +479,15 @@ Namespace UserInterface
         ''' <summary>Prompts for an output format and exports the cover displayed by the enlarged viewer.</summary>
         ''' <param name="owner">The enlarged cover art dialog.</param>
         ''' <param name="image">The full-resolution bitmap owned by the viewer.</param>
-        Private Shared Sub ShowCoverSaveDialog(owner As Form, image As Image)
+        ''' <param name="audioPath">Audio file captured when the enlarged viewer was opened.</param>
+        Private Shared Sub ShowCoverSaveDialog(owner As Form, image As Image, audioPath As String)
             If owner Is Nothing Then Throw New ArgumentNullException(NameOf(owner))
             If image Is Nothing Then Throw New ArgumentNullException(NameOf(image))
 
             Using dialog As New SaveFileDialog With {
                 .Title = "Save cover art as...",
                 .Filter = "JPEG image (*.jpg;*.jpeg)|*.jpg;*.jpeg|PNG image (*.png)|*.png|Bitmap image (*.bmp)|*.bmp|GIF image (*.gif)|*.gif|TIFF image (*.tif;*.tiff)|*.tif;*.tiff",
-                .FilterIndex = 1, .DefaultExt = "jpg", .FileName = "cover",
+                .FilterIndex = 1, .DefaultExt = "jpg", .FileName = Main.GetCoverDefaultFileName(audioPath),
                 .AddExtension = True, .OverwritePrompt = True, .CheckPathExists = True,
                 .ValidateNames = True, .RestoreDirectory = True}
                 If dialog.ShowDialog(owner) <> DialogResult.OK Then Return
@@ -499,6 +506,19 @@ Namespace UserInterface
                 End Try
             End Using
         End Sub
+
+        ''' <summary>Builds the default JPEG filename from the original audio filename.</summary>
+        ''' <param name="audioPath">Path of the audio file associated with the displayed cover.</param>
+        ''' <returns>The audio filename with its final extension replaced by .jpg.</returns>
+        '''
+        ''' <exception cref="ArgumentNullException">The audio path is null.</exception>
+        ''' <exception cref="ArgumentException">The path has no usable filename or contains invalid path characters.</exception>
+        Friend Shared Function GetCoverDefaultFileName(audioPath As String) As String
+            If audioPath Is Nothing Then Throw New ArgumentNullException(NameOf(audioPath))
+            Dim fileName As String = Path.GetFileNameWithoutExtension(audioPath)
+            If String.IsNullOrWhiteSpace(fileName) Then Throw New ArgumentException("An audio filename is required.", NameOf(audioPath))
+            Return $"{fileName}.jpg"
+        End Function
 
         ''' <summary>Encodes the full-resolution image in the format indicated by the destination extension.</summary>
         ''' <param name="image">The source image, which remains owned by the caller.</param>
