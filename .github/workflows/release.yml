@@ -97,11 +97,14 @@ jobs:
       # Main executable path relative to the compiled application artifact root.
       # Its Windows FileVersion determines the release version (e.g. 2.5.8.0 -> 2.5.8).
       executable: 'Winamp Song Sender.exe'
-      # Prefix for generated distribution filenames, not the internal executable name.
-      # The version is appended automatically: PREFIX.VERSION.setup.exe,
-      # PREFIX.VERSION.zip and PREFIX.VERSION.inno-source.zip.
-      # The current reusable workflow accepts letters, digits, dots, underscores and hyphens.
-      asset-prefix: 'Winamp.Song.Sender'
+      # Product name used in the distribution filename templates.
+      asset-prefix: 'Winamp Song Sender'
+
+      # Filename templates for the installer and application ZIP.
+      # {version} is resolved from the executable's Windows FileVersion.
+      installer-name-format: '{prefix} v{version} SETUP.exe'
+      archive-name-format: '{prefix} v{version} PORTABLE.zip'
+
       # Name of the intermediate artifact uploaded by the build job.
       artifact-name: application
       # Forward the publication mode selected in the Run workflow form.
