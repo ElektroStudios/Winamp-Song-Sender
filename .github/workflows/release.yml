@@ -1,0 +1,43 @@
+﻿name: Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Publication mode
+        type: choice
+        required: true
+        default: build-only
+        options:
+          - build-only
+          - draft
+      include-portable:
+        description: Include portable ZIP
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2.0.0
+      - name: Build application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & msbuild.exe 'Source/Winamp Song Sender/Winamp Song Sender.vbproj' /restore /m /t:Rebuild /p:Configuration=Release
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild failed: $LASTEXITCODE" }
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Source/Winamp Song Sender/bin/Release'
+          $target = Join-Path $env:RUNNER_TEMP 'application'
+          New-Item -ItemType Directory -Path $target | Out-Null
+          Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $target -Recurse -Force
+
