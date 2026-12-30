@@ -43,14 +43,14 @@ jobs:
     steps:
       # Build the exact commit selected when starting the workflow.
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
 
       # Locate the Visual Studio MSBuild installation for classic .NET Framework projects.
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
 
       # Restore NuGet dependencies, rebuild the Release configuration and stage its output.
       - name: Build application
@@ -80,7 +80,7 @@ jobs:
         uses: ElektroStudios/Reusable-Workflows/.github/actions/collect-release-dependencies@main
 
       - name: Upload application binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           # Must match the reusable workflow's artifact-name input (default: application).
           name: application
@@ -104,7 +104,10 @@ jobs:
     # Shared implementation; @main follows updates to the central repository.
     uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
 
+    secrets:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
     with:
+      require-virustotal: true
       expected-version: ${{ needs.preflight.outputs.version }}
       # Private repositories require GitHub Enterprise Cloud for attestations.
       attest-artifacts: ${{ github.event.repository.private == false }}
