@@ -12,10 +12,6 @@ on:
           - build-only
           - draft
 
-      include-portable:
-        description: Include portable ZIP
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -76,4 +72,3 @@ jobs:
       asset-prefix: 'Winamp.Song.Sender'
       artifact-name: application
       mode: ${{ inputs.mode }}
-      include-portable: ${{ inputs.include-portable }}
